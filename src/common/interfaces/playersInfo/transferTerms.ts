@@ -140,12 +140,14 @@ export interface CalculateInstallmentsParams {
   percentage: number;
   totalInstallments: number;
   currentSeasonNumber: number;
+  currentSeasonId?: string;
   direction: FinancialFlowDirection;
   partnerClub: string;
   id?: string;
   paidInstallments?: number;
   remainingInstallments?: number;
   status?: ClauseStatus;
+  existingInstallments?: TransferInstallments;
 }
 
 export const createTransferInstallments = ({
@@ -153,12 +155,14 @@ export const createTransferInstallments = ({
   percentage,
   totalInstallments,
   currentSeasonNumber,
+  currentSeasonId,
   direction,
   partnerClub,
   id,
   paidInstallments,
   remainingInstallments: explicitRemaining,
   status,
+  existingInstallments,
 }: CalculateInstallmentsParams): TransferInstallments => {
   if (
     !ALLOWED_INSTALLMENT_PERCENTAGES.includes(
@@ -199,6 +203,48 @@ export const createTransferInstallments = ({
   const finalStatus: ClauseStatus =
     status || (finalRemaining === 0 ? "paid" : "pending");
 
+  const paidCount = Math.max(0, totalInstallments - finalRemaining);
+  const existingList = existingInstallments?.installmentsList || [];
+  const installmentsList: TransferInstallmentItem[] = Array.from(
+    { length: totalInstallments },
+    (_, idx) => {
+      const isPaid = idx < paidCount;
+      const existingItem = existingList[idx];
+
+      if (!isPaid) {
+        return {
+          number: idx + 1,
+          value: annualInstallmentValue,
+          paid: false,
+        };
+      }
+
+      if (existingItem?.paid) {
+        const resolvedSeasonNumber =
+          existingItem.paidSeasonNumber ?? currentSeasonNumber;
+        const resolvedSeasonId =
+          existingItem.paidSeasonId ?? currentSeasonId;
+        return {
+          number: idx + 1,
+          value: annualInstallmentValue,
+          paid: true,
+          paidSeasonNumber: resolvedSeasonNumber,
+          ...(resolvedSeasonId ? { paidSeasonId: resolvedSeasonId } : {}),
+        };
+      }
+
+      return {
+        number: idx + 1,
+        value: annualInstallmentValue,
+        paid: true,
+        paidSeasonNumber: currentSeasonNumber,
+        ...(currentSeasonId ? { paidSeasonId: currentSeasonId } : {}),
+      };
+    },
+  );
+
+  const lastPaidItem = [...installmentsList].reverse().find((item) => item.paid);
+
   return {
     id:
       id || `inst_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
@@ -211,6 +257,13 @@ export const createTransferInstallments = ({
     upfrontValue,
     firstPaymentSeasonNumber: currentSeasonNumber + 1,
     partnerClub,
+    installmentsList,
+    ...(lastPaidItem?.paidSeasonId
+      ? { paidSeasonId: lastPaidItem.paidSeasonId }
+      : {}),
+    ...(lastPaidItem?.paidSeasonNumber !== undefined
+      ? { paidSeasonNumber: lastPaidItem.paidSeasonNumber }
+      : {}),
   };
 };
 

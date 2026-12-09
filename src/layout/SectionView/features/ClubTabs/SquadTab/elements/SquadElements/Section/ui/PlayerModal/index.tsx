@@ -8,6 +8,7 @@ import { FaMoneyBillTransfer } from "react-icons/fa6";
 
 import { useClubColors } from "../../../../../../../../../../common/hooks/Colors/UseClubColors";
 import { ColorsService } from "../../../../../../../../../../common/services/ColorsService";
+import { NavigationSessionStore } from "../../../../../../../../../../common/services/NavigationSessionStore";
 import { Contract } from "../../../../../../../../../../common/interfaces/playersInfo/contract";
 import { Players } from "../../../../../../../../../../common/interfaces/playersInfo/players";
 import { SectionScreen } from "../../../../../../../../config/screens";
@@ -101,6 +102,16 @@ export const PlayerModal = ({
   ];
 
   const handleConfirm = (selectedAction: string) => {
+    if (id) {
+      const rowEl = document.getElementById(`player-row-${id}`);
+      NavigationSessionStore.saveClickAnchor("last_click", {
+        scrollY: window.scrollY,
+        anchorSelector: `#player-row-${id}`,
+        viewportOffsetTop: rowEl ? rowEl.getBoundingClientRect().top : 0,
+        updatedAt: Date.now(),
+      });
+    }
+
     if (selectedAction === "view") {
       if (onOpenScreen && careerId) {
         onOpenScreen({

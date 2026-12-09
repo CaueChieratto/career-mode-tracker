@@ -100,8 +100,19 @@ const updateMatches = (
   optimisticData: OptimisticMatchData,
 ): SeasonMatches => {
   switch (optimisticData.type) {
-    case "ADD":
+    case "ADD": {
+      const incomingId = optimisticData.match.matchesId;
+      if (
+        incomingId !== undefined &&
+        incomingId !== "" &&
+        matches.some((match) => match.matchesId === incomingId)
+      ) {
+        return matches.map((match) =>
+          match.matchesId === incomingId ? optimisticData.match : match,
+        );
+      }
       return [...matches, optimisticData.match];
+    }
     case "UPDATE":
       return matches.map((match) =>
         match.matchesId === optimisticData.match.matchesId

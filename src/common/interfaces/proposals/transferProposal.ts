@@ -9,6 +9,10 @@ import {
   SquadRole,
   WageAdjustmentClause,
 } from "../playersInfo/contractClauses";
+import {
+  AcademyPlayersHistory,
+  AcademyTournaments,
+} from "../AcademyData";
 
 export type ProposalType =
   | "compra"
@@ -92,7 +96,10 @@ export interface TransferProposal {
   isKnownPlayer?: boolean;
   playedWithUs?: string;
   isAcademy?: boolean;
+  academyNickname?: string;
   academyData?: unknown;
+  academyHistory?: AcademyPlayersHistory[];
+  academyTournaments?: AcademyTournaments[];
   originLoanBuyOption?: boolean;
 
   // Etapas de Negociação

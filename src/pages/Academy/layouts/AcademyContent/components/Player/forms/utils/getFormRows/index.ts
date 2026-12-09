@@ -221,6 +221,10 @@ export const getFormRows = ({
   };
 
   if (editingAttribute) {
+    if (editingAttribute === "position") {
+      return [[sectorField, positionField], [evolutionDateField]];
+    }
+
     const attributeMap: Record<string, FieldConfig> = {
       overall: overallField,
       potential: potentialField,

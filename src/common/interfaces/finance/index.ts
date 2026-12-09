@@ -40,16 +40,21 @@ export interface FinancialTotals {
   expensePercentage: number;
 }
 
+export const INSTALLMENT_REVENUE_CATEGORY = "Parcelas (vendas de atletas)";
+export const INSTALLMENT_EXPENSE_CATEGORY = "Parcelas (compras de atletas)";
+
 export const DEFAULT_REVENUE_CATEGORIES = [
   "Ingressos",
   "Produtos (Merchandising)",
   "Sócio Torcedor",
   "Bônus de conquista",
   "Transferências (vendas de atletas)",
+  INSTALLMENT_REVENUE_CATEGORY,
 ] as const;
 
 export const DEFAULT_EXPENSE_CATEGORIES = [
   "Transferências (compras de atletas)",
+  INSTALLMENT_EXPENSE_CATEGORY,
   "Salários de atletas",
   "Salários Auxiliares Técnicos",
   "Transferências pré-contrato",

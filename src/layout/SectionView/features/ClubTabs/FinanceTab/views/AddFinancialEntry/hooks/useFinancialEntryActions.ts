@@ -43,8 +43,10 @@ export const useFinancialEntryActions = ({
   refreshCustomCategories,
 }: UseFinancialEntryActionsProps) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
+    if (isSaving) return;
     setErrorMessage(null);
 
     if (notSeason) {
@@ -67,6 +69,7 @@ export const useFinancialEntryActions = ({
       return;
     }
 
+    setIsSaving(true);
     try {
       if (editingEntry) {
         const updatedEntry = await ServiceFinance.updateEntry(
@@ -113,11 +116,14 @@ export const useFinancialEntryActions = ({
           ? error.message
           : "Erro ao salvar lançamento financeiro.",
       );
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleDeleteEntry = useCallback(
     async (entryId: string) => {
+      if (isSaving) return;
       setErrorMessage(null);
       if (notSeason) {
         setErrorMessage(
@@ -126,6 +132,7 @@ export const useFinancialEntryActions = ({
         return;
       }
 
+      setIsSaving(true);
       try {
         await ServiceFinance.deleteEntry(
           career.id,
@@ -146,9 +153,20 @@ export const useFinancialEntryActions = ({
             ? error.message
             : "Erro ao excluir lançamento financeiro.",
         );
+      } finally {
+        setIsSaving(false);
       }
     },
-    [career.id, season.id, notSeason, editingEntry, removeEntryLocal, setEditingEntry, resetForm],
+    [
+      isSaving,
+      career.id,
+      season.id,
+      notSeason,
+      editingEntry,
+      removeEntryLocal,
+      setEditingEntry,
+      resetForm,
+    ],
   );
 
   const handleRedirectToSource = useCallback(
@@ -191,6 +209,7 @@ export const useFinancialEntryActions = ({
   return {
     errorMessage,
     setErrorMessage,
+    isSaving,
     handleSave,
     handleDeleteEntry,
     handleRedirectToSource,

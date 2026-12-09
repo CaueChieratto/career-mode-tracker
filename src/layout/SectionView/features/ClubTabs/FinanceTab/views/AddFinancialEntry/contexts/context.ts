@@ -40,6 +40,7 @@ export interface AddFinancialEntryContextValue {
     field?: Field,
   ) => void;
   handleSave: () => Promise<void>;
+  isSaving: boolean;
   formRef: React.RefObject<HTMLFormElement>;
   entries: FinancialEntry[];
   editingEntry: FinancialEntry | null;

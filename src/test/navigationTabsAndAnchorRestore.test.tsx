@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import {
   NavigationSessionStore,
@@ -118,6 +118,7 @@ describe("Frente 3: Navegação, Tabs, Reset e Restauração de Âncora (Padrão
       NavigationSessionStore.setTab("season-tab-c_barca", 2);
       NavigationSessionStore.setClausesTab("exit");
       NavigationSessionStore.setMatchTab("m_1", 1);
+      localStorage.setItem("matchSelectedMonth_s_2024_2025", "Outubro");
       NavigationSessionStore.saveClickAnchor("results_view", {
         scrollY: 300,
         updatedAt: Date.now(),
@@ -130,6 +131,57 @@ describe("Frente 3: Navegação, Tabs, Reset e Restauração de Âncora (Padrão
       expect(NavigationSessionStore.getClausesTab("renewals")).toBe("renewals");
       expect(NavigationSessionStore.getMatchTab("m_1")).toBe(0);
       expect(NavigationSessionStore.consumeClickAnchor("results_view")).toBeNull();
+      expect(localStorage.getItem("matchSelectedMonth_s_2024_2025")).toBe("Outubro");
+    });
+
+    it("useScreenStack captura a âncora no push e não é sobrescrita por cliques no botão Voltar", async () => {
+      const { useScreenStack } = await import("../common/hooks/useScreenStack");
+      window.scrollTo = vi.fn();
+
+      const row = document.createElement("div");
+      row.id = "player-row-lamine";
+      row.getBoundingClientRect = () =>
+        ({ top: 500, left: 0, bottom: 540, right: 300, width: 300, height: 40 }) as DOMRect;
+      document.body.appendChild(row);
+
+      Object.defineProperty(window, "scrollY", { value: 400, writable: true, configurable: true });
+      NavigationSessionStore.saveClickAnchor("last_click", {
+        scrollY: 400,
+        anchorSelector: "#player-row-lamine",
+        viewportOffsetTop: 180,
+        updatedAt: Date.now(),
+      });
+
+      const { result } = renderHook(() => useScreenStack<{ key: string }>());
+      act(() => {
+        result.current.push({ key: "player" });
+      });
+
+      // Simula clique no botão "Voltar" dentro da subtela com scrollY=0
+      Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
+      NavigationSessionStore.saveClickAnchor("last_click", {
+        scrollY: 0,
+        updatedAt: Date.now(),
+      });
+
+      const rafSpy = vi
+        .spyOn(window, "requestAnimationFrame")
+        .mockImplementation((cb: FrameRequestCallback) => {
+          cb(0);
+          return 1;
+        });
+
+      act(() => {
+        result.current.pop();
+      });
+
+      expect(window.scrollTo).toHaveBeenLastCalledWith({
+        top: 320,
+        left: 0,
+        behavior: "instant",
+      });
+      rafSpy.mockRestore();
+      row.remove();
     });
   });
 

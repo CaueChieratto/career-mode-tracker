@@ -7,6 +7,8 @@ import { MONTH_OPTIONS, MONTH_TO_NUM } from '../layout/SectionView/features/Club
 import { useMatchActions } from '../layout/SectionView/features/ClubTabs/AllMatchesTab/views/AddMatches/hooks/useMatchActions';
 import { useAddMatchesContext } from '../layout/SectionView/features/ClubTabs/AllMatchesTab/views/AddMatches/contexts/context';
 import { ServiceMatches } from '../common/services/ServiceMatches';
+import { NavigationSessionStore } from '../common/services/NavigationSessionStore';
+import { applyOptimisticUpdate } from '../layout/SectionView/helpers/updateSectionCareer';
 import { getSeasonName } from '../common/utils/GetSeasonName';
 import { career, deepFreeze, match, season } from './factories/domain';
 import type { Match } from '../common/interfaces/Match';
@@ -159,5 +161,57 @@ describe('ordem dos meses conforme o calendario existente', () => {
       expect(localStorage.getItem('matchSelectedMonth_s1')).toBe(label);
     }
     expect(onClose).toHaveBeenCalledTimes(12);
+  });
+
+  it('preserva matchSelectedMonth_s1 no localStorage após NavigationSessionStore.clearAll() e ao retornar de partida do mesmo mês', () => {
+    const barcaMatchOct = match({
+      matchesId: 'm_oct_barca',
+      date: '15/10/25',
+      homeTeam: 'FC Barcelona',
+      awayTeam: 'Girona',
+      status: 'SCHEDULED',
+    });
+    const data = season({ id: 's1', matches: [barcaMatchOct] });
+    const barcaCareer = career({ clubName: 'FC Barcelona', nation: 'Espanha' });
+
+    const view = render(<AllMatchesTab career={barcaCareer} season={data} />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Outubro' } });
+    expect(localStorage.getItem('matchSelectedMonth_s1')).toBe('Outubro');
+
+    // Simula F5 ou saída de rota macro
+    NavigationSessionStore.clearAll();
+    expect(localStorage.getItem('matchSelectedMonth_s1')).toBe('Outubro');
+    view.unmount();
+
+    // Simula retorno com âncora para a partida de Outubro
+    NavigationSessionStore.saveClickAnchor('all_matches', {
+      scrollY: 120,
+      anchorSelector: '#match-card-m_oct_barca',
+      updatedAt: Date.now(),
+    });
+    render(<AllMatchesTab career={barcaCareer} season={data} />);
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('Outubro');
+    expect(localStorage.getItem('matchSelectedMonth_s1')).toBe('Outubro');
+  });
+
+  it('updateSectionCareer não duplica partida quando ADD otimista coincide com matchesId já hidratado via snapshot', () => {
+    const barcaMatch = match({
+      matchesId: 'm_barca_dup',
+      date: '20/10/25',
+      homeTeam: 'FC Barcelona',
+      awayTeam: 'Sevilla',
+      status: 'SCHEDULED',
+    });
+    const baseCareer = career({
+      clubName: 'FC Barcelona',
+      clubData: [season({ id: 's1', matches: [barcaMatch] })],
+    });
+
+    const updated = applyOptimisticUpdate(baseCareer, 's1', {
+      type: 'ADD',
+      match: barcaMatch,
+    });
+    expect(updated.clubData[0].matches).toHaveLength(1);
+    expect(updated.clubData[0].matches?.[0].matchesId).toBe('m_barca_dup');
   });
 });

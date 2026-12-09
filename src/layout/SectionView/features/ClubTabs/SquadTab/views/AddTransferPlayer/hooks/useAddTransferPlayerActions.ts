@@ -1,6 +1,40 @@
 import { Career } from "../../../../../../../../common/interfaces/Career";
 import { ClubData } from "../../../../../../../../common/interfaces/club/clubData";
+import {
+  AcademyPlayersHistory,
+  AcademyTournaments,
+} from "../../../../../../../../common/interfaces/AcademyData";
 import { Players } from "../../../../../../../../common/interfaces/playersInfo/players";
+
+const extractAcademyMetadata = (formValues: Record<string, string>) => {
+  const isAcademy = formValues.isAcademy === "true";
+  const academyNickname = formValues.academyNickname?.trim() || undefined;
+
+  const safeParse = <T,>(raw?: string): T | undefined => {
+    if (!raw) return undefined;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return undefined;
+    }
+  };
+
+  return {
+    isAcademy,
+    ...(academyNickname ? { academyNickname } : {}),
+    ...(isAcademy
+      ? {
+          academyData: safeParse<Players["academyData"]>(formValues.academyData),
+          academyHistory: safeParse<AcademyPlayersHistory[]>(
+            formValues.academyHistory,
+          ),
+          academyTournaments: safeParse<AcademyTournaments[]>(
+            formValues.academyTournaments,
+          ),
+        }
+      : {}),
+  };
+};
 import { Contract } from "../../../../../../../../common/interfaces/playersInfo/contract";
 import {
   parseBrasilDate,
@@ -130,6 +164,7 @@ export const useAddTransferPlayerActions = ({
         percentage: validPct,
         totalInstallments: years,
         currentSeasonNumber: season.seasonNumber,
+        currentSeasonId: season.id,
         direction: "payable",
         partnerClub: fromClubName,
       });
@@ -283,7 +318,7 @@ export const useAddTransferPlayerActions = ({
       weight: formValues.weight || undefined,
       isKnownPlayer: Boolean(booleanValues.isKnownPlayer),
       playedWithUs: formValues.playedWithUs || undefined,
-      isAcademy: formValues.isAcademy === "true",
+      ...extractAcademyMetadata(formValues),
       clubNegotiation: clubStage,
       playerNegotiation: playerStage,
       timing: (formValues.timing as TransferTiming) || "Imediata",
@@ -871,8 +906,11 @@ export const useAddTransferPlayerActions = ({
             percentage: validPct,
             totalInstallments: years,
             currentSeasonNumber: season.seasonNumber,
+            currentSeasonId: season.id,
             direction: "payable",
             partnerClub: fromClubName,
+            existingInstallments:
+              confirmedProposal?.clubNegotiation?.installments,
           });
         }
 
@@ -1007,7 +1045,7 @@ export const useAddTransferPlayerActions = ({
         playedWithUs: booleanValues.isKnownPlayer
           ? formValues.playedWithUs || undefined
           : undefined,
-        isAcademy: formValues.isAcademy === "true",
+        ...extractAcademyMetadata(formValues),
       };
 
       const swapPlayerCandidate =

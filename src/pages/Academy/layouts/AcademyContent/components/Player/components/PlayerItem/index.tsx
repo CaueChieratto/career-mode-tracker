@@ -5,6 +5,7 @@ import { InfoItem } from "../../../../ui/InfoItem";
 import { AcademyListItem } from "../../../AcademyListItem";
 
 type PlayerItemProps = {
+  itemId?: string;
   playersAcademy: AcademyPlayers;
   onClick?: () => void;
   isSelected?: boolean;
@@ -12,6 +13,7 @@ type PlayerItemProps = {
 };
 
 export const PlayerItem = ({
+  itemId,
   playersAcademy,
   isSelected,
   onClick,
@@ -19,6 +21,7 @@ export const PlayerItem = ({
 }: PlayerItemProps) => {
   return (
     <AcademyListItem
+      id={itemId}
       isSelected={isSelected}
       onClick={onClick}
       iconNode={<PlayerCircle shirtNumber={playersAcademy.shirtNumber} />}

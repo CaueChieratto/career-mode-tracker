@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { FaCalendarAlt, FaTrophy, FaList, FaUsers } from "react-icons/fa";
 import { FocusedCard } from "../../../Cards/FocusedCard";
 import { AcademyTournaments } from "../../../../../../../../common/interfaces/AcademyData";
@@ -49,6 +49,7 @@ export const TournamentWorkspace = ({
   const [managingMatch, setManagingMatch] = useState<
     AcademyMatches | undefined
   >();
+  const lastInteractedMatchIdRef = useRef<string | null>(null);
 
   if (!selectedTournament) return null;
 
@@ -92,6 +93,16 @@ export const TournamentWorkspace = ({
     <EntityWorkspace
       entity={selectedTournament}
       actions={availableActions}
+      resolveScrollTarget={(active) => {
+        if (active === "view-matches" && lastInteractedMatchIdRef.current) {
+          const el = document.getElementById(
+            `academy-match-card-${lastInteractedMatchIdRef.current}`,
+          );
+          lastInteractedMatchIdRef.current = null;
+          if (el) return el;
+        }
+        return null;
+      }}
       getCustomBack={(active) => {
         if (active === "manage-match") {
           return {
@@ -159,6 +170,7 @@ export const TournamentWorkspace = ({
                     isGeral
                       ? undefined
                       : (match) => {
+                          lastInteractedMatchIdRef.current = match.id;
                           setEditingMatch(match);
                           setActiveComponent("add-matches");
                         }
@@ -167,6 +179,7 @@ export const TournamentWorkspace = ({
                     isGeral
                       ? undefined
                       : (match) => {
+                          lastInteractedMatchIdRef.current = match.id;
                           setManagingMatch(match);
                           setActiveComponent("manage-match");
                         }

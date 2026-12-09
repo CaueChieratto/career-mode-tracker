@@ -226,6 +226,9 @@ export const ManageClausesProvider: React.FC<ManageClausesProviderProps> = ({
     setSearchPlayerQuery: transfers.setSearchPlayerQuery,
     playerSearchOptions: transfers.playerSearchOptions,
     handlePlayerSearchChange: transfers.handlePlayerSearchChange,
+    searchQueryByTab: transfers.searchQueryByTab,
+    playerSearchOptionsByTab: transfers.playerSearchOptionsByTab,
+    handlePlayerSearchChangeForTab: transfers.handlePlayerSearchChangeForTab,
 
     pendingDraft: transfers.pendingDraft,
     handleResumeDraft: transfers.handleResumeDraft,

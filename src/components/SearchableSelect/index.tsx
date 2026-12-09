@@ -128,7 +128,7 @@ const SearchableSelect = ({
     <div
       className={`${
         useAlternateStyle ? Styles.container : Styles.custom_select_container
-      } ${disabled ? Styles.disabled : ""}`}
+      } ${disabled ? Styles.disabled : ""} swiper-no-swiping`}
       ref={selectRef}
       onKeyDown={handleKeyDown}
     >

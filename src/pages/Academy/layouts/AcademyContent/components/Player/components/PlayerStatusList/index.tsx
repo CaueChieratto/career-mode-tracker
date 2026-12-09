@@ -68,6 +68,7 @@ export const PlayerStatusList = ({
         ).map((player) => (
           <PlayerItem
             key={player.id}
+            itemId={`academy-player-item-${player.id}`}
             playersAcademy={player}
             onClick={() => onPlayerClick(player.id)}
             isSelected={player.id === selectedPlayerId}

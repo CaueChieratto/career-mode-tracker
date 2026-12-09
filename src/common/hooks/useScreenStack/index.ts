@@ -1,11 +1,16 @@
 import { useCallback, useRef, useState } from "react";
-import { NavigationSessionStore } from "../../services/NavigationSessionStore";
+import {
+  ClickAnchorSnapshot,
+  NavigationSessionStore,
+} from "../../services/NavigationSessionStore";
 
 export function useScreenStack<T>(initialScreen?: T | null) {
   const [stack, setStack] = useState<T[]>(() =>
     initialScreen ? [initialScreen] : [],
   );
-  const scrollPositions = useRef<number[]>([]);
+  const savedEntriesRef = useRef<
+    Array<{ scrollY: number; anchor: ClickAnchorSnapshot | null }>
+  >([]);
 
   const scrollAfterRender = (top: number) => {
     requestAnimationFrame(() => {
@@ -20,7 +25,8 @@ export function useScreenStack<T>(initialScreen?: T | null) {
   };
 
   const push = useCallback((screen: T) => {
-    scrollPositions.current.push(window.scrollY);
+    const capturedAnchor = NavigationSessionStore.consumeClickAnchor("last_click");
+    const capturedScrollY = capturedAnchor?.scrollY ?? window.scrollY;
 
     setStack((prev) => {
       const top = prev[prev.length - 1];
@@ -33,6 +39,10 @@ export function useScreenStack<T>(initialScreen?: T | null) {
       ) {
         return [...prev.slice(0, -1), screen];
       }
+      savedEntriesRef.current.push({
+        scrollY: capturedScrollY,
+        anchor: capturedAnchor,
+      });
       return [...prev, screen];
     });
 
@@ -40,8 +50,11 @@ export function useScreenStack<T>(initialScreen?: T | null) {
   }, []);
 
   const pop = useCallback(() => {
-    const lastScroll = scrollPositions.current.pop() ?? 0;
-    const anchor = NavigationSessionStore.consumeClickAnchor("last_click");
+    const entry = savedEntriesRef.current.pop();
+    const lastScroll = entry?.scrollY ?? 0;
+    const anchor = entry?.anchor ?? null;
+    // Descarta eventual clique residual dentro da subtela (ex.: botão Voltar)
+    NavigationSessionStore.consumeClickAnchor("last_click");
 
     setStack((prev) => prev.slice(0, -1));
 
@@ -76,7 +89,7 @@ export function useScreenStack<T>(initialScreen?: T | null) {
 
   const reset = useCallback(() => {
     setStack([]);
-    scrollPositions.current = [];
+    savedEntriesRef.current = [];
 
     scrollAfterRender(0);
   }, []);

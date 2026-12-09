@@ -1,9 +1,18 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import React from "react";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { render, screen, cleanup, renderHook, act } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import {
   getAddTransferPlayerFields,
   getAddTransferPlayerStep1Fields,
   getAddTransferPlayerStep2Fields,
 } from "../layout/SectionView/features/ClubTabs/SquadTab/views/AddTransferPlayer/constants/transferFormFields";
+import { useAddTransferPlayerActions } from "../layout/SectionView/features/ClubTabs/SquadTab/views/AddTransferPlayer/hooks/useAddTransferPlayerActions";
+import { PlayersContractService } from "../common/services/ServicePlayers/PlayersContractService";
+import { ServiceProposals } from "../common/services/ServiceProposals";
+import { Section } from "../layout/SectionView/features/ClubTabs/SquadTab/elements/SquadElements/Section";
+import { career, player, season } from "./factories/domain";
 
 describe("getAddTransferPlayerFields", () => {
   it("tem placeholders com o Messi de exemplo e campos estritos de Nome, Nacionalidade, Setor e Posição", () => {
@@ -100,5 +109,108 @@ describe("getAddTransferPlayerFields", () => {
     expect(step2FieldIds).toContain("buyOption");
     expect(step2FieldIds).toContain("dateArrival");
     expect(step2FieldIds).not.toContain("squadRole");
+  });
+});
+
+describe("Preservação de academyNickname em 'Já treinou o jogador?'", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("useAddTransferPlayerActions propaga academyNickname na contratação e na criação de proposta", async () => {
+    const signSpy = vi
+      .spyOn(PlayersContractService, "signPlayerWithTerms")
+      .mockResolvedValue({} as never);
+    const proposalSpy = vi
+      .spyOn(ServiceProposals, "createProposal")
+      .mockResolvedValue({ id: "prop-lamine" } as never);
+
+    const barcaCareer = career({
+      id: "c-barca",
+      clubName: "FC Barcelona",
+      nation: "Espanha",
+      createdAt: new Date("2025-07-01"),
+    });
+    const season1 = season({ id: "s1", seasonNumber: 1, players: [] });
+
+    const { result } = renderHook(() =>
+      useAddTransferPlayerActions({
+        career: barcaCareer,
+        season: season1,
+        formValues: {
+          playerName: "Lamine Yamal",
+          nation: "ESP",
+          position: "PD",
+          sector: "Ataque",
+          age: "18",
+          overall: "88",
+          buyValue: "50M",
+          salary: "120K",
+          contractUntil: "30/06/2029",
+          fromClub: "Manchester City",
+          playedWithUs: "academy-lamine-1",
+          isAcademy: "false",
+          academyNickname: "La Masia",
+          transferType: "Compra",
+          timing: "Imediata",
+        },
+        booleanValues: {
+          isKnownPlayer: true,
+        },
+        bonuses: [],
+        transferType: "Compra",
+        onClose: vi.fn(),
+        setIsLoading: vi.fn(),
+      }),
+    );
+
+    await act(async () => {
+      await result.current.handleSaveTransfer();
+    });
+
+    expect(signSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        player: expect.objectContaining({
+          name: "Lamine Yamal",
+          academyNickname: "La Masia",
+          playedWithUs: "academy-lamine-1",
+        }),
+      }),
+    );
+
+    await act(async () => {
+      await result.current.handleSaveProposal(1);
+    });
+
+    expect(proposalSpy).toHaveBeenCalledWith(
+      "c-barca",
+      "s1",
+      expect.objectContaining({
+        playerName: "Lamine Yamal",
+        academyNickname: "La Masia",
+      }),
+    );
+  });
+
+  it("SquadElements/Section exibe academyNickname mesmo quando isAcademy for false", () => {
+    const gavi = player({
+      id: "gavi-6",
+      name: "Gavi",
+      position: "MC",
+      overall: 85,
+      isAcademy: false,
+      academyNickname: "La Masia",
+    });
+
+    render(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(Section, { player: gavi }),
+      ),
+    );
+
+    expect(screen.getByText("La Masia")).toBeTruthy();
   });
 });

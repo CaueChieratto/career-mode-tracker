@@ -22,7 +22,7 @@ export const TournamentMatchCard = ({
   const opponentBadge = getOpponentBadge(allCareers, match.opponentTeam);
 
   return (
-    <div className={Styles.matchCard}>
+    <div id={`academy-match-card-${match.id}`} className={Styles.matchCard}>
       <TournamentMatchHeader
         date={match.date}
         status={match.status}

@@ -654,4 +654,135 @@ describe("Parcelas: Estilização, Liquidação/Estorno e Relatório Financeiro 
     expect(season1.players[0].contract[0].installments?.remainingInstallments).toBe(1);
     expect(season1.players[0].contract[0].installments?.status).toBe("pending");
   });
+
+  it("exibe categorias dedicadas de parcelas no BudgetOverviewCard para parcelas pagas em formulário, parciais/totais, edição e visão /Geral", async () => {
+    const olmo = createBarcaPlayer("olmo-20", "Dani Olmo", {
+      buy: true,
+      contract: [
+        {
+          buyValue: 60000000,
+          sellValue: 0,
+          fromClub: "RB Leipzig",
+          leftClub: "",
+          dataArrival: new Date("2025-07-10"),
+          dataExit: null,
+          installments: createTransferInstallments({
+            totalValue: 60000000,
+            percentage: 60, // 36M em 3x de 12M
+            totalInstallments: 3,
+            paidInstallments: 1, // Parcial (status === "pending")
+            currentSeasonNumber: 1,
+            currentSeasonId: "season-1",
+            direction: "payable",
+            partnerClub: "RB Leipzig",
+          }),
+        },
+      ],
+    });
+
+    const fermin = createBarcaPlayer("fermin-16", "Fermín López", {
+      sell: true,
+      contract: [
+        {
+          buyValue: 0,
+          sellValue: 40000000,
+          fromClub: "",
+          leftClub: "Chelsea",
+          dataArrival: null,
+          dataExit: new Date("2025-07-15"),
+          installments: createTransferInstallments({
+            totalValue: 40000000,
+            percentage: 100, // 40M em 2x de 20M
+            totalInstallments: 2,
+            paidInstallments: 2, // 100% pago
+            currentSeasonNumber: 1,
+            currentSeasonId: "season-1",
+            direction: "receivable",
+            partnerClub: "Chelsea",
+          }),
+        },
+      ],
+    });
+
+    const season1: ClubData = {
+      id: "season-1",
+      seasonNumber: 1,
+      players: [olmo, fermin],
+      matches: [],
+    };
+    const barcaCareer = createBarcaCareer([season1]);
+
+    // Entrada legada inst_* salva com categoria antiga deve ser migrada automaticamente
+    const reconciled = reconcileSeasonFinancialEntries(
+      season1,
+      [
+        {
+          id: "inst_olmo-20_0_season-1",
+          type: "expense",
+          category: "Transferências (compras de atletas)",
+          amount: 12000000,
+          isAutomatic: true,
+          source: "clause",
+          clauseType: "installment",
+          transferDirection: "arrivals",
+        },
+      ],
+      barcaCareer,
+    );
+
+    const olmoInsts = reconciled.filter((e) => e.id.startsWith("inst_olmo-20_"));
+    const ferminInsts = reconciled.filter((e) => e.id.startsWith("inst_fermin-16_"));
+    expect(olmoInsts).toHaveLength(1);
+    expect(olmoInsts[0].category).toBe("Parcelas (compras de atletas)");
+    expect(olmoInsts[0].amount).toBe(12000000);
+    expect(ferminInsts).toHaveLength(2);
+    expect(ferminInsts.every((e) => e.category === "Parcelas (vendas de atletas)")).toBe(true);
+
+    // BudgetOverviewCard em temporada individual exibe as duas categorias de parcelas
+    const { unmount } = render(
+      <BudgetOverviewCard
+        career={barcaCareer}
+        season={season1}
+        notSeason={false}
+      />,
+    );
+    expect(
+      await screen.findByText("Parcelas (compras de atletas)"),
+    ).toBeTruthy();
+    expect(screen.getByText("Parcelas (vendas de atletas)")).toBeTruthy();
+    unmount();
+
+    // BudgetOverviewCard em /Geral também exibe categorias de parcelas via aggregateFinancialReports
+    render(
+      <BudgetOverviewCard
+        career={barcaCareer}
+        season={season1}
+        notSeason={true}
+      />,
+    );
+    expect(
+      await screen.findByText("Parcelas (compras de atletas)"),
+    ).toBeTruthy();
+    expect(screen.getByText("Parcelas (vendas de atletas)")).toBeTruthy();
+
+    // Reduzir para 0 parcelas ou remover installments limpa entradas inst_* correspondentes
+    olmo.contract[0].installments = createTransferInstallments({
+      totalValue: 60000000,
+      percentage: 60,
+      totalInstallments: 3,
+      paidInstallments: 0,
+      currentSeasonNumber: 1,
+      currentSeasonId: "season-1",
+      direction: "payable",
+      partnerClub: "RB Leipzig",
+    });
+    delete fermin.contract[0].installments;
+
+    const afterRemoval = reconcileSeasonFinancialEntries(
+      season1,
+      reconciled,
+      barcaCareer,
+    );
+    expect(afterRemoval.filter((e) => e.id.startsWith("inst_"))).toHaveLength(0);
+  });
 });

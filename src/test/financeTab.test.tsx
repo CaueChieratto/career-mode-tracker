@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, renderHook, cleanup, act } from "@testing-library/react";
+import { render, screen, renderHook, cleanup, act, fireEvent, waitFor } from "@testing-library/react";
 import { NavigateFunction } from "react-router-dom";
 import { ServiceFinance } from "../common/services/ServiceFinance";
 import { BudgetDonutChart } from "../layout/SectionView/features/ClubTabs/FinanceTab/components/BudgetDonutChart";
@@ -591,6 +591,67 @@ describe("Bloco 1: Arquitetura Financeira e Interface da Aba Finanças", () => {
       // Card existente deve estar no DOM com data-category
       const card = await screen.findByTestId("financial-entry-card-e1");
       expect(card.getAttribute("data-category")).toBe("Premiações La Liga");
+    });
+
+    it("clicar em Salvar na Navbar de AddFinancialEntry exibe <Load /> enquanto a operação está pendente e impede duplo envio", async () => {
+      vi.spyOn(ServiceFinance, "getReportBySeason").mockResolvedValue({
+        seasonId: "season-1",
+        seasonNumber: 1,
+        entries: [],
+      });
+
+      let resolveAdd!: (entry: FinancialEntry) => void;
+      const addSpy = vi.spyOn(ServiceFinance, "addEntry").mockImplementation(
+        () =>
+          new Promise<FinancialEntry>((resolve) => {
+            resolveAdd = resolve;
+          }),
+      );
+
+      const barcaCareer: Career = {
+        ...mockCareer,
+        clubName: "FC Barcelona",
+      };
+
+      render(
+        <AddFinancialEntry
+          career={barcaCareer}
+          season={mockSeason}
+          onClose={vi.fn()}
+        />,
+      );
+
+      const categoryInput = await screen.findByPlaceholderText(
+        /Pesquise ou digite uma categoria/i,
+      );
+      fireEvent.change(categoryInput, { target: { value: "Ingressos" } });
+
+      const amountInput = screen.getByPlaceholderText(/Ex: 150k, 2\.5M, 1B/i);
+      fireEvent.change(amountInput, { target: { value: "500000" } });
+
+      const saveBtn = screen.getByText("Salvar");
+      fireEvent.click(saveBtn);
+      fireEvent.click(saveBtn);
+
+      await waitFor(() => {
+        expect(addSpy).toHaveBeenCalledTimes(1);
+      });
+      expect(document.querySelector('[class*="svgLoad"]')).not.toBeNull();
+
+      await act(async () => {
+        resolveAdd({
+          id: "entry-barca-1",
+          type: "revenue",
+          category: "Ingressos",
+          amount: 500000,
+          isAutomatic: false,
+          source: "manual",
+        });
+      });
+
+      await waitFor(() => {
+        expect(document.querySelector('[class*="svgLoad"]')).toBeNull();
+      });
     });
   });
 });

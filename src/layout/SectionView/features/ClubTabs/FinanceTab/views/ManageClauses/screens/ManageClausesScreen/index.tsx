@@ -3,7 +3,6 @@ import type { Swiper as SwiperInstance } from "swiper";
 import { Swiper, SwiperSlide } from "swiper/react";
 import HeaderSeason from "../../../../../../../../../components/HeaderSeason";
 import Navbar from "../../../../../../../../../ui/Navbar";
-import SearchableSelect from "../../../../../../../../../components/SearchableSelect";
 import Load from "../../../../../../../../../components/Load";
 import Modal from "../../../../../../../../../components/Modal";
 import DeleteConfirmModal from "../../../../../../../../../ui/modals/DeleteConfirmModal";
@@ -37,9 +36,6 @@ export const ManageClausesScreen: React.FC = () => {
     activeTransferItem,
     cancelInline,
     setSearchPlayerQuery,
-    playerSearchOptions,
-    searchPlayerQuery,
-    handlePlayerSearchChange,
     highlightedCardKey,
     getClubBadgeUrl,
     startEditCard,
@@ -278,22 +274,6 @@ export const ManageClausesScreen: React.FC = () => {
         </div>
       ) : (
         <>
-          <div className={Styles.searchContainer}>
-            <SearchableSelect
-              name="quickPlayerSearch"
-              placeholder={
-                activeTab === "arrivals"
-                  ? "Pesquisar jogador em chegadas..."
-                  : activeTab === "exit"
-                    ? "Pesquisar jogador em saídas..."
-                    : "Pesquisar jogador em renovações..."
-              }
-              options={playerSearchOptions}
-              value={searchPlayerQuery}
-              onChange={handlePlayerSearchChange}
-              useAlternateStyle
-            />
-          </div>
           <Swiper
             initialSlide={activeIndex}
             onSwiper={(swiper: SwiperInstance) => {

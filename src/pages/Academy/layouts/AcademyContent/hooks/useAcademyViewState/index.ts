@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 export const useAcademyViewState = (careerId: string) => {
   const storageKey = `@academy_viewState_${careerId}`;
@@ -83,13 +83,62 @@ export const useAcademyViewState = (careerId: string) => {
     });
   };
 
+  const lastPlayerScrollAnchorRef = useRef<{
+    id: string;
+    viewportOffsetTop: number;
+  } | null>(null);
+  const prevSelectedPlayerIdRef = useRef<string | null>(selectedPlayerId);
+
   const playerClick = (id: string, forceOpen?: boolean) => {
     setIsAnimationDisabled(true);
     setSelectedPlayerId((prev) => {
+      if (forceOpen || prev !== id) {
+        const el = document.getElementById(`academy-player-item-${id}`);
+        lastPlayerScrollAnchorRef.current = {
+          id,
+          viewportOffsetTop: el
+            ? Math.max(16, el.getBoundingClientRect().top)
+            : 100,
+        };
+      }
       if (forceOpen) return id;
       return prev === id ? null : id;
     });
   };
+
+  useEffect(() => {
+    const prevId = prevSelectedPlayerIdRef.current;
+    prevSelectedPlayerIdRef.current = selectedPlayerId;
+
+    if (prevId !== null && selectedPlayerId === null) {
+      const anchor = lastPlayerScrollAnchorRef.current;
+      const returningPlayerId = anchor?.id || prevId;
+      const savedOffset = anchor?.viewportOffsetTop ?? 100;
+      lastPlayerScrollAnchorRef.current = null;
+
+      let raf1 = 0;
+      let raf2 = 0;
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          const el = document.getElementById(
+            `academy-player-item-${returningPlayerId}`,
+          );
+          if (el) {
+            const targetTop = Math.max(
+              0,
+              window.scrollY + el.getBoundingClientRect().top - savedOffset,
+            );
+            window.scrollTo({ top: targetTop, behavior: "smooth" });
+          }
+        });
+      });
+
+      return () => {
+        if (raf1) window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+      };
+    }
+  }, [selectedPlayerId]);
 
   const back = () => {
     setIsAnimationDisabled(false);
@@ -114,7 +163,9 @@ export const useAcademyViewState = (careerId: string) => {
     activeCardIndex !== null ||
     isAddingPlayer ||
     isAddingTournament ||
-    isPromotingPlayer;
+    isPromotingPlayer ||
+    selectedPlayerId !== null ||
+    selectedTournamentId !== null;
 
   return {
     activeCardIndex,

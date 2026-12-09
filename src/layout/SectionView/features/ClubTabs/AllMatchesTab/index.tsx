@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { Career } from "../../../../../common/interfaces/Career";
 import { ClubData } from "../../../../../common/interfaces/club/clubData";
@@ -39,8 +39,12 @@ export const AllMatchesTab = ({
 
   const isGeralUrl = location.pathname.includes("/Geral");
   const isGeralPage = isGeralUrl;
-  const storageKeySuffix = isGeralUrl ? "geral" : season.id;
   const isPlayerView = Boolean(player);
+  const storageKeySuffix = isPlayerView
+    ? `player_${player?.id}_${isGeralUrl ? "geral" : season.id}`
+    : isGeralUrl
+      ? "geral"
+      : season.id;
   const filterScopeKey = isPlayerView
     ? `player:${player?.id}`
     : isGeralUrl
@@ -87,7 +91,31 @@ export const AllMatchesTab = ({
     return fromLocal || savedFilters?.selectedSeason || "Todas";
   });
 
+  const prevStorageKeyRef = useRef(storageKeySuffix);
+
   useEffect(() => {
+    if (prevStorageKeyRef.current !== storageKeySuffix) {
+      prevStorageKeyRef.current = storageKeySuffix;
+      const nextFilters =
+        NavigationSessionStore.getAllMatchesFilters(filterScopeKey);
+      const nextTab =
+        localStorage.getItem(`matchActiveTab_${storageKeySuffix}`) ||
+        nextFilters?.activeTab ||
+        "SCHEDULED";
+      const nextMonth =
+        localStorage.getItem(`matchSelectedMonth_${storageKeySuffix}`) ||
+        nextFilters?.selectedMonth ||
+        "Tudo";
+      const nextSeason =
+        localStorage.getItem(`matchSelectedSeason_${storageKeySuffix}`) ||
+        nextFilters?.selectedSeason ||
+        "Todas";
+      setActiveTab(nextTab);
+      setSelectedMonth(nextMonth);
+      setSelectedSeasonLabel(nextSeason);
+      return;
+    }
+
     NavigationSessionStore.setAllMatchesFilters(filterScopeKey, {
       activeTab: String(activeTab),
       selectedMonth,
@@ -113,6 +141,24 @@ export const AllMatchesTab = ({
     storageKeySuffix,
   ]);
 
+  const handleActiveTabChange = (nextTab: MatchStatus | string) => {
+    setActiveTab(nextTab);
+    localStorage.setItem(`matchActiveTab_${storageKeySuffix}`, String(nextTab));
+  };
+
+  const handleMonthChange = (nextMonth: string) => {
+    setSelectedMonth(nextMonth);
+    localStorage.setItem(`matchSelectedMonth_${storageKeySuffix}`, nextMonth);
+  };
+
+  const handleSeasonChange = (nextSeason: string) => {
+    setSelectedSeasonLabel(nextSeason);
+    localStorage.setItem(
+      `matchSelectedSeason_${storageKeySuffix}`,
+      nextSeason,
+    );
+  };
+
   useEffect(() => {
     const pending = NavigationSessionStore.peekClickAnchor("all_matches");
     if (!pending?.anchorSelector?.startsWith("#match-card-")) return;
@@ -131,11 +177,30 @@ export const AllMatchesTab = ({
       targetMatch.status === "FINISHED" ? "FINISHED" : "SCHEDULED";
     if (activeTab !== expectedTab) {
       setActiveTab(expectedTab);
+      localStorage.setItem(
+        `matchActiveTab_${storageKeySuffix}`,
+        String(expectedTab),
+      );
     }
-    if (selectedMonth !== "Tudo") {
+
+    const matchMonthNum = Number(targetMatch.date?.split("/")[1]);
+    const isVisibleInSelectedMonth =
+      selectedMonth === "Tudo" ||
+      (Boolean(MONTH_TO_NUM[selectedMonth]) &&
+        matchMonthNum === MONTH_TO_NUM[selectedMonth]);
+
+    if (!isVisibleInSelectedMonth) {
       setSelectedMonth("Tudo");
+      localStorage.setItem(`matchSelectedMonth_${storageKeySuffix}`, "Tudo");
     }
-  }, [career.clubData, season.matches, isGeralPage, activeTab, selectedMonth]);
+  }, [
+    career.clubData,
+    season.matches,
+    isGeralPage,
+    activeTab,
+    selectedMonth,
+    storageKeySuffix,
+  ]);
 
   const playerMatchingIds = useMemo(() => {
     if (!player) return new Set<string>();
@@ -209,12 +274,12 @@ export const AllMatchesTab = ({
           isGeralPage={isGeralPage}
           selectOptions={monthOptions}
           selectValue={selectedMonth}
-          onSelectChange={setSelectedMonth}
+          onSelectChange={handleMonthChange}
           activeTab={isPlayerView ? undefined : activeTab}
-          setActiveTab={isPlayerView ? undefined : setActiveTab}
+          setActiveTab={isPlayerView ? undefined : handleActiveTabChange}
           seasonOptions={isGeralPage ? seasonOptions : undefined}
           seasonValue={isGeralPage ? selectedSeasonLabel : undefined}
-          onSeasonChange={isGeralPage ? setSelectedSeasonLabel : undefined}
+          onSeasonChange={isGeralPage ? handleSeasonChange : undefined}
         />
         {!matches.length ? (
           <NoStatsMessage
@@ -243,7 +308,10 @@ export const AllMatchesTab = ({
 
             return (
               <MatchCard
-                key={`${match.date}-${match.homeTeam}-${match.awayTeam}`}
+                key={
+                  match.matchesId ||
+                  `${match.date}-${match.homeTeam}-${match.awayTeam}`
+                }
                 match={match}
                 season={matchSeason}
                 playerStat={playerStat}

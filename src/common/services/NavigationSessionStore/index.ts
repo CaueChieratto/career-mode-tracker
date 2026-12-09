@@ -51,17 +51,12 @@ export const NavigationSessionStore = {
         sessionStorage.removeItem(k);
       }
 
-      // 2. Limpa resíduos legados em localStorage de filtros de matches
+      // 2. Limpa apenas eventuais chaves internas cmt_nav_ no localStorage,
+      // preservando preferências persistentes de filtro do usuário (matchSelectedMonth_*, etc.)
       const localKeysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (
-          key &&
-          (key.startsWith("matchActiveTab_") ||
-            key.startsWith("matchSelectedMonth_") ||
-            key.startsWith("matchSelectedSeason_") ||
-            key.startsWith("cmt_nav_"))
-        ) {
+        if (key && key.startsWith("cmt_nav_")) {
           localKeysToRemove.push(key);
         }
       }

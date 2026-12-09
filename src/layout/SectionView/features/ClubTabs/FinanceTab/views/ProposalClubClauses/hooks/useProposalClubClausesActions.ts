@@ -115,22 +115,18 @@ export const useProposalClubClausesActions = ({
         const isExitTransfer =
           proposal.type === "venda" || proposal.type === "emprestimo_saida";
 
+        const paid = parseInt(formValues.paidInstallments || "0", 10) || 0;
         installments = createTransferInstallments({
           totalValue: totalFee,
           percentage: validPct,
           totalInstallments: count,
+          paidInstallments: paid,
           currentSeasonNumber: season.seasonNumber,
+          currentSeasonId: season.id,
           direction: isExitTransfer ? "receivable" : "payable",
           partnerClub: partnerClubName,
+          existingInstallments: proposal.clubNegotiation?.installments,
         });
-
-        const paid = parseInt(formValues.paidInstallments || "0", 10) || 0;
-        if (paid > 0) {
-          installments.remainingInstallments = Math.max(0, count - paid);
-          if (installments.remainingInstallments === 0) {
-            installments.status = "paid";
-          }
-        }
       }
 
       // 2. Troca de Atleta

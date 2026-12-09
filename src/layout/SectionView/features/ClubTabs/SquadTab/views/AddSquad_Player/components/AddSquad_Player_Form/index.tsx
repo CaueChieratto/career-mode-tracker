@@ -79,14 +79,17 @@ export const AddSquad_Player_Form = forwardRef<
         value={isKnownPlayer ? formValues.playedWithUs || "" : ""}
       />
 
+      {formValues.academyNickname && (
+        <input
+          type="hidden"
+          name="academyNickname"
+          value={formValues.academyNickname}
+        />
+      )}
+
       {formValues.isAcademy === "true" && (
         <>
           <input type="hidden" name="isAcademy" value="true" />
-          <input
-            type="hidden"
-            name="academyNickname"
-            value={formValues.academyNickname}
-          />
           <input
             type="hidden"
             name="academyData"

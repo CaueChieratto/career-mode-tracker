@@ -1,10 +1,16 @@
 import { useState, useRef, useEffect } from "react";
 
+export type UseEntityWorkspaceOptions = {
+  resolveScrollTarget?: (activeComponent: string | null) => HTMLElement | null;
+};
+
 export const useEntityWorkspace = <T extends { id: string }>(
   entity: T | null,
   keepOpenState?: string,
+  options?: UseEntityWorkspaceOptions,
 ) => {
-  const storageKey = entity ? `@workspace_active_${entity.id}` : null;
+  const entityId = entity ? entity.id : null;
+  const storageKey = entityId ? `@workspace_active_${entityId}` : null;
   const [activeComponent, setActiveComponent] = useState<string | null>(() => {
     if (storageKey) {
       return localStorage.getItem(storageKey);
@@ -14,7 +20,9 @@ export const useEntityWorkspace = <T extends { id: string }>(
 
   const containerRef = useRef<HTMLDivElement>(null);
   const activeContentRef = useRef<HTMLDivElement>(null);
-  const prevEntityIdRef = useRef<string | null>(entity ? entity.id : null);
+  const prevEntityIdRef = useRef<string | null>(entityId);
+  const resolveScrollTargetRef = useRef(options?.resolveScrollTarget);
+  resolveScrollTargetRef.current = options?.resolveScrollTarget;
 
   useEffect(() => {
     if (storageKey) {
@@ -35,11 +43,10 @@ export const useEntityWorkspace = <T extends { id: string }>(
   }, [storageKey]);
 
   useEffect(() => {
-    const currentId = entity ? entity.id : null;
-    if (entity) {
+    if (entityId) {
       if (
         prevEntityIdRef.current !== null &&
-        currentId !== prevEntityIdRef.current
+        entityId !== prevEntityIdRef.current
       ) {
         setActiveComponent((prevComponent) => {
           if (prevComponent === keepOpenState) return prevComponent;
@@ -47,32 +54,30 @@ export const useEntityWorkspace = <T extends { id: string }>(
         });
       }
     }
-    prevEntityIdRef.current = currentId;
-  }, [entity, keepOpenState]);
+    prevEntityIdRef.current = entityId;
+  }, [entityId, keepOpenState]);
 
   useEffect(() => {
-    if (activeComponent) {
-      setTimeout(() => {
-        const element = activeContentRef.current;
-        if (element) {
-          const offset = 13;
-          const top =
-            element.getBoundingClientRect().top + window.scrollY - offset;
-          window.scrollTo({ top, behavior: "smooth" });
-        }
-      }, 150);
-    } else if (entity) {
-      setTimeout(() => {
-        const element = containerRef.current;
-        if (element) {
-          const offset = 13;
-          const top =
-            element.getBoundingClientRect().top + window.scrollY - offset;
-          window.scrollTo({ top, behavior: "smooth" });
-        }
-      }, 150);
-    }
-  }, [activeComponent, entity]);
+    if (!entityId && !activeComponent) return;
+
+    const timer = window.setTimeout(() => {
+      const customTarget = resolveScrollTargetRef.current?.(activeComponent);
+      const element =
+        customTarget ||
+        (activeComponent ? activeContentRef.current : containerRef.current);
+
+      if (element) {
+        const offset = 13;
+        const top =
+          element.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top, behavior: "smooth" });
+      }
+    }, 150);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [activeComponent, entityId]);
 
   return {
     activeComponent,

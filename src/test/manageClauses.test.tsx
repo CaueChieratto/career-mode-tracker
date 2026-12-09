@@ -3323,4 +3323,149 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
       expect(pastArrivalPlayer.contract![0].dataArrival).toEqual(originalArrival);
     });
   });
+
+  describe("SearchableSelect individual por slide em ManageClauses", () => {
+    it("renderiza 3 instâncias independentes dentro de cada slide com opções isoladas por aba e swiper-no-swiping", () => {
+      const lamineRenewal: Players = {
+        ...dummyBoughtPlayer,
+        id: "p_lamine_ren",
+        name: "Lamine Yamal",
+        buy: false,
+        contract: [
+          {
+            buyValue: 0,
+            sellValue: 0,
+            fromClub: "",
+            leftClub: "",
+            dataArrival: new Date(2025, 6, 10),
+            dataExit: null,
+            isRenewal: true,
+            seasonId: "season-1",
+            salary: 500000,
+            contractTime: 4,
+            contractUntil: "30/06/2029",
+            signingBonus: "1M",
+          },
+        ],
+      };
+
+      const daniArrival: Players = {
+        ...dummyBoughtPlayer,
+        id: "p_olmo_arr",
+        name: "Dani Olmo",
+        buy: true,
+        contract: [
+          {
+            buyValue: 55_000_000,
+            sellValue: 0,
+            fromClub: "RB Leipzig",
+            leftClub: "",
+            dataArrival: new Date(2025, 7, 1),
+            dataExit: null,
+            installments: {
+              id: "inst_olmo_1",
+              direction: "payable",
+              status: "pending",
+              percentage: 60,
+              totalInstallments: 3,
+              remainingInstallments: 3,
+              annualInstallmentValue: 11_000_000,
+              upfrontValue: 22_000_000,
+              firstPaymentSeasonNumber: 2,
+              partnerClub: "RB Leipzig",
+            },
+          },
+        ],
+      };
+
+      const ferminExit: Players = {
+        ...dummyBoughtPlayer,
+        id: "p_fermin_exit",
+        name: "Fermín López",
+        buy: false,
+        sell: true,
+        contract: [
+          {
+            buyValue: 0,
+            sellValue: 40_000_000,
+            fromClub: "",
+            leftClub: "Arsenal",
+            dataArrival: null,
+            dataExit: new Date(2025, 7, 5),
+            transferClauses: {
+              sellOnPercentage: 15,
+            },
+          },
+        ],
+      };
+
+      const barcaCareer: Career = {
+        ...mockCareer,
+        clubName: "FC Barcelona",
+        nation: "Espanha",
+        createdAt: new Date("2025-07-01"),
+      };
+      const barcaSeason: ClubData = {
+        ...mockSeason,
+        players: [lamineRenewal, daniArrival, ferminExit],
+      };
+
+      const scrollIntoViewMock = vi.fn();
+      window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
+
+      render(
+        <ManageClauses
+          career={barcaCareer}
+          season={barcaSeason}
+          initialTab="renewals"
+          onClose={vi.fn()}
+        />,
+      );
+
+      expect(screen.queryByRole("combobox")).toBeNull();
+
+      const renewalsSlide = screen.getByTestId("clauses-tab-renewals");
+      const arrivalsSlide = screen.getByTestId("clauses-tab-arrivals");
+      const exitSlide = screen.getByTestId("clauses-tab-exit");
+
+      const renewalsInput = within(renewalsSlide).getByPlaceholderText(
+        "Pesquisar jogador em renovações...",
+      );
+      const arrivalsInput = within(arrivalsSlide).getByPlaceholderText(
+        "Pesquisar jogador em chegadas...",
+      );
+      const exitInput = within(exitSlide).getByPlaceholderText(
+        "Pesquisar jogador em saídas...",
+      );
+
+      expect(renewalsInput.closest(".swiper-no-swiping")).not.toBeNull();
+      expect(arrivalsInput.closest(".swiper-no-swiping")).not.toBeNull();
+      expect(exitInput.closest(".swiper-no-swiping")).not.toBeNull();
+
+      fireEvent.focus(renewalsInput);
+      const renewalsDropdown = renewalsSlide.querySelector("ul")!;
+      expect(within(renewalsDropdown).getByText("Lamine Yamal")).toBeTruthy();
+      expect(within(renewalsDropdown).queryByText("Dani Olmo")).toBeNull();
+      expect(within(renewalsDropdown).queryByText("Fermín López")).toBeNull();
+
+      fireEvent.focus(arrivalsInput);
+      const arrivalsDropdown = arrivalsSlide.querySelector("ul")!;
+      expect(within(arrivalsDropdown).getByText("Dani Olmo")).toBeTruthy();
+      expect(within(arrivalsDropdown).queryByText("Lamine Yamal")).toBeNull();
+      expect(within(arrivalsDropdown).queryByText("Fermín López")).toBeNull();
+
+      fireEvent.focus(exitInput);
+      const exitDropdown = exitSlide.querySelector("ul")!;
+      expect(within(exitDropdown).getByText("Fermín López")).toBeTruthy();
+      expect(within(exitDropdown).queryByText("Lamine Yamal")).toBeNull();
+      expect(within(exitDropdown).queryByText("Dani Olmo")).toBeNull();
+
+      scrollIntoViewMock.mockClear();
+      fireEvent.change(renewalsInput, { target: { value: "Lamine Yamal" } });
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  });
 });

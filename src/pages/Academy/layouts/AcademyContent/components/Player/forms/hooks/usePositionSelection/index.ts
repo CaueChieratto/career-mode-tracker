@@ -1,19 +1,53 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import {
   SECTOR_OPTIONS,
   positionOptionsBySector,
+  getGroupForPosition,
 } from "../../../../../../../../../common/types/Positions";
 
 const LEGACY_SECTOR_MAP: Record<string, string> = {
   Atacantes: "Ataque",
   Meias: "Meia",
+  "Meio-Campo": "Meia",
+  "Meio-campo": "Meia",
   Defensores: "Defesa",
   Goleiros: "Goleiro",
 };
 
-const normalizeSector = (sec?: string): string => {
-  if (!sec) return SECTOR_OPTIONS[0];
-  return LEGACY_SECTOR_MAP[sec] || sec;
+const resolveSector = (sec?: string, pos?: string): string => {
+  if (sec) {
+    const mapped = LEGACY_SECTOR_MAP[sec] || sec;
+    if ((SECTOR_OPTIONS as readonly string[]).includes(mapped)) {
+      if (pos) {
+        const positionsInSector = positionOptionsBySector[
+          mapped as keyof typeof positionOptionsBySector
+        ] as readonly string[] | undefined;
+        if (positionsInSector && !positionsInSector.includes(pos)) {
+          const inferredName = getGroupForPosition(pos)?.name;
+          const inferred = inferredName
+            ? LEGACY_SECTOR_MAP[inferredName] || inferredName
+            : undefined;
+          if (
+            inferred &&
+            (SECTOR_OPTIONS as readonly string[]).includes(inferred)
+          ) {
+            return inferred;
+          }
+        }
+      }
+      return mapped;
+    }
+  }
+  if (pos) {
+    const inferredName = getGroupForPosition(pos)?.name;
+    const inferred = inferredName
+      ? LEGACY_SECTOR_MAP[inferredName] || inferredName
+      : undefined;
+    if (inferred && (SECTOR_OPTIONS as readonly string[]).includes(inferred)) {
+      return inferred;
+    }
+  }
+  return SECTOR_OPTIONS[0];
 };
 
 export const usePositionSelection = (
@@ -25,11 +59,11 @@ export const usePositionSelection = (
   }, []);
 
   const [sector, setSector] = useState<string>(() =>
-    normalizeSector(initialSector),
+    resolveSector(initialSector, initialPosition),
   );
 
   const availablePositions = useMemo<string[]>(() => {
-    const norm = normalizeSector(sector) as keyof typeof positionOptionsBySector;
+    const norm = resolveSector(sector) as keyof typeof positionOptionsBySector;
     const positions = positionOptionsBySector[norm];
     return positions ? [...positions] : [];
   }, [sector]);
@@ -49,9 +83,9 @@ export const usePositionSelection = (
     }
   }, [availablePositions]);
 
-  const handleSetSector = (newSector: string) => {
-    setSector(normalizeSector(newSector));
-  };
+  const handleSetSector = useCallback((newSector: string) => {
+    setSector(resolveSector(newSector));
+  }, []);
 
   return {
     sectorsList,

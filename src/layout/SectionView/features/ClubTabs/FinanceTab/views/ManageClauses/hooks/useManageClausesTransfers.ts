@@ -77,7 +77,21 @@ export const useManageClausesTransfers = ({
   const [deletedRenewalKeys, setDeletedRenewalKeys] = useState<Set<string>>(
     new Set(),
   );
-  const [searchPlayerQuery, setSearchPlayerQuery] = useState("");
+  const [searchQueryByTab, setSearchQueryByTab] = useState<
+    Record<"renewals" | "arrivals" | "exit", string>
+  >({
+    renewals: "",
+    arrivals: "",
+    exit: "",
+  });
+
+  const searchPlayerQuery = searchQueryByTab[activeTab];
+  const setSearchPlayerQuery = useCallback(
+    (q: string) => {
+      setSearchQueryByTab((prev) => ({ ...prev, [activeTab]: q }));
+    },
+    [activeTab],
+  );
   const [pendingDraft, setPendingDraft] = useState<PendingTransferDraft | null>(
     () => TransferDraftService.getDraft(career.id, season.id),
   );
@@ -535,55 +549,104 @@ export const useManageClausesTransfers = ({
     [exitTransfers, arrivalTransfers, renewalTransfers],
   );
 
-  const playerSearchOptions = useMemo(() => {
-    const transferNames = currentList.map((item) => item.player.name);
-    const proposalNames = currentProposals.map((p) => p.playerName);
-    return Array.from(new Set([...transferNames, ...proposalNames])).filter(
-      Boolean,
-    );
-  }, [currentList, currentProposals]);
+  const playerSearchOptionsByTab = useMemo(() => {
+    const buildOptions = (
+      transfersList: TransferItem[],
+      proposalsList: TransferProposal[],
+    ) =>
+      Array.from(
+        new Set([
+          ...transfersList.map((item) => item.player.name),
+          ...proposalsList.map((p) => p.playerName),
+        ]),
+      ).filter(Boolean);
 
-  const handlePlayerSearchChange = (event: {
-    target: { name: string; value: string };
-  }) => {
-    const selectedName = event.target.value;
-    setSearchPlayerQuery(selectedName);
+    return {
+      renewals: buildOptions(renewalTransfers, renewalProposals),
+      arrivals: buildOptions(arrivalTransfers, arrivalProposals),
+      exit: buildOptions(exitTransfers, exitProposals),
+    };
+  }, [
+    renewalTransfers,
+    renewalProposals,
+    arrivalTransfers,
+    arrivalProposals,
+    exitTransfers,
+    exitProposals,
+  ]);
 
-    const matchTransfer = currentList.find(
-      (item) =>
-        item.player.name.trim().toLowerCase() ===
-        selectedName.trim().toLowerCase(),
-    );
+  const playerSearchOptions = playerSearchOptionsByTab[activeTab];
 
-    if (matchTransfer) {
-      const cardKey = `${matchTransfer.player.id}_${matchTransfer.contractIndex}_${matchTransfer.direction}`;
-      const element = document.getElementById(`transfer-card-${cardKey}`);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" });
-        if (onHighlightCard) {
-          onHighlightCard(cardKey);
-        }
-      }
-      return;
-    }
+  const handlePlayerSearchChangeForTab = useCallback(
+    (
+      tabKey: "renewals" | "arrivals" | "exit",
+      event: { target: { name: string; value: string } },
+    ) => {
+      const selectedName = event.target.value;
+      setSearchQueryByTab((prev) => ({ ...prev, [tabKey]: selectedName }));
 
-    const matchProposal = currentProposals.find(
-      (p) =>
-        p.playerName.trim().toLowerCase() === selectedName.trim().toLowerCase(),
-    );
+      const tabTransfers =
+        tabKey === "arrivals"
+          ? arrivalTransfers
+          : tabKey === "renewals"
+            ? renewalTransfers
+            : exitTransfers;
 
-    if (matchProposal) {
-      const element = document.getElementById(
-        `proposal-card-${matchProposal.id}`,
+      const tabProposals =
+        tabKey === "arrivals"
+          ? arrivalProposals
+          : tabKey === "renewals"
+            ? renewalProposals
+            : exitProposals;
+
+      const normalizedQuery = selectedName.trim().toLowerCase();
+      if (!normalizedQuery) return;
+
+      const matchTransfer = tabTransfers.find(
+        (item) => item.player.name.trim().toLowerCase() === normalizedQuery,
       );
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" });
-        if (onHighlightCard) {
-          onHighlightCard(matchProposal.id);
+
+      if (matchTransfer) {
+        const cardKey = `${matchTransfer.player.id}_${matchTransfer.contractIndex}_${matchTransfer.direction}`;
+        const element = document.getElementById(`transfer-card-${cardKey}`);
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth", block: "start" });
+          onHighlightCard?.(cardKey);
+        }
+        return;
+      }
+
+      const matchProposal = tabProposals.find(
+        (p) => p.playerName.trim().toLowerCase() === normalizedQuery,
+      );
+
+      if (matchProposal) {
+        const element = document.getElementById(
+          `proposal-card-${matchProposal.id}`,
+        );
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth", block: "start" });
+          onHighlightCard?.(matchProposal.id);
         }
       }
-    }
-  };
+    },
+    [
+      arrivalTransfers,
+      renewalTransfers,
+      exitTransfers,
+      arrivalProposals,
+      renewalProposals,
+      exitProposals,
+      onHighlightCard,
+    ],
+  );
+
+  const handlePlayerSearchChange = useCallback(
+    (event: { target: { name: string; value: string } }) => {
+      handlePlayerSearchChangeForTab(activeTab, event);
+    },
+    [activeTab, handlePlayerSearchChangeForTab],
+  );
 
   // Seleção automática ao entrar com selectedPlayerName ou selectedProposalId
   const hasScrolledRef = useRef(false);
@@ -680,6 +743,9 @@ export const useManageClausesTransfers = ({
     currentProposals,
     playerSearchOptions,
     handlePlayerSearchChange,
+    searchQueryByTab,
+    playerSearchOptionsByTab,
+    handlePlayerSearchChangeForTab,
     pendingDraft,
     setPendingDraft,
     handleResumeDraft,

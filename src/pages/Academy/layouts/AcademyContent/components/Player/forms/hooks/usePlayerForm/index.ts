@@ -44,10 +44,13 @@ export const usePlayerForm = ({
     setPosition,
   } = usePositionSelection(initialData?.sector, initialData?.position);
 
+  const initialSector = initialData?.sector;
+  const initialPosition = initialData?.position;
+
   useEffect(() => {
-    if (initialData?.sector) setSector(initialData.sector);
-    if (initialData?.position) setPosition(initialData.position);
-  }, [initialData, setSector, setPosition]);
+    if (initialSector) setSector(initialSector);
+    if (initialPosition) setPosition(initialPosition);
+  }, [initialSector, initialPosition, setSector, setPosition]);
 
   const parsePlayerData = (formData: FormData): Partial<PlayerDataPayload> => {
     const playerData: Partial<PlayerDataPayload> = {};

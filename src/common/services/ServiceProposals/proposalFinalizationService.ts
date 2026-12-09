@@ -412,6 +412,18 @@ export const ProposalFinalizationService = {
           contractDetails,
           playedWithUs: proposal.playedWithUs,
           isAcademy: proposal.isAcademy,
+          ...(proposal.academyNickname
+            ? { academyNickname: proposal.academyNickname }
+            : {}),
+          ...(proposal.academyData
+            ? { academyData: proposal.academyData as Players["academyData"] }
+            : {}),
+          ...(proposal.academyHistory
+            ? { academyHistory: proposal.academyHistory }
+            : {}),
+          ...(proposal.academyTournaments
+            ? { academyTournaments: proposal.academyTournaments }
+            : {}),
         };
 
         await PlayersContractService.signPlayerWithTerms({

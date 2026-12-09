@@ -52,15 +52,16 @@ export const useAddSquadPlayer = ({
       season,
     ) as Omit<Players, "id">;
 
+    const nick = (formData.get("academyNickname") as string)?.trim();
+    if (nick) {
+      playerData.academyNickname = nick;
+    } else {
+      delete playerData.academyNickname;
+    }
+
     const isAcademy = formData.get("isAcademy") === "true";
     if (isAcademy) {
       playerData.isAcademy = true;
-      const nick = (formData.get("academyNickname") as string)?.trim();
-      if (nick) {
-        playerData.academyNickname = nick;
-      } else {
-        delete playerData.academyNickname;
-      }
 
       const academyDataStr = formData.get("academyData") as string;
       if (academyDataStr) playerData.academyData = JSON.parse(academyDataStr);

@@ -111,7 +111,6 @@ export const usePlayerEditor = ({
     }
 
     await onUpdatePlayer(updatedPlayer);
-    toast.success("Dados do jogador atualizados com sucesso!");
   };
 
   const handleEditEvolution = async (newData: PlayerDataPayload) => {
@@ -152,7 +151,6 @@ export const usePlayerEditor = ({
     };
 
     await onUpdatePlayer(updatedPlayer);
-    toast.success("Dados do jogador atualizados com sucesso!");
     setEditingEvolutionEvent(null);
     setEditMode("evolution");
   };
@@ -182,7 +180,6 @@ export const usePlayerEditor = ({
       };
 
       await onUpdatePlayer(updatedPlayer);
-      toast.success("Dados do jogador atualizados com sucesso!");
 
       if (player.status === "promoted") {
         const proPlayers = await ServicePlayers.getPlayersBySeason(
@@ -252,7 +249,6 @@ export const usePlayerEditor = ({
       delete updatedPlayer.exitDate;
 
       await onUpdatePlayer(updatedPlayer);
-      toast.success("Ação desfeita com sucesso!");
       handleCloseModal();
     } catch (error) {
       console.error(error);

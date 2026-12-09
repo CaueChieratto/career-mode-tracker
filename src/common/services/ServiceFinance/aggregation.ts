@@ -7,6 +7,7 @@ import {
 import { Players } from "../../interfaces/playersInfo/players";
 import { Contract } from "../../interfaces/playersInfo/contract";
 import { ServiceFinance } from "./index";
+import { reconcileSeasonFinancialEntries } from "./reconciliation";
 
 /**
  * Agrega relatórios financeiros de todas as temporadas da carreira em memória.
@@ -24,8 +25,14 @@ export function aggregateFinancialReports(
 
   const allEntries: FinancialEntry[] = [];
   for (const season of career.clubData) {
-    if (season.financialReport?.entries) {
-      allEntries.push(...season.financialReport.entries);
+    const baseEntries = season.financialReport?.entries || [];
+    const hasSeasonData =
+      (season.players?.length || 0) > 0 || (season.matches?.length || 0) > 0;
+    const entries = hasSeasonData
+      ? reconcileSeasonFinancialEntries(season, baseEntries, career)
+      : baseEntries;
+    if (entries.length > 0) {
+      allEntries.push(...entries);
     }
   }
 

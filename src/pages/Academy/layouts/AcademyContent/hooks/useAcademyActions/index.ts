@@ -21,7 +21,6 @@ type UseAcademyActionsProps = {
 export const useAcademyActions = ({
   careerId,
   seasonId,
-  selectedPlayerId,
   selectedTournamentId,
   refetchPlayers,
   refetchTournaments,
@@ -40,9 +39,6 @@ export const useAcademyActions = ({
 
   const handlePlayerClick = (id: string, forceOpen?: boolean) => {
     playerClick(id, forceOpen);
-    if (selectedPlayerId === id && !forceOpen) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
   };
 
   const updatePlayer = async (
@@ -69,7 +65,6 @@ export const useAcademyActions = ({
       if (!isSilent) {
         toast.success("Jogador atualizado com sucesso!");
         back();
-        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (error) {
       refetchPlayers();

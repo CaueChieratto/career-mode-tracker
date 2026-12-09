@@ -21,6 +21,24 @@ const parseDate = (date: string): number => {
   return new Date(2000 + year, month - 1, day).getTime();
 };
 
+const deduplicateMatches = (rawMatches: Match[]): Match[] => {
+  const seenIds = new Map<string | number, number>();
+  const result: Match[] = [];
+
+  for (const match of rawMatches) {
+    if (match.matchesId !== undefined && match.matchesId !== "") {
+      const existingIdx = seenIds.get(match.matchesId);
+      if (existingIdx !== undefined) {
+        result[existingIdx] = match;
+        continue;
+      }
+      seenIds.set(match.matchesId, result.length);
+    }
+    result.push(match);
+  }
+  return result;
+};
+
 const getAllMatches = (
   season: ClubData,
   career: Career,
@@ -33,10 +51,10 @@ const getAllMatches = (
         ? career.clubData.filter((s) => s.id === selectedSeasonId)
         : career.clubData;
 
-    return seasonsToUse.flatMap((s) => s.matches || []);
+    return deduplicateMatches(seasonsToUse.flatMap((s) => s.matches || []));
   }
 
-  return season.matches || [];
+  return deduplicateMatches(season.matches || []);
 };
 
 const sortMatches = (matches: Match[], isFinished: boolean): Match[] => {

@@ -100,9 +100,9 @@ export const usePastPlayersAutofill = ({
       nation: selected.nation,
       shirtNumber: selected.shirtNumber || "",
       isAcademy: isSameCareerAcademy ? "true" : "",
-      academyNickname: isSameCareerAcademy
-        ? selected.academyNickname || ""
-        : "",
+      academyNickname:
+        selected.academyNickname ||
+        (isSameCareerAcademy ? career.academy?.nickname || "" : ""),
       academyData:
         isSameCareerAcademy && selected.academyData
           ? JSON.stringify(selected.academyData)
@@ -122,6 +122,7 @@ export const usePastPlayersAutofill = ({
     isEditing,
     setFormValues,
     career.id,
+    career.academy?.nickname,
     career.createdAt,
     career.nation,
     season.seasonNumber,
@@ -155,6 +156,11 @@ export const usePastPlayersAutofill = ({
       selectedPastPlayer: "",
       playedWithUs: "",
       globalId: "",
+      isAcademy: "",
+      academyNickname: "",
+      academyData: "",
+      academyHistory: "",
+      academyTournaments: "",
     }));
   }, [setFormValues]);
 

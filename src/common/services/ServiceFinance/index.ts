@@ -505,6 +505,7 @@ export const ServiceFinance = {
       }
     }
 
+    notifyFinanceReportUpdated(careerId, seasonId);
     return updatedReport;
   },
 

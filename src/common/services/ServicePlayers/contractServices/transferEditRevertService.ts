@@ -1395,6 +1395,21 @@ export const transferEditRevertService = {
         );
       }
     }
+
+    try {
+      await ServiceFinance.syncReconciledReport(
+        careerId,
+        seasonId,
+        seasonToUpdate,
+        false,
+        career,
+      );
+    } catch (syncErr) {
+      console.warn(
+        "Aviso ao sincronizar relatório financeiro após edição de transferência:",
+        syncErr,
+      );
+    }
   },
 
   revertTransferInSeason: async (

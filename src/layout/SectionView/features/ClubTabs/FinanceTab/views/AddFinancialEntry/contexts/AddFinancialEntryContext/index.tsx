@@ -148,6 +148,7 @@ export const AddFinancialEntryProvider: React.FC<
     handleInputChange: form.handleInputChange,
     handleInputBlur: form.handleInputBlur,
     handleSave: actions.handleSave,
+    isSaving: actions.isSaving,
     formRef,
     entries: entriesList.entries,
     editingEntry,

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import Styles from "./PlayerEditor.module.css";
 import { PlayerForm } from "../../forms/components/PlayerForm";
 import { EditMode } from "./types";
@@ -49,6 +50,30 @@ export const PlayerEditor = () => {
     seasonId,
     onUpdatePlayer,
   });
+
+  const evolutionEventForEdit =
+    isEditingEvolution && selectedPlayer
+      ? selectedPlayer.evolutionHistory?.find(
+          (h) => h.id === editingEvolutionEvent?.historyId,
+        )
+      : null;
+
+  const initialDataForForm = useMemo(() => {
+    if (!selectedPlayer) return undefined;
+    if (isEditingEvolution && evolutionEventForEdit) {
+      return {
+        ...selectedPlayer,
+        [editingEvolutionEvent!.attribute]: evolutionEventForEdit.newValue,
+        evolutionDate: evolutionEventForEdit.date.substring(0, 5),
+      };
+    }
+    return selectedPlayer;
+  }, [
+    isEditingEvolution,
+    evolutionEventForEdit,
+    selectedPlayer,
+    editingEvolutionEvent,
+  ]);
 
   if (!selectedPlayer) return null;
 
@@ -121,21 +146,6 @@ export const PlayerEditor = () => {
       </div>
     );
   }
-
-  const evolutionEventForEdit = isEditingEvolution
-    ? selectedPlayer.evolutionHistory?.find(
-        (h) => h.id === editingEvolutionEvent?.historyId,
-      )
-    : null;
-
-  const initialDataForForm =
-    isEditingEvolution && evolutionEventForEdit
-      ? {
-          ...selectedPlayer,
-          [editingEvolutionEvent!.attribute]: evolutionEventForEdit.newValue,
-          evolutionDate: evolutionEventForEdit.date.substring(0, 5),
-        }
-      : selectedPlayer;
 
   const customTabs = [
     { value: "evolution", label: "Registrar Evolução" },

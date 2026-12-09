@@ -807,11 +807,13 @@ export const useManageClausesInlineActions = ({
             totalInstallments,
             paidInstallments: paidCount,
             currentSeasonNumber: season.seasonNumber,
+            currentSeasonId: season.id,
             direction: isExitProposal ? "receivable" : "payable",
             partnerClub:
               editingValues.toClub ||
               activeProposal.clubNegotiation?.partnerClub ||
               "",
+            existingInstallments: activeProposal.clubNegotiation?.installments,
           });
         }
 
@@ -1320,8 +1322,10 @@ export const useManageClausesInlineActions = ({
           totalInstallments,
           paidInstallments: paidCount,
           currentSeasonNumber: season.seasonNumber,
+          currentSeasonId: season.id,
           direction: isExit ? "receivable" : "payable",
           partnerClub: editingValues.toClub || editingValues.fromClub || "",
+          existingInstallments: item.contract.installments,
         });
       }
 

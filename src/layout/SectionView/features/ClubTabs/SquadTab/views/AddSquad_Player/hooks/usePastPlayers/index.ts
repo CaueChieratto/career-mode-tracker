@@ -147,9 +147,28 @@ export const usePastPlayers = (
       const key = getPlayerIdentityKey(p, career?.id);
       const existing = deduplicatedMap.get(key);
       if (!existing || (p.overall || 0) >= (existing.overall || 0)) {
+        const mergedIsAcademy = Boolean(p.isAcademy || existing?.isAcademy);
+        const mergedNickname = p.academyNickname || existing?.academyNickname;
+        const mergedAcademyData = p.academyData || existing?.academyData;
+        const mergedAcademyHistory = p.academyHistory?.length
+          ? p.academyHistory
+          : existing?.academyHistory;
+        const mergedAcademyTournaments = p.academyTournaments?.length
+          ? p.academyTournaments
+          : existing?.academyTournaments;
+
         deduplicatedMap.set(key, {
           ...p,
           originCareerId: p.originCareerId || existing?.originCareerId,
+          ...(mergedIsAcademy ? { isAcademy: true } : {}),
+          ...(mergedNickname ? { academyNickname: mergedNickname } : {}),
+          ...(mergedAcademyData ? { academyData: mergedAcademyData } : {}),
+          ...(mergedAcademyHistory
+            ? { academyHistory: mergedAcademyHistory }
+            : {}),
+          ...(mergedAcademyTournaments
+            ? { academyTournaments: mergedAcademyTournaments }
+            : {}),
         });
       }
     }

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { renderHook } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
 import { usePastPlayers } from "../layout/SectionView/features/ClubTabs/SquadTab/views/AddSquad_Player/hooks/usePastPlayers";
+import { usePastPlayersAutofill } from "../layout/SectionView/features/ClubTabs/SquadTab/views/shared/usePastPlayersAutofill";
 import { Career } from "../common/interfaces/Career";
 import { ClubData } from "../common/interfaces/club/clubData";
 import { Players } from "../common/interfaces/playersInfo/players";
@@ -463,5 +464,134 @@ describe("usePastPlayers - Elegibilidade de Ex-Jogadores (Já treinou o jogador?
     // A chave de identidade continua exatamente idêntica, unificando novamente sem duplicação
     const keyBReAdded = getPlayerIdentityKey(lamineInCareerB, careerBReAdded.id);
     expect(keyBReAdded).toBe(keyA);
+  });
+
+  it("preserva academyNickname na deduplicação de usePastPlayers e no usePastPlayersAutofill entre carreiras sem vazar academyTournaments", () => {
+    const lamineAcademyS1: Players = player({
+      id: "academy-lamine-1",
+      name: "Lamine Yamal",
+      overall: 76,
+      isAcademy: true,
+      academyNickname: "La Masia",
+      academyTournaments: [
+        {
+          id: "t-masia",
+          name: "Copa La Masia",
+          date: "2024-05-01",
+          totalMatches: 2,
+          matches: [],
+          tournamentResult: "",
+          isChampion: false,
+        },
+      ],
+      sell: true,
+    });
+
+    const lamineLaterLostMeta: Players = player({
+      id: "academy-lamine-1",
+      playedWithUs: "academy-lamine-1",
+      name: "Lamine Yamal",
+      overall: 85,
+      isAcademy: false,
+      sell: true,
+    });
+
+    const careerA: Career = {
+      id: "career-a-barca",
+      clubName: "FC Barcelona",
+      academy: { name: "La Masia", nickname: "La Masia" },
+      createdAt: "2024-07-01T00:00:00.000Z",
+      clubData: [
+        {
+          id: "s1",
+          seasonNumber: 1,
+          players: [lamineAcademyS1],
+          matches: [],
+          table: [],
+        },
+        {
+          id: "s2",
+          seasonNumber: 2,
+          players: [lamineLaterLostMeta],
+          matches: [],
+          table: [],
+        },
+        {
+          id: "s3",
+          seasonNumber: 3,
+          players: [],
+          matches: [],
+          table: [],
+        },
+      ],
+    } as unknown as Career;
+
+    const { result: pastResult } = renderHook(() =>
+      usePastPlayers(careerA, careerA.clubData[2], false),
+    );
+    const mergedLamine = pastResult.current.pastPlayers.find(
+      (p) => p.name === "Lamine Yamal",
+    );
+    expect(mergedLamine?.academyNickname).toBe("La Masia");
+    expect(mergedLamine?.isAcademy).toBe(true);
+
+    // Autofill em outra carreira do mesmo grupo (careerB.id !== originCareerId)
+    const careerB: Career = {
+      id: "career-b-barca",
+      clubName: "FC Barcelona B",
+      createdAt: "2025-07-01T00:00:00.000Z",
+      clubData: [
+        {
+          id: "sb1",
+          seasonNumber: 1,
+          players: [],
+          matches: [],
+          table: [],
+        },
+      ],
+    } as unknown as Career;
+
+    let capturedValues: Record<string, string> = {};
+    const setFormValues = vi.fn(
+      (
+        updater:
+          | Record<string, string>
+          | ((prev: Record<string, string>) => Record<string, string>),
+      ) => {
+        capturedValues =
+          typeof updater === "function" ? updater(capturedValues) : updater;
+      },
+    );
+
+    renderHook(() =>
+      usePastPlayersAutofill({
+        career: {
+          ...careerB,
+          clubData: [
+            ...careerB.clubData,
+            {
+              id: "sb-past",
+              seasonNumber: 0,
+              players: [
+                {
+                  ...lamineAcademyS1,
+                  originCareerId: "career-a-barca",
+                },
+              ],
+              matches: [],
+              table: [],
+            },
+          ],
+        },
+        season: careerB.clubData[0],
+        selectedPastPlayer: "Lamine Yamal",
+        setFormValues,
+      }),
+    );
+
+    act(() => {});
+    expect(capturedValues.academyNickname).toBe("La Masia");
+    expect(capturedValues.isAcademy).toBe("");
+    expect(capturedValues.academyTournaments).toBe("");
   });
 });

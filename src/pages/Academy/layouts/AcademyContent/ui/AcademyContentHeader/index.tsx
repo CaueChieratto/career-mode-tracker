@@ -17,10 +17,10 @@ export const AcademyContentHeader = ({
     useAcademyContext();
 
   const handleBack = () => {
-    localStorage.removeItem(`@academy_viewState_${career.id}`);
     if (isFocusedViewActive) {
       back();
     } else {
+      localStorage.removeItem(`@academy_viewState_${career.id}`);
       navigate(-1);
     }
   };

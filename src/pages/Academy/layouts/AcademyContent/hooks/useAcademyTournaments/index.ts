@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { AcademyService } from "../../services/AcademyService";
 import { AcademyTournaments } from "../../../../../../common/interfaces/AcademyData";
 import { Career } from "../../../../../../common/interfaces/Career";
@@ -17,6 +17,12 @@ export const useAcademyTournaments = (
   const [isLoadingTournaments, setIsLoadingTournaments] = useState(true);
   const [hasLoadedAllTournaments, setHasLoadedAllTournaments] = useState(false);
 
+  const careerId = career.id;
+  const seasonIdsKey = useMemo(
+    () => (career.clubData || []).map((s) => s.id).join(","),
+    [career.clubData],
+  );
+
   const fetchTournaments = useCallback(
     async (isSilentUpdate = false) => {
       if (!isSilentUpdate) {
@@ -24,12 +30,13 @@ export const useAcademyTournaments = (
       }
       setHasLoadedAllTournaments(false);
       try {
+        const seasonIds = seasonIdsKey ? seasonIdsKey.split(",") : [];
         const results = await Promise.all(
-          career.clubData.map(async (season) => ({
-            seasonId: season.id,
+          seasonIds.map(async (sId) => ({
+            seasonId: sId,
             tournaments: await AcademyService.getTournamentsAcademy(
-              career.id,
-              season.id,
+              careerId,
+              sId,
             ),
           })),
         );
@@ -48,7 +55,7 @@ export const useAcademyTournaments = (
         setIsLoadingTournaments(false);
       }
     },
-    [career, seasonId, isGeral],
+    [careerId, seasonIdsKey, seasonId, isGeral],
   );
 
   useEffect(() => {

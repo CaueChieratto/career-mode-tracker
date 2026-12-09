@@ -9,6 +9,7 @@ import { Players } from "../../../../../../../../common/interfaces/playersInfo/p
 import { PlayerModal } from "./ui/PlayerModal";
 import { SectionScreen } from "../../../../../../config/screens";
 import { calculatePlayerAge } from "../../../../../../../../common/utils/calculatePlayerAge";
+import { NavigationSessionStore } from "../../../../../../../../common/services/NavigationSessionStore";
 
 export type SectionProps = {
   player?: Players;
@@ -110,6 +111,15 @@ export const Section = ({
   const isGroup = location.pathname.includes("/CareerGroup");
 
   const handleNavigate = () => {
+    if (id) {
+      const rowEl = document.getElementById(`player-row-${id}`);
+      NavigationSessionStore.saveClickAnchor("last_click", {
+        scrollY: window.scrollY,
+        anchorSelector: `#player-row-${id}`,
+        viewportOffsetTop: rowEl ? rowEl.getBoundingClientRect().top : 0,
+        updatedAt: Date.now(),
+      });
+    }
     if (!location.pathname.includes("/Geral")) {
       setIsModalOpen(true);
       return;
@@ -150,7 +160,7 @@ export const Section = ({
 
   const arrivalDate = incomingLoan ? lastContract?.dataArrival : undefined;
 
-  const finalNickname = isAcademy ? academyNickname : undefined;
+  const finalNickname = isAcademy ? academyNickname : p?.academyNickname;
   const hasContractData =
     (playerValue !== undefined && playerValue > 0) ||
     (salary !== undefined && salary > 0) ||
@@ -173,7 +183,7 @@ export const Section = ({
           position={position}
           shirtNumber={shirtNumber}
           captain={captain}
-          isAcademy={isAcademy}
+          isAcademy={isAcademy || Boolean(finalNickname)}
           nickname={finalNickname}
         />
 

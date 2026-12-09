@@ -56,6 +56,12 @@ export interface ManageClausesContextValue {
   handlePlayerSearchChange: (event: {
     target: { name: string; value: string };
   }) => void;
+  searchQueryByTab: Record<"renewals" | "arrivals" | "exit", string>;
+  playerSearchOptionsByTab: Record<"renewals" | "arrivals" | "exit", string[]>;
+  handlePlayerSearchChangeForTab: (
+    tabKey: "renewals" | "arrivals" | "exit",
+    event: { target: { name: string; value: string } },
+  ) => void;
 
   // Pending Draft (Backup)
   pendingDraft: PendingTransferDraft | null;

@@ -871,8 +871,10 @@ export const useTransferForm = ({
         percentage: validPct,
         totalInstallments: years,
         currentSeasonNumber: season.seasonNumber,
+        currentSeasonId: season.id,
         direction: "receivable",
         partnerClub,
+        existingInstallments: existingClub?.installments,
       });
     }
 
@@ -892,8 +894,10 @@ export const useTransferForm = ({
           preservedInstallments.totalInstallments -
           preservedInstallments.remainingInstallments,
         currentSeasonNumber: season.seasonNumber,
+        currentSeasonId: season.id,
         direction: "receivable",
         partnerClub,
+        existingInstallments: preservedInstallments,
       });
     }
 

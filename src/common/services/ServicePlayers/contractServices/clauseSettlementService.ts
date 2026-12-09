@@ -4,6 +4,10 @@ import { updateCareerFirestore } from "../../../helpers/Setters";
 import { sanitizeFirestoreData } from "../../../utils/sanitizeFirestore";
 import { db } from "../../Firebase";
 import { requireAuth } from "../helpers/authHelpers";
+import {
+  INSTALLMENT_EXPENSE_CATEGORY,
+  INSTALLMENT_REVENUE_CATEGORY,
+} from "../../../interfaces/finance";
 import { ServiceFinance } from "../../ServiceFinance";
 import { Career } from "../../../interfaces/Career";
 import {
@@ -315,8 +319,8 @@ export const clauseSettlementService = {
         type: direction === "payable" ? "expense" : "revenue",
         category:
           direction === "payable"
-            ? "Transferências (compras de atletas)"
-            : "Transferências (vendas de atletas)",
+            ? INSTALLMENT_EXPENSE_CATEGORY
+            : INSTALLMENT_REVENUE_CATEGORY,
         amount: installmentValue,
         description:
           direction === "payable"

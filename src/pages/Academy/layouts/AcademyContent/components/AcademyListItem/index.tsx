@@ -2,6 +2,7 @@ import { OverflowText } from "../../../../../../components/OverflowText";
 import Styles from "./AcademyListItem.module.css";
 
 type AcademyListItemProps = {
+  id?: string;
   isSelected?: boolean;
   onClick?: () => void;
   iconNode: React.ReactNode;
@@ -15,6 +16,7 @@ type AcademyListItemProps = {
 };
 
 export const AcademyListItem = ({
+  id,
   isSelected,
   onClick,
   iconNode,
@@ -27,6 +29,7 @@ export const AcademyListItem = ({
   disableOverflow,
 }: AcademyListItemProps) => (
   <div
+    id={id}
     className={`${Styles.listItem} ${isSelected ? Styles.selected : ""} ${className || ""}`.trim()}
     onClick={onClick}
   >

@@ -8,6 +8,7 @@ type EntityWorkspaceProps<T extends { id: string }> = {
   getCustomBack?: (
     activeComponent: string,
   ) => { target: string | null; title: string; subtitle: string } | null;
+  resolveScrollTarget?: (activeComponent: string | null) => HTMLElement | null;
   children: (
     activeComponent: string | null,
     activeContentRef: React.RefObject<HTMLDivElement>,
@@ -20,6 +21,7 @@ export const EntityWorkspace = <T extends { id: string }>({
   keepOpenState,
   actions,
   getCustomBack,
+  resolveScrollTarget,
   children,
 }: EntityWorkspaceProps<T>) => {
   const {
@@ -27,7 +29,7 @@ export const EntityWorkspace = <T extends { id: string }>({
     setActiveComponent,
     containerRef,
     activeContentRef,
-  } = useEntityWorkspace(entity, keepOpenState);
+  } = useEntityWorkspace(entity, keepOpenState, { resolveScrollTarget });
 
   if (!entity) return null;
 

@@ -4,6 +4,7 @@ import Navbar from "../../../../../../../../../ui/Navbar";
 import Form from "../../../../../../../../../components/Form";
 import FormSection from "../../../../../../../../../components/FormSection";
 import Modal from "../../../../../../../../../components/Modal";
+import Load from "../../../../../../../../../components/Load";
 import DeleteConfirmModal from "../../../../../../../../../ui/modals/DeleteConfirmModal";
 import { FinancialEntriesList } from "../../components/FinancialEntriesList";
 import { useAddFinancialEntryContext } from "../../contexts/context";
@@ -18,6 +19,7 @@ export const AddFinancialEntryScreen: React.FC = () => {
     formValues,
     handleInputChange,
     handleSave,
+    isSaving,
     formRef,
     isEditing,
     editingEntry,
@@ -91,6 +93,8 @@ export const AddFinancialEntryScreen: React.FC = () => {
           onRedirect={handleRedirectToSource}
         />
       </div>
+
+      {isSaving && <Load />}
 
       <Modal
         isOpen={Boolean(deleteConfirmId)}

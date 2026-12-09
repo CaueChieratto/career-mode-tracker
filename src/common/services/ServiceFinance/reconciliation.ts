@@ -1,5 +1,9 @@
 import { ClubData } from "../../interfaces/club/clubData";
-import { FinancialEntry } from "../../interfaces/finance";
+import {
+  FinancialEntry,
+  INSTALLMENT_EXPENSE_CATEGORY,
+  INSTALLMENT_REVENUE_CATEGORY,
+} from "../../interfaces/finance";
 import { Contract } from "../../interfaces/playersInfo/contract";
 import { brasilDatePlaceholderShort } from "../../utils/Date";
 import { getSeasonDateRange } from "../../utils/GetSeasonDateRange";
@@ -42,8 +46,8 @@ function buildInstallmentFinancialEntry(params: {
     id,
     type: isPayable ? "expense" : "revenue",
     category: isPayable
-      ? "Transferências (compras de atletas)"
-      : "Transferências (vendas de atletas)",
+      ? INSTALLMENT_EXPENSE_CATEGORY
+      : INSTALLMENT_REVENUE_CATEGORY,
     amount: Math.round(amount),
     description: isPayable
       ? `Pagamento de parcela referente a ${playerName} (${partner})`
@@ -111,8 +115,16 @@ export function reconcileSeasonFinancialEntries(
             ? "exit"
             : "arrivals");
 
+    const normalizedCategory =
+      clauseType === "installment"
+        ? entry.type === "revenue"
+          ? INSTALLMENT_REVENUE_CATEGORY
+          : INSTALLMENT_EXPENSE_CATEGORY
+        : entry.category;
+
     entryMap.set(entry.id, {
       ...entry,
+      category: normalizedCategory,
       source: "clause",
       isAutomatic: true,
       clauseType,
@@ -388,11 +400,17 @@ export function reconcileSeasonFinancialEntries(
       }
 
       // Parcela já quitada na temporada
-      if (c.installments && c.installments.annualInstallmentValue > 0) {
+      const instBaseId = `inst_${player.id}_${cIdx}_${season.id}`;
+      if (!c.installments) {
+        for (const key of Array.from(entryMap.keys())) {
+          if (key === instBaseId || key.startsWith(`${instBaseId}_`)) {
+            entryMap.delete(key);
+          }
+        }
+      } else if (c.installments.annualInstallmentValue > 0) {
         const inst = c.installments;
         const isPayable = inst.direction === "payable";
         const partner = inst.partnerClub || "Clube Parceiro";
-        const instBaseId = `inst_${player.id}_${cIdx}_${season.id}`;
         const belongsToContractSeason = isPayable
           ? isArrivalContractThisSeason(c)
           : isExitContractThisSeason(c);
@@ -417,11 +435,11 @@ export function reconcileSeasonFinancialEntries(
           paidItemsThisSeason.forEach((item, idx) => {
             const entryId =
               idx === 0 ? instBaseId : `${instBaseId}_${item.number}`;
-            expectedIds.add(entryId);
             const itemAmount = Math.round(
               item.value > 0 ? item.value : inst.annualInstallmentValue,
             );
-            if (!entryMap.has(entryId) && itemAmount > 0) {
+            if (itemAmount > 0) {
+              expectedIds.add(entryId);
               entryMap.set(
                 entryId,
                 buildInstallmentFinancialEntry({
@@ -455,34 +473,24 @@ export function reconcileSeasonFinancialEntries(
 
           const totalCount = inst.totalInstallments || 1;
           const remainingCount = inst.remainingInstallments ?? totalCount;
-          const hasAnyPaid =
-            inst.status === "paid" || remainingCount < totalCount;
+          const paidCount =
+            inst.status === "paid" && remainingCount === totalCount
+              ? totalCount
+              : Math.max(0, totalCount - remainingCount);
+          const belongsHere =
+            matchesSeasonExplicitly === true ||
+            (matchesSeasonExplicitly === undefined && belongsToContractSeason);
 
-          if (matchesSeasonExplicitly === true) {
-            if (hasAnyPaid && !entryMap.has(instBaseId)) {
+          const expectedIds = new Set<string>();
+          if (belongsHere && paidCount > 0 && inst.annualInstallmentValue > 0) {
+            for (let idx = 0; idx < paidCount; idx++) {
+              const entryId =
+                idx === 0 ? instBaseId : `${instBaseId}_${idx + 1}`;
+              expectedIds.add(entryId);
               entryMap.set(
-                instBaseId,
+                entryId,
                 buildInstallmentFinancialEntry({
-                  id: instBaseId,
-                  playerId: player.id,
-                  playerName: player.name,
-                  contractIndex: cIdx,
-                  isPayable,
-                  partner,
-                  amount: inst.annualInstallmentValue,
-                }),
-              );
-            } else if (!hasAnyPaid) {
-              entryMap.delete(instBaseId);
-            }
-          } else if (matchesSeasonExplicitly === false) {
-            entryMap.delete(instBaseId);
-          } else if (inst.status === "paid") {
-            if (belongsToContractSeason && !entryMap.has(instBaseId)) {
-              entryMap.set(
-                instBaseId,
-                buildInstallmentFinancialEntry({
-                  id: instBaseId,
+                  id: entryId,
                   playerId: player.id,
                   playerName: player.name,
                   contractIndex: cIdx,
@@ -492,8 +500,15 @@ export function reconcileSeasonFinancialEntries(
                 }),
               );
             }
-          } else if (!hasAnyPaid) {
-            entryMap.delete(instBaseId);
+          }
+
+          for (const key of Array.from(entryMap.keys())) {
+            if (
+              (key === instBaseId || key.startsWith(`${instBaseId}_`)) &&
+              !expectedIds.has(key)
+            ) {
+              entryMap.delete(key);
+            }
           }
         }
       }
