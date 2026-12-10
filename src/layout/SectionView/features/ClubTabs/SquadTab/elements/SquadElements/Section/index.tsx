@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import FooterSection_Player from "./components/FooterSection_Player";
 import HeaderSection_Player from "./components/HeaderSection_Player";
+import { PlayerRatings } from "./components/PlayerRatings";
 import Data from "./Section.module.css";
 import { Match } from "../../../../../../../../common/interfaces/Match";
 import { Contract } from "../../../../../../../../common/interfaces/playersInfo/contract";
@@ -39,6 +40,8 @@ export type SectionProps = {
   careerNation?: string;
   isEuropean?: boolean;
   sell?: boolean;
+  overall?: number;
+  potential?: number;
 };
 
 export const Section = ({
@@ -69,6 +72,8 @@ export const Section = ({
   sell: propSell,
   careerCreatedAt,
   seasonNumber,
+  overall: propOverall,
+  potential: propPotential,
 }: SectionProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -105,6 +110,8 @@ export const Section = ({
   const isAcademy = Boolean(p?.isAcademy ?? propIsAcademy);
   const sell = Boolean(p?.sell ?? propSell);
   const academyNickname = p?.academyNickname ?? propAcademyNickname;
+  const overall = p?.overall ?? propOverall;
+  const potential = p?.potential ?? propPotential;
 
   const finalCareerId = propsCareerId || paramsCareerId;
   const finalGroupId = propsGroupId || paramsGroupId;
@@ -176,16 +183,20 @@ export const Section = ({
         className={Data.player}
         onClick={handleNavigate}
       >
-        <HeaderSection_Player
-          age={age}
-          name={name}
-          nation={nation}
-          position={position}
-          shirtNumber={shirtNumber}
-          captain={captain}
-          isAcademy={isAcademy || Boolean(finalNickname)}
-          nickname={finalNickname}
-        />
+        <div className={Data.player_top_row}>
+          <HeaderSection_Player
+            age={age}
+            name={name}
+            nation={nation}
+            position={position}
+            shirtNumber={shirtNumber}
+            captain={captain}
+            isAcademy={isAcademy || Boolean(finalNickname)}
+            nickname={finalNickname}
+            incomingLoan={incomingLoan}
+          />
+          <PlayerRatings overall={overall} potential={potential} />
+        </div>
 
         {hasContractData && (
           <FooterSection_Player

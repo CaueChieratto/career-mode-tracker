@@ -21,6 +21,8 @@ type PlayerInfoProps = {
   overall?: number;
   showOverall?: boolean;
   leftElement?: React.ReactNode;
+  academyBadgeOnBottom?: boolean;
+  incomingLoan?: boolean;
 };
 
 export const PlayerInfo = ({
@@ -37,8 +39,20 @@ export const PlayerInfo = ({
   overall,
   showOverall,
   leftElement,
+  academyBadgeOnBottom = false,
+  incomingLoan = false,
 }: PlayerInfoProps) => {
   const countryCode = resolveCountryFlagCode(nation);
+
+  const academyBadgeNode =
+    isAcademy && nickname ? (
+      <span className={Styles.academy_badge}>
+        <OverflowText
+          disableDynamicMinWidth={true}
+          text={toSingular(nickname)}
+        />
+      </span>
+    ) : null;
 
   return (
     <header
@@ -54,7 +68,29 @@ export const PlayerInfo = ({
             shirtNumber={shirtNumber}
             overall={overall}
             showOverall={showOverall}
-          />
+          >
+            {incomingLoan && (
+              <span
+                className={Styles.incoming_loan_badge}
+                title="Emprestado ao clube"
+                aria-label="Emprestado ao clube"
+              >
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M17 7L7 17" />
+                  <path d="M16 17H7V8" />
+                </svg>
+              </span>
+            )}
+          </PlayerCircle>
         )}
         <div className={Styles.player_content}>
           <div className={Styles.player_info_top}>
@@ -68,14 +104,7 @@ export const PlayerInfo = ({
               <span className={Styles.srOnly}>{name}</span>
             </div>
             <span className={Styles.data}>{position}</span>
-            {isAcademy && nickname && (
-              <span className={Styles.academy_badge}>
-                <OverflowText
-                  disableDynamicMinWidth={true}
-                  text={toSingular(nickname)}
-                />
-              </span>
-            )}
+            {!academyBadgeOnBottom && academyBadgeNode}
           </div>
           <div className={Styles.player_info_bottom}>
             {Boolean(age) && <div className={Styles.data}>{age} anos</div>}
@@ -100,6 +129,7 @@ export const PlayerInfo = ({
                 <CaptainArmbandIcon />
               </div>
             )}
+            {academyBadgeOnBottom && academyBadgeNode}
           </div>
         </div>
       </div>

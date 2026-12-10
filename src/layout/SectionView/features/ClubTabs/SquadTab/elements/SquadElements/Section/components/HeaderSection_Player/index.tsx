@@ -10,12 +10,14 @@ type HeaderSection_PlayerProps = {
   captain?: boolean;
   isAcademy?: boolean;
   nickname?: string;
+  incomingLoan?: boolean;
 };
 
 const HeaderSection_Player = (props: HeaderSection_PlayerProps) => {
   return (
     <PlayerInfo
       {...props}
+      academyBadgeOnBottom
       customContainerClass={Styles.custom_player_info}
       onTouchMove={(e) => e.stopPropagation()}
     />

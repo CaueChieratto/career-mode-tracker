@@ -48,17 +48,28 @@ const FooterSection_Player = ({
 
   return (
     <footer className={Styles.player_contract}>
-      <h3 className={Data.data_title}>
-        {playerValue !== undefined ? formatDisplayValue(playerValue, effectiveCurrency) : ""}
-      </h3>
-      <div className={Styles.player_contract_bottom}>
-        <h3 className={Data.data}>
-          {salary !== undefined ? formatDisplayValue(salary, effectiveCurrency) : ""}
+      <div className={Styles.contract_col}>
+        <span className={Styles.contract_label}>Valor de Mercado</span>
+        <h3 className={`${Data.data_title} ${Styles.contract_value}`}>
+          {playerValue !== undefined
+            ? formatDisplayValue(playerValue, effectiveCurrency)
+            : "—"}
         </h3>
-        <div className={Data.data}>
+      </div>
+      <div className={Styles.contract_col}>
+        <span className={Styles.contract_label}>Salário Semanal</span>
+        <h3 className={`${Data.data_title} ${Styles.contract_value}`}>
+          {salary !== undefined
+            ? formatDisplayValue(salary, effectiveCurrency)
+            : "—"}
+        </h3>
+      </div>
+      <div className={`${Styles.contract_col} ${Styles.contract_col_right}`}>
+        <span className={Styles.contract_label}>Tempo Contrato</span>
+        <div className={`${Data.data_title} ${Styles.contract_value}`}>
           {contractTime !== undefined
             ? getVisualContract(contractTime, matchSource, isEurope, arrivalDate)
-            : ""}
+            : "—"}
         </div>
       </div>
     </footer>

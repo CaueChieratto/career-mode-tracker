@@ -1,4 +1,11 @@
 .custom_player_info {
-  max-width: 250px;
-  width: 450px;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.custom_player_info > div > div:last-child {
+  max-width: 100%;
+  flex: 1;
+  min-width: 0;
 }

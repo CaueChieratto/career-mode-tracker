@@ -103,12 +103,24 @@ const SquadTab = ({ season, career, onOpenScreen }: SquadTabProps) => {
 
           if (group.key === "loaned" && players.length === 0) return null;
 
+          const ratedPlayers = players.filter(
+            (p) => typeof p.overall === "number" && p.overall > 0,
+          );
+          const averageOverall =
+            ratedPlayers.length > 0
+              ? Math.round(
+                  ratedPlayers.reduce((sum, p) => sum + p.overall, 0) /
+                    ratedPlayers.length,
+                )
+              : undefined;
+
           return (
             <Card key={`${group.name}-${i}`} className={Styles.card}>
               <SquadElements.Header
                 name={group.name}
                 color={group.color}
                 quantity={players.length}
+                averageOverall={averageOverall}
               />
               {players.map((player, y) => (
                 <SquadElements.Section

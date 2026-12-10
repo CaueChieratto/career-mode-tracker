@@ -1,16 +1,39 @@
 .player_contract {
-  -ms-overflow-style: none;
-  align-items: flex-end;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 200px;
-  overflow: scroll;
-  scrollbar-width: none;
-  width: 250px;
+  background-color: var(--bg-overlay);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  width: 100%;
 }
 
-.player_contract_bottom {
+.contract_col {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.contract_col_right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.contract_label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tertiary);
+  line-height: 1.1;
+}
+
+.contract_value {
+  color: var(--color-quaternary);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }

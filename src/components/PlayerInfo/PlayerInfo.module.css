@@ -85,6 +85,23 @@
   flex-shrink: 0;
 }
 
+.incoming_loan_badge {
+  position: absolute;
+  bottom: -3px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: #3b82f6;
+  color: #ffffff;
+  border: 1.5px solid var(--card-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
