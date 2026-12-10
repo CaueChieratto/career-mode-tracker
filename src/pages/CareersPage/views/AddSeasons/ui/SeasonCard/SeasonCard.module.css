@@ -1,28 +1,112 @@
 .card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  row-gap: 3px;
+  align-items: center;
+  width: 100%;
+  border-radius: 0;
+  padding: 14px 16px;
+  background-color: transparent;
+  border: none;
+  color: var(--blackColor);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  text-align: left;
+  min-height: 64px;
+}
+
+.card:active {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.generalCard {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.squareBadge {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  gap: 4px;
-  padding: 0 16px;
-  text-align: center;
-  height: 90px;
-  background-color: var(--card-background);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  position: relative;
-  color: var(--blackColor);
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  flex-shrink: 0;
 }
 
-.icon {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  height: 25px;
-  z-index: 999;
-}
-
-.h1 {
+.title {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
   font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--blackColor);
+  align-self: end;
 }
 
+.titleOnly {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.subtitle {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color);
+  align-self: start;
+}
+
+.generalSubtitle {
+  color: var(--colorSpan);
+}
+
+.chevron {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color);
+}
+
+.generalChevron {
+  color: var(--colorSpan);
+}
+
+.deleteBtn {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #f43f5e;
+  background-color: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.deleteBtn:hover {
+  background-color: rgba(244, 63, 94, 0.24);
+}
+
+.loadingWrapper {
+  grid-column: 1 / -1;
+  grid-row: 1 / 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}

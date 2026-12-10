@@ -50,9 +50,9 @@ describe("SeasonList - Deduplicação de Temporadas (Padrão FC Barcelona)", () 
       />,
     );
 
-    expect(screen.getByText("Temporada 1")).toBeDefined();
-    expect(screen.getByText("Temporada 2")).toBeDefined();
-    expect(screen.getAllByText("Temporada 3")).toHaveLength(1);
+    expect(screen.getByText("Temporada 2024")).toBeDefined();
+    expect(screen.getByText("Temporada 2025")).toBeDefined();
+    expect(screen.getAllByText("Temporada 2026")).toHaveLength(1);
     expect(screen.getByText("Geral")).toBeDefined();
   });
 });

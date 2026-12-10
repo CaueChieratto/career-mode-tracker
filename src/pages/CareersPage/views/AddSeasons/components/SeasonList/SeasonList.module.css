@@ -1,12 +1,13 @@
-.container_card {
+.groupedList {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  display: grid;
-  gap: 16px;
-  grid-template-columns: 1fr 1fr 1fr;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--card-background);
+  overflow: hidden;
 }
 
-.general {
-  font-size: 20px;
-  line-height: 20px;
+.listItem + .listItem {
+  border-top: 1px solid var(--color-border-subtle);
 }
-

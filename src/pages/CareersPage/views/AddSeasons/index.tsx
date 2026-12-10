@@ -1,10 +1,9 @@
-import { useEffect, useRef } from "react";
-import PrimaryHeader from "../../../../ui/PrimaryHeader";
+import { useEffect, useRef, useState } from "react";
+import { FiChevronLeft, FiPlus, FiShield } from "react-icons/fi";
 import Styles from "./AddSeasons.module.css";
 import Load from "../../../../components/Load";
 import EmptySeason from "../../../../ui/EmptySeason";
 import NotFoundDisplay from "../../../../components/NotFoundDisplay";
-import { Buttons } from "../../../../common/elements/Buttons";
 import { useAddSeasons } from "./hooks/useAddSeasons";
 import SeasonList from "./components/SeasonList";
 import { ModalType } from "../../../../common/types/enums/ModalType";
@@ -31,6 +30,12 @@ const AddSeasons = ({
 
   const { activeModal } = useModalManager();
   const hasNotifiedMissingCareerRef = useRef(false);
+  const [manageMode, setManageMode] = useState(false);
+  const [badgeError, setBadgeError] = useState(false);
+
+  useEffect(() => {
+    setBadgeError(false);
+  }, [career?.id, career?.teamBadge]);
 
   useEffect(() => {
     if (!loading && !career && !hasNotifiedMissingCareerRef.current) {
@@ -49,32 +54,100 @@ const AddSeasons = ({
   }
 
   const clubData = career.clubData || [];
+  const seasonCount = clubData.length;
+  const seasonsLabel = seasonCount === 1 ? "temporada" : "temporadas";
+  const heroSubtitle = career.managerName
+    ? `${career.managerName} · ${seasonCount} ${seasonsLabel}`
+    : `${seasonCount} ${seasonsLabel}`;
 
   return (
     <>
       <div className={Styles.container}>
-        <PrimaryHeader text="Selecionar temporadas">
-          <Buttons.BackCareerPage
-            goBack={goBack}
-            darkClubColor={darkClubColor}
-            clubColor={clubColor}
-          />
-        </PrimaryHeader>
-        {clubData && clubData.length > 0 ? (
-          <SeasonList
-            clubData={clubData}
-            careerId={career.id}
-            career={career}
-          />
-        ) : (
-          <EmptySeason />
-        )}
-        <Buttons.AddSeasonButton
-          clubColor={clubColor}
-          darkClubColor={darkClubColor}
-          career={career}
-          onAddSeason={handleAddSeason}
-        />
+        <header className={Styles.topBar}>
+          <button
+            type="button"
+            className={Styles.backBtn}
+            onClick={goBack}
+            aria-label="Voltar"
+          >
+            <FiChevronLeft size={18} /> Voltar
+          </button>
+
+          <div className={Styles.topBarCenter}>
+            <span className={Styles.topBarClub}>{career.clubName}</span>
+            <h1 className={Styles.topBarTitle}>Selecionar temporadas</h1>
+          </div>
+
+          <div className={Styles.topBarRight}>
+            {seasonCount > 0 && (
+              <button
+                type="button"
+                className={Styles.manageBtn}
+                data-active={manageMode ? "true" : "false"}
+                onClick={() => setManageMode((prev) => !prev)}
+              >
+                {manageMode ? "Concluir" : "Gerenciar"}
+              </button>
+            )}
+          </div>
+        </header>
+
+        <main className={Styles.content}>
+          <section
+            className={Styles.heroCard}
+            style={{
+              background: `linear-gradient(135deg, color-mix(in srgb, ${clubColor} 28%, transparent) 0%, var(--card-background) 75%)`,
+            }}
+          >
+            <div className={Styles.heroClubRow}>
+              <div
+                className={Styles.heroBadgeBox}
+                style={{ backgroundColor: clubColor }}
+              >
+                {career.teamBadge && !badgeError ? (
+                  <img
+                    src={career.teamBadge}
+                    alt={`Badge do ${career.clubName}`}
+                    className={Styles.heroBadgeImg}
+                    onError={() => setBadgeError(true)}
+                  />
+                ) : (
+                  <FiShield size={20} color="#ffffff" />
+                )}
+              </div>
+
+              <div className={Styles.heroClubInfo}>
+                <h2 className={Styles.heroClubName}>{career.clubName}</h2>
+                <p className={Styles.heroClubMeta}>{heroSubtitle}</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className={Styles.heroAddBtn}
+              onClick={() => handleAddSeason(career)}
+              style={{
+                backgroundColor: clubColor,
+                borderColor: darkClubColor,
+              }}
+            >
+              <FiPlus size={16} />
+              <span>Adicionar Temporada</span>
+            </button>
+          </section>
+
+          {clubData && clubData.length > 0 ? (
+            <SeasonList
+              clubData={clubData}
+              careerId={career.id}
+              career={career}
+              clubColor={clubColor}
+              manageMode={manageMode}
+            />
+          ) : (
+            <EmptySeason />
+          )}
+        </main>
       </div>
       {activeModal === ModalType.NONE && <BottomMenu noHavePlayers />}
     </>

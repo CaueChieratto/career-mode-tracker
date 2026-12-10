@@ -8,14 +8,39 @@ import { ModalType } from "../../../../../../common/types/enums/ModalType";
 import ModalManager from "../../../../../../common/constants/ModalManager";
 import { Career } from "../../../../../../common/interfaces/Career";
 import SeasonCard from "../../ui/SeasonCard";
+import {
+  getSeasonStartYear,
+  isEuropeanSeason,
+} from "../../../../../../common/utils/Date";
 
 type SeasonListProps = {
   clubData: ClubData[];
   careerId: string;
   career: Career;
+  clubColor?: string;
+  manageMode?: boolean;
 };
 
-const SeasonList = ({ clubData, careerId, career }: SeasonListProps) => {
+const formatSeasonTitle = (
+  createdAt: unknown,
+  nation: string | undefined,
+  seasonNumber: number,
+): string => {
+  const startYear = getSeasonStartYear(createdAt, seasonNumber);
+  if (isEuropeanSeason(nation)) {
+    const endShort = String(startYear + 1).slice(-2);
+    return `Temporada ${startYear}/${endShort}`;
+  }
+  return `Temporada ${startYear}`;
+};
+
+const SeasonList = ({
+  clubData,
+  careerId,
+  career,
+  clubColor = "#0a389e",
+  manageMode = false,
+}: SeasonListProps) => {
   const {
     handleNavigateToSeason,
     handleDeleteSeason,
@@ -45,18 +70,29 @@ const SeasonList = ({ clubData, careerId, career }: SeasonListProps) => {
   }, [clubData]);
 
   return (
-    <section className={Styles.container_card}>
+    <section className={Styles.groupedList}>
       {sortedClubData.map((season) => (
-        <SeasonCard
-          key={season.id}
-          season={season}
-          isLoading={deletingSeasonId === season.id}
-          onClick={() => {
-            if (deletingSeasonId) return;
-            openModal(ModalType.SEASON_CONFIGS, career, season);
-          }}
-          onDelete={() => handleDeleteSeason(season.id, season.seasonNumber)}
-        />
+        <div key={season.id} className={Styles.listItem}>
+          <SeasonCard
+            season={season}
+            title={formatSeasonTitle(
+              career.createdAt,
+              career.nation,
+              season.seasonNumber,
+            )}
+            clubColor={clubColor}
+            isLoading={deletingSeasonId === season.id}
+            onClick={() => {
+              if (deletingSeasonId) return;
+              openModal(ModalType.SEASON_CONFIGS, career, season);
+            }}
+            onDelete={
+              manageMode
+                ? () => handleDeleteSeason(season.id, season.seasonNumber)
+                : undefined
+            }
+          />
+        </div>
       ))}
 
       {activeModal !== ModalType.NONE && (
@@ -71,20 +107,22 @@ const SeasonList = ({ clubData, careerId, career }: SeasonListProps) => {
         />
       )}
 
-      <SeasonCard
-        title="Geral"
-        titleClassName={Styles.general}
-        onClick={() => {
-          if (deletingSeasonId) return;
-          openModal(ModalType.SEASON_CONFIGS, career, {
-            id: "geral",
-            seasonNumber: 0,
-          } as unknown as ClubData);
-        }}
-      />
+      <div className={Styles.listItem}>
+        <SeasonCard
+          title="Geral"
+          isGeneral
+          clubColor={clubColor}
+          onClick={() => {
+            if (deletingSeasonId) return;
+            openModal(ModalType.SEASON_CONFIGS, career, {
+              id: "geral",
+              seasonNumber: 0,
+            } as unknown as ClubData);
+          }}
+        />
+      </div>
     </section>
   );
 };
 
 export default SeasonList;
-
