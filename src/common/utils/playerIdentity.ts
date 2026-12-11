@@ -1,5 +1,26 @@
 import { Players } from "../interfaces/playersInfo/players";
 
+const STRICT_NAME_NATION_CAREER_IDS = new Set([
+  "save-1786982104992",
+  "08cdf868-51b0-4d3a-9d2d-8dacc2fc90a7",
+]);
+
+const MUNICH_1860_CAREER_ID = "08cdf868-51b0-4d3a-9d2d-8dacc2fc90a7";
+
+export const normalizeNationForIdentity = (
+  nation: string,
+  careerId?: string,
+): string => {
+  const normalized = nation.trim().toLowerCase();
+  if (
+    careerId === MUNICH_1860_CAREER_ID &&
+    (normalized === "ale" || normalized === "ger")
+  ) {
+    return "ger";
+  }
+  return normalized;
+};
+
 /**
  * Retorna a chave canônica de identidade de um jogador.
  * Diferencia homônimos (nomes iguais) com base no ID.
@@ -24,16 +45,16 @@ export const getPlayerIdentityKey = (
     player.academyData?.nation ||
     "";
 
-  // Para save-1786982104992 a chave mantém a regra estrita de nome + nacionalidade
-  if (careerId === "save-1786982104992") {
+  // Para carreiras específicas (save-1786982104992 e 1860 München), a chave mantém a regra estrita de nome + nacionalidade
+  if (careerId && STRICT_NAME_NATION_CAREER_IDS.has(careerId)) {
     if (player.name && nation) {
-      return `${player.name.trim().toLowerCase()}-${nation.trim().toLowerCase()}`;
+      return `${player.name.trim().toLowerCase()}-${normalizeNationForIdentity(nation, careerId)}`;
     }
   }
 
   // 1. Identidade canônica por nome + nacionalidade
   if (player.name && nation) {
-    return `${player.name.trim().toLowerCase()}-${nation.trim().toLowerCase()}`;
+    return `${player.name.trim().toLowerCase()}-${normalizeNationForIdentity(nation, careerId)}`;
   }
 
   // 2. playedWithUs explícito
@@ -150,21 +171,25 @@ export const matchPlayerStatToPlayer = (
 export function findPlayerInList<T extends PlayerIdentityInput>(
   players: T[] | undefined | null,
   targetPlayer: PlayerIdentityInput | undefined | null,
+  careerId?: string,
 ): T | undefined {
   if (!players || !targetPlayer) return undefined;
 
   const byId = players.find((p) => isSamePlayerId(p, targetPlayer));
   if (byId) return byId;
 
-  if (targetPlayer.name && targetPlayer.nation) {
+  const targetNation = targetPlayer.nation || targetPlayer.nationality;
+  if (targetPlayer.name && targetNation) {
     const normalizedName = targetPlayer.name.trim().toLowerCase();
-    const normalizedNation = targetPlayer.nation.trim().toLowerCase();
-    return players.find(
-      (p) =>
-        Boolean(p.name && p.nation) &&
+    const normalizedNation = normalizeNationForIdentity(targetNation, careerId);
+    return players.find((p) => {
+      const playerNation = p.nation || p.nationality;
+      return (
+        Boolean(p.name && playerNation) &&
         p.name!.trim().toLowerCase() === normalizedName &&
-        p.nation!.trim().toLowerCase() === normalizedNation,
-    );
+        normalizeNationForIdentity(playerNation!, careerId) === normalizedNation
+      );
+    });
   }
 
   return undefined;

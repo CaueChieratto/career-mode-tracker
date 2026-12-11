@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useAcademyContext } from "../../../../../../../../../contexts/AcademyContext/hooks/useAcademyContext";
 import { AcademyMatches } from "../../../../../../../../../../../../common/interfaces/AcademyData";
 import { PlayerMatchesStats } from "../../../../../../../../../../../../common/interfaces/AcademyData";
@@ -7,6 +7,7 @@ import { buildUpdatedMatch } from "../../helpers/buildUpdatedMatch";
 import { getSuggestedLineup } from "../../helpers/getSuggestedLineup";
 import { evaluateTournamentStatus } from "../../../../../../helpers/evaluateTournamentStatus";
 import { toast } from "../../../../../../../../../../../../common/services/ToastService";
+import { ScrollReturnPlayer } from "../useScrollToStatsCard";
 
 export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
   const {
@@ -48,6 +49,17 @@ export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
   const [selectedPlayerIdForStats, setSelectedPlayerIdForStats] = useState<
     string | null
   >(null);
+  const [scrollReturnPlayer, setScrollReturnPlayer] =
+    useState<ScrollReturnPlayer | null>(null);
+
+  const handleSelectPlayerForStats = useCallback((id: string | null) => {
+    setScrollReturnPlayer(null);
+    setSelectedPlayerIdForStats(id);
+  }, []);
+
+  const clearScrollReturnPlayer = useCallback(() => {
+    setScrollReturnPlayer(null);
+  }, []);
 
   const availablePlayers = useMemo(
     () =>
@@ -201,6 +213,10 @@ export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
       );
       toast.success("Estatísticas da partida salvas com sucesso!");
       setSelectedPlayerIdForStats(null);
+      setScrollReturnPlayer((prev) => ({
+        playerId,
+        requestId: (prev?.requestId ?? 0) + 1,
+      }));
     } catch (error) {
       console.error("Erro ao salvar estatísticas do jogador:", error);
       toast.error("Falha ao salvar as estatísticas.");
@@ -228,7 +244,9 @@ export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
     isSaving,
     isSavingStats,
     selectedPlayerIdForStats,
-    setSelectedPlayerIdForStats,
+    setSelectedPlayerIdForStats: handleSelectPlayerForStats,
+    scrollReturnPlayer,
+    clearScrollReturnPlayer,
     availablePlayerNames,
     handleAddPlayer,
     handleRemovePlayer,

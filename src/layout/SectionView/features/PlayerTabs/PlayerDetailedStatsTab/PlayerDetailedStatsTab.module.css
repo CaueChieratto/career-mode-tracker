@@ -1,48 +1,273 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
 .card {
   background-color: var(--card-background);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px #0003;
-  padding: 20px;
-  margin-bottom: 16px;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border-subtle);
+  padding: 16px;
 }
 
-.title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--blackColor);
-  margin: 0 0 16px 0;
-  text-align: center;
-  border-bottom: 1px solid var(--border-input);
-  padding-bottom: 12px;
+.heroCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.grid {
+.heroHighlightsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
 }
 
-.statItem {
+.highlightBox {
+  padding: 10px 6px;
+  border-radius: 12px;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: var(--background-color-soft);
-  border-radius: 8px;
-  padding: 14px 8px;
-  text-align: center;
-  border: 1px solid var(--color-border-subtle);
+  gap: 3px;
 }
 
-.statTitle {
-  font-size: 12px;
+.highlightValue {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--blackColor);
+}
+
+.highlightValueBlue {
+  color: #3b82f6;
+}
+
+.highlightValueAmber {
+  color: #f59e0b;
+}
+
+.highlightLabel {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-tertiary);
-  margin-bottom: 8px;
+}
+
+.heroMetaGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.heroMetaBox {
+  padding: 9px 4px;
+  border-radius: 10px;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.heroMetaValue {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--blackColor);
+}
+
+.heroMetaLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tertiary);
+}
+
+.accordionCard {
+  background-color: var(--card-background);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.accordionTrigger {
+  width: 100%;
+  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--blackColor);
+}
+
+.accordionLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.categoryIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--icon-background-subtle);
+  color: var(--blackColor);
+  font-size: 12px;
+}
+
+.accordionTitle {
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--blackColor);
+}
+
+.accordionRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-tertiary);
+}
+
+.accordionBody {
+  padding: 0 16px 14px 16px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.tableHeader {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  padding: 10px 0 8px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-tertiary);
+}
+
+.colStat {
+  grid-column: span 6;
+}
+
+.colNum {
+  grid-column: span 2;
+  text-align: right;
+}
+
+.tableRows {
+  display: flex;
+  flex-direction: column;
+}
+
+.tableRow {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: 14px;
+}
+
+.tableRow:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.statName {
+  grid-column: span 6;
+  font-weight: 700;
+  color: var(--blackColor);
+  padding-right: 6px;
+  word-break: break-word;
+}
+
+.statTotal {
+  grid-column: span 2;
+  text-align: right;
+  font-weight: 800;
+  color: var(--blackColor);
+}
+
+.statPerGame {
+  grid-column: span 2;
+  text-align: right;
+  color: var(--color-secondary);
   font-weight: 600;
 }
 
-.statValue {
-  font-size: 18px;
+.statPer90 {
+  grid-column: span 2;
+  text-align: right;
+  color: var(--color-tertiary);
+  font-weight: 600;
+}
+
+.efficiencyBlock {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.efficiencyBlock:last-child {
+  border-bottom: none;
+  border-top: 1px solid var(--color-border-subtle);
+  margin-top: 10px;
+  padding-bottom: 2px;
+}
+
+.efficiencyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.efficiencyLabel {
   font-weight: 700;
   color: var(--blackColor);
+}
+
+.efficiencyValue {
+  font-weight: 800;
+  color: var(--blackColor);
+}
+
+.efficiencyTrack {
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--background-color-soft);
+  overflow: hidden;
+}
+
+.efficiencyFill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.fillGreen {
+  background-color: #10b981;
+}
+
+.fillBlue {
+  background-color: #3b82f6;
+}
+
+.fillAmber {
+  background-color: #f59e0b;
 }

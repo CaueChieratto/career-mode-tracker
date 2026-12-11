@@ -51,23 +51,23 @@ export const AllMatchesTab = ({
       ? "club:geral"
       : `club:${season.id}`;
 
-  const monthOptions = useMemo(() => {
-    const { startDate } = getSeasonDateRange(
-      season.seasonNumber,
-      career.createdAt,
-      career.nation,
-    );
-    const months = MONTH_OPTIONS.slice(1);
-    const startIndex = months.findIndex(
-      (month) => MONTH_TO_NUM[month] === startDate.getMonth() + 1,
-    );
+  const playerMatchingIds = useMemo(() => {
+    if (!player) return new Set<string>();
+    const ids = new Set<string>();
+    ids.add(player.id);
+    if (player.playedWithUs) ids.add(player.playedWithUs);
 
-    return [
-      MONTH_OPTIONS[0],
-      ...months.slice(startIndex),
-      ...months.slice(0, startIndex),
-    ];
-  }, [season.seasonNumber, career.createdAt, career.nation]);
+    career.clubData?.forEach((s) => {
+      s.players?.forEach((p) => {
+        if (findPlayerInList([p], player)) {
+          ids.add(p.id);
+          if (p.playedWithUs) ids.add(p.playedWithUs);
+        }
+      });
+    });
+
+    return ids;
+  }, [career.clubData, player]);
 
   const savedFilters = useMemo(
     () => NavigationSessionStore.getAllMatchesFilters(filterScopeKey),
@@ -90,6 +90,97 @@ export const AllMatchesTab = ({
     );
     return fromLocal || savedFilters?.selectedSeason || "Todas";
   });
+
+  const seasonOptions = useMemo(() => {
+    const availableSeasons =
+      career.clubData?.filter((s) => {
+        if (!player) return true;
+
+        return s.matches?.some((m) =>
+          m.playerStats?.some(
+            (ps) =>
+              (playerMatchingIds.has(ps.playerId) ||
+                isSamePlayerId(ps.playerId, player)) &&
+              (ps.minutesPlayed ?? 0) > 0,
+          ),
+        );
+      }) || [];
+
+    return [
+      "Todas",
+      ...availableSeasons.map((s) => `Temporada ${s.seasonNumber}`),
+    ];
+  }, [career.clubData, player, playerMatchingIds]);
+
+  const effectiveSeasonLabel = seasonOptions.includes(selectedSeasonLabel)
+    ? selectedSeasonLabel
+    : "Todas";
+
+  const selectedSeasonId =
+    effectiveSeasonLabel === "Todas"
+      ? undefined
+      : career.clubData?.find(
+          (s) => `Temporada ${s.seasonNumber}` === effectiveSeasonLabel,
+        )?.id;
+
+  const effectiveSeasonId = isGeralPage ? selectedSeasonId : season.id;
+
+  const monthOptions = useMemo(() => {
+    const { startDate } = getSeasonDateRange(
+      season.seasonNumber,
+      career.createdAt,
+      career.nation,
+    );
+    const months = MONTH_OPTIONS.slice(1);
+    const startIndex = months.findIndex(
+      (month) => MONTH_TO_NUM[month] === startDate.getMonth() + 1,
+    );
+    const orderedMonths = [
+      ...months.slice(startIndex),
+      ...months.slice(0, startIndex),
+    ];
+
+    if (!player) {
+      return [MONTH_OPTIONS[0], ...orderedMonths];
+    }
+
+    const playerSeasonMatches = processMatches({
+      season,
+      career,
+      isGeralPage,
+      activeTab: "FINISHED",
+      selectedMonth: "Tudo",
+      selectedSeasonId: effectiveSeasonId,
+      playerId: player.id,
+      matchingPlayerIds: playerMatchingIds,
+      forceFinished: true,
+    });
+
+    const playedMonthNumbers = new Set<number>();
+    playerSeasonMatches.forEach((m) => {
+      const monthNum = Number(m.date?.split("/")[1]);
+      if (!Number.isNaN(monthNum) && monthNum > 0) {
+        playedMonthNumbers.add(monthNum);
+      }
+    });
+
+    const exclusiveMonths = orderedMonths.filter((month) =>
+      playedMonthNumbers.has(MONTH_TO_NUM[month]),
+    );
+
+    return [MONTH_OPTIONS[0], ...exclusiveMonths];
+  }, [
+    season,
+    career,
+    isGeralPage,
+    effectiveSeasonId,
+    player,
+    playerMatchingIds,
+  ]);
+
+  const effectiveMonth = monthOptions.includes(selectedMonth)
+    ? selectedMonth
+    : "Tudo";
 
   const prevStorageKeyRef = useRef(storageKeySuffix);
 
@@ -202,60 +293,12 @@ export const AllMatchesTab = ({
     storageKeySuffix,
   ]);
 
-  const playerMatchingIds = useMemo(() => {
-    if (!player) return new Set<string>();
-    const ids = new Set<string>();
-    ids.add(player.id);
-    if (player.playedWithUs) ids.add(player.playedWithUs);
-
-    career.clubData?.forEach((s) => {
-      s.players?.forEach((p) => {
-        if (findPlayerInList([p], player)) {
-          ids.add(p.id);
-          if (p.playedWithUs) ids.add(p.playedWithUs);
-        }
-      });
-    });
-
-    return ids;
-  }, [career.clubData, player]);
-
-  const seasonOptions = useMemo(() => {
-    const availableSeasons =
-      career.clubData?.filter((s) => {
-        if (!player) return true;
-
-        return s.matches?.some((m) =>
-          m.playerStats?.some(
-            (ps) =>
-              (playerMatchingIds.has(ps.playerId) ||
-                isSamePlayerId(ps.playerId, player)) &&
-              (ps.minutesPlayed ?? 0) > 0,
-          ),
-        );
-      }) || [];
-
-    return [
-      "Todas",
-      ...availableSeasons.map((s) => `Temporada ${s.seasonNumber}`),
-    ];
-  }, [career.clubData, player, playerMatchingIds]);
-
-  const selectedSeasonId =
-    selectedSeasonLabel === "Todas"
-      ? undefined
-      : career.clubData?.find(
-          (s) => `Temporada ${s.seasonNumber}` === selectedSeasonLabel,
-        )?.id;
-
-  const effectiveSeasonId = isGeralPage ? selectedSeasonId : season.id;
-
   const matches = processMatches({
     season,
     career,
     isGeralPage,
     activeTab,
-    selectedMonth,
+    selectedMonth: effectiveMonth,
     selectedSeasonId: effectiveSeasonId,
     playerId: player?.id,
     matchingPlayerIds: playerMatchingIds,
@@ -273,12 +316,12 @@ export const AllMatchesTab = ({
           isMatches={!isPlayerView}
           isGeralPage={isGeralPage}
           selectOptions={monthOptions}
-          selectValue={selectedMonth}
+          selectValue={effectiveMonth}
           onSelectChange={handleMonthChange}
           activeTab={isPlayerView ? undefined : activeTab}
           setActiveTab={isPlayerView ? undefined : handleActiveTabChange}
           seasonOptions={isGeralPage ? seasonOptions : undefined}
-          seasonValue={isGeralPage ? selectedSeasonLabel : undefined}
+          seasonValue={isGeralPage ? effectiveSeasonLabel : undefined}
           onSeasonChange={isGeralPage ? handleSeasonChange : undefined}
         />
         {!matches.length ? (

@@ -29,6 +29,8 @@ export const ManageMatchView = ({ match, onBack }: ManageMatchViewProps) => {
     isSavingStats,
     selectedPlayerIdForStats,
     setSelectedPlayerIdForStats,
+    scrollReturnPlayer,
+    clearScrollReturnPlayer,
     availablePlayerNames,
     handleAddPlayer,
     handleRemovePlayer,
@@ -39,7 +41,11 @@ export const ManageMatchView = ({ match, onBack }: ManageMatchViewProps) => {
     playersAcademy,
     allPlayersAcademy,
   } = useManageMatch(match, onBack);
-  const statsCardRef = useScrollToStatsCard(selectedPlayerIdForStats);
+  const statsCardRef = useScrollToStatsCard(
+    selectedPlayerIdForStats,
+    scrollReturnPlayer,
+    clearScrollReturnPlayer,
+  );
 
   return (
     <div className={Styles.container}>

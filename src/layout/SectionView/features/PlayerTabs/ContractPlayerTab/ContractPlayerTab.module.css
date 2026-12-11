@@ -1,0 +1,473 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.card {
+  background-color: var(--card-background);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border-subtle);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sectionTitle {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--blackColor);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.badgeCount {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: var(--background-color-soft);
+  color: var(--color-secondary);
+  border: 1px solid var(--color-border-subtle);
+  text-align: center;
+}
+
+.compositionBox {
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compositionTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-tertiary);
+}
+
+.compositionBar {
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+  background-color: var(--card-background);
+}
+
+.barSalary {
+  background-color: #3b82f6;
+  height: 100%;
+}
+
+.barSigning {
+  background-color: #10b981;
+  height: 100%;
+}
+
+.barBonus {
+  background-color: #f59e0b;
+  height: 100%;
+}
+
+.legendRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotBlue {
+  background-color: #3b82f6;
+}
+
+.dotGreen {
+  background-color: #10b981;
+}
+
+.dotAmber {
+  background-color: #f59e0b;
+}
+
+.projectionList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.projectionItem {
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.projectionTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.projectionName {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--blackColor);
+}
+
+.projectionVal {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--blackColor);
+}
+
+.projectionDesc {
+  font-size: 12px;
+  color: var(--color-tertiary);
+  font-weight: bold;
+}
+
+.clausesSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 12px;
+}
+
+.clausesTopGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.clausesAdaptiveGrid {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+}
+
+.clauseTile {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.clauseLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tertiary);
+}
+
+.clauseValue {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--blackColor);
+  word-break: break-word;
+}
+
+.wageAdjustmentCard {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wageAdjustmentInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wageAdjustmentHeader {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tertiary);
+}
+
+.wageAdjustmentStatus {
+  color: var(--color-secondary);
+  font-weight: 700;
+}
+
+.wageAdjustmentTarget {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blackColor);
+  word-break: break-word;
+}
+
+.wageBadge {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.wageBadgeUp {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+}
+
+.wageBadgeDown {
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+}
+
+.bonusesCard {
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bonusesHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.bonusesTitle {
+  font-weight: 600;
+  color: var(--color-tertiary);
+}
+
+.bonusesCount {
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+
+.bonusesList {
+  display: flex;
+  flex-direction: column;
+}
+
+.bonusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: 12px;
+}
+
+.bonusRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.bonusRow:first-child {
+  padding-top: 2px;
+}
+
+.bonusName {
+  font-weight: 700;
+  color: var(--blackColor);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bonusRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bonusValue {
+  font-weight: 800;
+  color: var(--blackColor);
+}
+
+.bonusStatusBadge {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bonusPaid {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+}
+
+.bonusPending {
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.timelineItem {
+  display: flex;
+  gap: 12px;
+  position: relative;
+}
+
+.timelineMarkerCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 14px;
+}
+
+.timelineDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.timelineLine {
+  width: 2px;
+  flex: 1;
+  background-color: var(--color-border-subtle);
+  margin-top: 4px;
+  min-height: 14px;
+}
+
+.timelineContent {
+  flex: 1;
+  min-width: 0;
+  background-color: var(--background-color-soft);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.eventHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eventTitle {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--blackColor);
+  margin: 0;
+}
+
+.eventDate {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tertiary);
+  white-space: nowrap;
+}
+
+.eventPrimaryLine {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-secondary);
+  word-break: break-word;
+}
+
+.eventExtraLine {
+  font-size: 12px;
+  color: var(--color-tertiary);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.positiveValue {
+  color: #16a34a;
+}
+
+.expenseValue {
+  color: #dc2626;
+}
+
+.renewalValue {
+  color: #d97706;
+}
+
+.dotArrival {
+  background-color: #2563eb;
+}
+
+.dotLoan {
+  background-color: #0ea5e9;
+}
+
+.dotRenewal {
+  background-color: #d97706;
+}
+
+.dotExit {
+  background-color: #16a34a;
+}
+
+.dotNeutral {
+  background-color: #6b7280;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 18px 8px;
+  color: var(--color-tertiary);
+  font-size: 13px;
+}

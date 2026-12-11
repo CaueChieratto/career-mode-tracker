@@ -1,3 +1,4 @@
+import { normalizeNationForIdentity } from "../../../../../../common/utils/playerIdentity";
 import type { PlayerIdentity } from "../../types";
 
 const normalize = (value?: string): string =>
@@ -6,6 +7,7 @@ const normalize = (value?: string): string =>
 export const matchesPlayerIdentity = (
   player: PlayerIdentity,
   referencePlayer: PlayerIdentity,
+  careerId?: string,
 ): boolean => {
   if (
     player.playedWithUs &&
@@ -33,9 +35,13 @@ export const matchesPlayerIdentity = (
   const nameB = normalize(referencePlayer.name);
   if (!nameA || !nameB || nameA !== nameB) return false;
 
-  const nationA = normalize(player.nation || player.nationality);
-  const nationB = normalize(
-    referencePlayer.nation || referencePlayer.nationality,
+  const nationA = normalizeNationForIdentity(
+    player.nation || player.nationality || "",
+    careerId,
+  );
+  const nationB = normalizeNationForIdentity(
+    referencePlayer.nation || referencePlayer.nationality || "",
+    careerId,
   );
   return !nationA || !nationB || nationA === nationB;
 };

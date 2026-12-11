@@ -111,6 +111,35 @@ describe("2. Identidade Canônica de Jogadores (playerIdentity)", () => {
     expect(key).toBe("palomino-argentina");
   });
 
+  it("unifica ALE e GER como a mesma nacionalidade (alemã) para a carreira 1860 München (08cdf868-51b0-4d3a-9d2d-8dacc2fc90a7)", () => {
+    const munichCareerId = "08cdf868-51b0-4d3a-9d2d-8dacc2fc90a7";
+    const playerAle = player({
+      id: "p-muller-1",
+      name: "Thomas Müller",
+      nation: "ALE",
+      playedWithUs: "token-1",
+    });
+    const playerGer = player({
+      id: "p-muller-2",
+      name: "Thomas Müller",
+      nation: "GER",
+      playedWithUs: "token-2",
+    });
+
+    const keyAle = getPlayerIdentityKey(playerAle, munichCareerId);
+    const keyGer = getPlayerIdentityKey(playerGer, munichCareerId);
+    expect(keyAle).toBe(keyGer);
+    expect(keyAle).toBe("thomas müller-ger");
+
+    // Em outra carreira, ALE e GER continuam distintos
+    expect(getPlayerIdentityKey(playerAle, "other-career")).toBe(
+      "thomas müller-ale",
+    );
+    expect(getPlayerIdentityKey(playerGer, "other-career")).toBe(
+      "thomas müller-ger",
+    );
+  });
+
   it("diferencia jogadores com mesmo nome mas nacionalidades distintas", () => {
     const playerA = player({
       id: "silva-1",

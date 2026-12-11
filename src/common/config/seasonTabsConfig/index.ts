@@ -5,6 +5,7 @@ import { ClubData } from "../../interfaces/club/clubData";
 import { Players } from "../../interfaces/playersInfo/players";
 import { AllMatchesTab } from "../../../layout/SectionView/features/ClubTabs/AllMatchesTab";
 import InfoPlayerTab from "../../../layout/SectionView/features/PlayerTabs/InfoPlayerTab";
+import ContractPlayerTab from "../../../layout/SectionView/features/PlayerTabs/ContractPlayerTab";
 import SeasonsPlayerTab from "../../../layout/SectionView/features/PlayerTabs/SeasonsPlayerTab";
 import TotalPlayerTab from "../../../layout/SectionView/features/PlayerTabs/TotalPlayerTab";
 import GeneralTab from "../../../layout/SectionView/features/ClubTabs/GeneralTab";
@@ -74,6 +75,11 @@ export const getSeasonTabsConfig = (
                 new CustomEvent("open-add-player-choice-modal"),
               );
             },
+    },
+
+    isPlayer && {
+      title: "Contrato",
+      component: ContractPlayerTab,
     },
 
     {

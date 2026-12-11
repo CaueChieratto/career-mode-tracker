@@ -11,6 +11,7 @@ import BottomMenu from "../../../../ui/BottomMenu";
 import { useModalManager } from "../../../../common/hooks/Modal/UseModalManager";
 import { Career } from "../../../../common/interfaces/Career";
 import { toast } from "../../../../common/services/ToastService";
+import { OverflowText } from "../../../../components/OverflowText";
 
 export type AddSeasonsProps = {
   careerId?: string;
@@ -70,11 +71,13 @@ const AddSeasons = ({
             onClick={goBack}
             aria-label="Voltar"
           >
-            <FiChevronLeft size={18} /> Voltar
+            <FiChevronLeft size={19} /> Voltar
           </button>
 
           <div className={Styles.topBarCenter}>
-            <span className={Styles.topBarClub}>{career.clubName}</span>
+            <span className={Styles.topBarClub}>
+              <OverflowText text={career.clubName} />
+            </span>
             <h1 className={Styles.topBarTitle}>Selecionar temporadas</h1>
           </div>
 
@@ -112,12 +115,14 @@ const AddSeasons = ({
                     onError={() => setBadgeError(true)}
                   />
                 ) : (
-                  <FiShield size={20} color="#ffffff" />
+                  <FiShield size={22} color="#ffffff" />
                 )}
               </div>
 
               <div className={Styles.heroClubInfo}>
-                <h2 className={Styles.heroClubName}>{career.clubName}</h2>
+                <h2 className={Styles.heroClubName}>
+                  <OverflowText text={career.clubName} />
+                </h2>
                 <p className={Styles.heroClubMeta}>{heroSubtitle}</p>
               </div>
             </div>
@@ -131,7 +136,7 @@ const AddSeasons = ({
                 borderColor: darkClubColor,
               }}
             >
-              <FiPlus size={16} />
+              <FiPlus size={17} />
               <span>Adicionar Temporada</span>
             </button>
           </section>

@@ -5,6 +5,7 @@ import {
   isSamePlayerId,
 } from "../common/utils/playerIdentity";
 import { matchesPlayerIdentity } from "../layout/SectionView/views/Players/helpers/matchesPlayerIdentity";
+import { getPlayerCareerSummary } from "../layout/SectionView/views/Players/helpers/getPlayerCareerSummary";
 import { createSpoofedCareer } from "../layout/SectionView/views/Players/helpers/createSpoofedCareer";
 import { mapFormDataToPlayerData } from "../common/helpers/Mappers";
 import { Career } from "../common/interfaces/Career";
@@ -504,5 +505,105 @@ describe("findPlayerInList (Padrão FC Barcelona)", () => {
     ).toBeUndefined();
     expect(findPlayerInList(undefined, mockPedri)).toBeUndefined();
     expect(findPlayerInList(squad, null)).toBeUndefined();
+  });
+});
+
+describe("Contagem de temporadas no header para 1860 München (ALE/GER)", () => {
+  const munichCareerId = "08cdf868-51b0-4d3a-9d2d-8dacc2fc90a7";
+
+  it("matchesPlayerIdentity e findPlayerInList unificam ALE e GER apenas para a carreira 1860 München", () => {
+    const playerAle = {
+      id: "m1",
+      name: "Marc-André ter Stegen",
+      nation: "ALE",
+    };
+    const playerGer = {
+      id: "m2",
+      name: "Marc-André ter Stegen",
+      nation: "GER",
+    };
+
+    expect(matchesPlayerIdentity(playerAle, playerGer, munichCareerId)).toBe(
+      true,
+    );
+    expect(matchesPlayerIdentity(playerAle, playerGer, "other-career")).toBe(
+      false,
+    );
+
+    expect(findPlayerInList([playerAle], playerGer, munichCareerId)).toEqual(
+      playerAle,
+    );
+    expect(
+      findPlayerInList([playerAle], playerGer, "other-career"),
+    ).toBeUndefined();
+  });
+
+  it("getPlayerCareerSummary soma todas as temporadas quando o jogador alterna entre ALE e GER", () => {
+    const playerSeason1: Players = {
+      id: "p-s1",
+      name: "Lukas Podolski",
+      nation: "ALE",
+      position: "ST",
+      overall: 80,
+      statsLeagues: [
+        {
+          league: "3. Liga",
+          stats: {
+            games: 10,
+            goals: 5,
+            assists: 2,
+            cleanSheets: 0,
+            rating: 7.4,
+          },
+        },
+      ],
+    } as unknown as Players;
+
+    const playerSeason2: Players = {
+      id: "p-s2",
+      name: "Lukas Podolski",
+      nation: "GER",
+      position: "ST",
+      overall: 81,
+      statsLeagues: [
+        {
+          league: "2. Bundesliga",
+          stats: {
+            games: 15,
+            goals: 8,
+            assists: 4,
+            cleanSheets: 0,
+            rating: 7.6,
+          },
+        },
+      ],
+    } as unknown as Players;
+
+    const career = {
+      id: munichCareerId,
+      clubName: "1860 München",
+      clubData: [
+        {
+          id: "s1",
+          seasonNumber: 1,
+          players: [playerSeason1],
+        },
+        {
+          id: "s2",
+          seasonNumber: 2,
+          players: [playerSeason2],
+        },
+      ],
+    } as unknown as Career;
+
+    const summary = getPlayerCareerSummary({
+      careers: [career],
+      player: playerSeason2,
+    });
+
+    expect(summary).toEqual({
+      totalSeasons: 2,
+      totalClubs: 1,
+    });
   });
 });

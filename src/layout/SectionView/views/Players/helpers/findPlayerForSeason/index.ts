@@ -22,7 +22,7 @@ export const findPlayerForSeason = ({
 
     if (referencePlayer && actualSeason) {
       player = actualSeason.players.find((item) =>
-        matchesPlayerIdentity(item, referencePlayer),
+        matchesPlayerIdentity(item, referencePlayer, career?.id),
       );
 
       if (!player) {
@@ -56,7 +56,7 @@ export const findPlayerForSeason = ({
       if (refInGroup) {
         player =
           actualSeason.players.find((item) =>
-            matchesPlayerIdentity(item, refInGroup),
+            matchesPlayerIdentity(item, refInGroup, career?.id),
           ) || refInGroup;
       }
     }

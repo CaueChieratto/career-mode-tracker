@@ -65,7 +65,7 @@ const SeasonCard = ({
                 }
               }}
             >
-              <FiTrash2 size={15} />
+              <FiTrash2 size={16} />
             </div>
           )}
 
@@ -77,7 +77,7 @@ const SeasonCard = ({
                 : clubColor,
             }}
           >
-            {isGeneral ? <GoTrophy size={15} /> : season?.seasonNumber ?? ""}
+            {isGeneral ? <GoTrophy size={16} /> : season?.seasonNumber ?? ""}
           </span>
 
           <h1
@@ -108,7 +108,7 @@ const SeasonCard = ({
                 isGeneral && Styles.generalChevron,
               )}
             >
-              <FiChevronRight size={18} />
+              <FiChevronRight size={19} />
             </span>
           )}
         </>

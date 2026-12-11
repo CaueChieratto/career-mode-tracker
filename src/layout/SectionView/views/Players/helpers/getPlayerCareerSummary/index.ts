@@ -26,7 +26,7 @@ export const getPlayerCareerSummary = ({
 
     for (const season of augmentedCareer.clubData) {
       const playerInSeason = season.players.find((item) =>
-        matchesPlayerIdentity(item, player),
+        matchesPlayerIdentity(item, player, career.id),
       );
 
       if (!playerInSeason) {

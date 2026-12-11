@@ -3,6 +3,7 @@ import SearchableSelect from "../../../../../../../../../../../../components/Sea
 import { AcademyPlayers } from "../../../../../../../../../../../../common/interfaces/AcademyData";
 import { PlayerMatchesStats } from "../../../../../../../../../../../../common/interfaces/AcademyData";
 import { PlayerItem } from "../../../../../../../Player/components/PlayerItem";
+import { getLineupPlayerItemId } from "../../hooks/useScrollToStatsCard";
 import Styles from "./LineupSection.module.css";
 
 type LineupSectionProps = {
@@ -71,6 +72,7 @@ export const LineupSection = ({
             return (
               <PlayerItem
                 key={player.id}
+                itemId={getLineupPlayerItemId(player.id)}
                 playersAcademy={player}
                 isSelected={selectedPlayerIdForStats === player.id}
                 onClick={() =>

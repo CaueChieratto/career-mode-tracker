@@ -1,22 +1,40 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useScrollToStatsCard } from "../pages/Academy/layouts/AcademyContent/components/Tournament/features/Match/components/ManageMatchView/hooks/useScrollToStatsCard";
+import {
+  getLineupPlayerItemId,
+  ScrollReturnPlayer,
+  useScrollToStatsCard,
+} from "../pages/Academy/layouts/AcademyContent/components/Tournament/features/Match/components/ManageMatchView/hooks/useScrollToStatsCard";
 
 type StatsCardHarnessProps = {
   selectedPlayerId: string | null;
   typingValue?: string;
+  scrollReturnPlayer?: ScrollReturnPlayer | null;
+  onScrollReturnHandled?: () => void;
 };
 
 const StatsCardHarness = ({
   selectedPlayerId,
   typingValue,
+  scrollReturnPlayer,
+  onScrollReturnHandled,
 }: StatsCardHarnessProps) => {
-  const statsCardRef = useScrollToStatsCard(selectedPlayerId);
+  const statsCardRef = useScrollToStatsCard(
+    selectedPlayerId,
+    scrollReturnPlayer,
+    onScrollReturnHandled,
+  );
 
-  return selectedPlayerId ? (
-    <div ref={statsCardRef} data-testid="stats-card" data-typing={typingValue} />
-  ) : null;
+  return (
+    <div>
+      <div id={getLineupPlayerItemId("field-player")} data-testid="lineup-player-field" />
+      <div id={getLineupPlayerItemId("goalkeeper")} data-testid="lineup-player-gk" />
+      {selectedPlayerId ? (
+        <div ref={statsCardRef} data-testid="stats-card" data-typing={typingValue} />
+      ) : null}
+    </div>
+  );
 };
 
 const scrollTo = vi.fn();
@@ -111,5 +129,69 @@ describe("academy player stats scroll", () => {
       [{ top: 13, behavior: "smooth" }],
       [{ top: 1512, behavior: "smooth" }],
     ]);
+  });
+
+  it("scrolls back to the selected player item after saving statistics", () => {
+    const onScrollReturnHandled = vi.fn();
+    const view = render(
+      <StatsCardHarness
+        selectedPlayerId="field-player"
+        onScrollReturnHandled={onScrollReturnHandled}
+      />,
+    );
+    setLongLineupPosition(view.container);
+    runStatsScroll();
+    scrollTo.mockClear();
+
+    const playerEl = view.container.querySelector<HTMLElement>(
+      `#${getLineupPlayerItemId("field-player")}`,
+    )!;
+    vi.spyOn(playerEl, "getBoundingClientRect").mockReturnValue({
+      top: 300,
+    } as DOMRect);
+
+    view.rerender(
+      <StatsCardHarness
+        selectedPlayerId={null}
+        scrollReturnPlayer={{ playerId: "field-player", requestId: 1 }}
+        onScrollReturnHandled={onScrollReturnHandled}
+      />,
+    );
+    runStatsScroll();
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 412, behavior: "smooth" });
+    expect(onScrollReturnHandled).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels scroll back if another player is selected before the delay elapses", () => {
+    const onScrollReturnHandled = vi.fn();
+    const view = render(
+      <StatsCardHarness
+        selectedPlayerId={null}
+        scrollReturnPlayer={{ playerId: "field-player", requestId: 1 }}
+        onScrollReturnHandled={onScrollReturnHandled}
+      />,
+    );
+
+    const playerEl = view.container.querySelector<HTMLElement>(
+      `#${getLineupPlayerItemId("field-player")}`,
+    )!;
+    vi.spyOn(playerEl, "getBoundingClientRect").mockReturnValue({
+      top: 300,
+    } as DOMRect);
+
+    view.rerender(
+      <StatsCardHarness
+        selectedPlayerId="goalkeeper"
+        scrollReturnPlayer={null}
+        onScrollReturnHandled={onScrollReturnHandled}
+      />,
+    );
+    setLongLineupPosition(view.container);
+    runStatsScroll();
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1512, behavior: "smooth" });
+    expect(onScrollReturnHandled).not.toHaveBeenCalled();
   });
 });
