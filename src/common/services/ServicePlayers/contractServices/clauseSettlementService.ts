@@ -9,6 +9,13 @@ import {
   INSTALLMENT_REVENUE_CATEGORY,
 } from "../../../interfaces/finance";
 import { ServiceFinance } from "../../ServiceFinance";
+import { calculatePlayerSeasonStats } from "../../ServiceFinance/clauseAutoEvaluator";
+import {
+  calculatePerOccurrenceBonusTotal,
+  getEffectivePerformanceMetric,
+  getPerformanceMetricProgress,
+  isPerOccurrencePerformanceBonus,
+} from "../../../helpers/performanceBonusHelper";
 import { Career } from "../../../interfaces/Career";
 import {
   TransferBonus,
@@ -372,20 +379,46 @@ export const clauseSettlementService = {
 
     let settledBonus: TransferBonus | undefined;
 
+    const buildSettledBonus = (currentBonus: TransferBonus): TransferBonus => {
+      const isPerOcc = isPerOccurrencePerformanceBonus(currentBonus);
+      let paidAmount: number | undefined;
+      let progress: number | undefined;
+
+      if (isPerOcc) {
+        const stats = calculatePlayerSeasonStats(
+          playerId,
+          seasonToUpdate.matches || [],
+          career.clubName,
+        );
+        const metric = getEffectivePerformanceMetric(currentBonus) || "matches";
+        progress = getPerformanceMetricProgress(metric, stats);
+        paidAmount = calculatePerOccurrenceBonusTotal(currentBonus, progress);
+      }
+
+      const nextBonus: TransferBonus = {
+        ...currentBonus,
+        status: "paid",
+        paid: true,
+        paidSeasonId: seasonId,
+        paidSeasonNumber: seasonToUpdate.seasonNumber,
+        ...(isPerOcc
+          ? {
+              isPerOccurrence: true,
+              currentMetricProgress: progress,
+              paidAmount,
+            }
+          : {}),
+        ...(autoEvaluated ? { autoEvaluated: true } : {}),
+      };
+      delete nextBonus.autoSettlementDisabled;
+      return nextBonus;
+    };
+
     if (isContractDetailsBonus && player.contractDetails?.performanceBonuses) {
       const bonuses = [...player.contractDetails.performanceBonuses];
       const bIdx = bonuses.findIndex((b) => b.id === bonusId);
       if (bIdx >= 0) {
-        const nextBonus: TransferBonus = {
-          ...bonuses[bIdx],
-          status: "paid",
-          paid: true,
-          paidSeasonId: seasonId,
-          paidSeasonNumber: seasonToUpdate.seasonNumber,
-          ...(autoEvaluated ? { autoEvaluated: true } : {}),
-        };
-        delete nextBonus.autoSettlementDisabled;
-        bonuses[bIdx] = nextBonus;
+        bonuses[bIdx] = buildSettledBonus(bonuses[bIdx]);
         settledBonus = bonuses[bIdx];
         player.contractDetails = {
           ...player.contractDetails,
@@ -399,16 +432,7 @@ export const clauseSettlementService = {
         const bonuses = [...(contracts[cIdx].bonuses || [])];
         const bIdx = bonuses.findIndex((b) => b.id === bonusId);
         if (bIdx >= 0) {
-          const nextBonus: TransferBonus = {
-            ...bonuses[bIdx],
-            status: "paid",
-            paid: true,
-            paidSeasonId: seasonId,
-            paidSeasonNumber: seasonToUpdate.seasonNumber,
-            ...(autoEvaluated ? { autoEvaluated: true } : {}),
-          };
-          delete nextBonus.autoSettlementDisabled;
-          bonuses[bIdx] = nextBonus;
+          bonuses[bIdx] = buildSettledBonus(bonuses[bIdx]);
           settledBonus = bonuses[bIdx];
           if (contracts[cIdx].contractDetails?.performanceBonuses) {
             const pIdx = contracts[cIdx].contractDetails!.performanceBonuses!.findIndex((b) => b.id === bonusId);
@@ -433,7 +457,11 @@ export const clauseSettlementService = {
 
     if (!settledBonus) throw new Error("Bônus não encontrado");
 
-    if (settledBonus.value > 0) {
+    const settledAmount = isPerOccurrencePerformanceBonus(settledBonus)
+      ? settledBonus.paidAmount ?? 0
+      : settledBonus.value;
+
+    if (settledAmount > 0) {
       const isReceivable = settledBonus.direction === "receivable";
       await ServiceFinance.addEntry(careerId, seasonId, {
         id: `bonus_${settledBonus.id}`,
@@ -441,7 +469,7 @@ export const clauseSettlementService = {
         category: isReceivable
           ? "Transferências (vendas de atletas)"
           : "Bônus de conquista",
-        amount: settledBonus.value,
+        amount: settledAmount,
         description: isReceivable
           ? `Recebimento de bônus (${settledBonus.name}) referente a ${player.name}`
           : `Pagamento de bônus (${settledBonus.name}) a ${player.name}`,

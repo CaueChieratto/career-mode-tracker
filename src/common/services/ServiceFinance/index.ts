@@ -20,6 +20,34 @@ const getStorageKeyCategories = (careerId: string) =>
 const getStorageKeyGroupCategories = (groupId: string) =>
   `finance_categories_group_${groupId}`;
 
+const hydratedReportsSession = new Set<string>();
+const deletedEntryIdsByReport = new Map<string, Set<string>>();
+
+const getSessionReportKey = (uid: string, careerId: string, seasonId: string) =>
+  `${uid}:${careerId}:${seasonId}`;
+
+const getReportKey = (careerId: string, seasonId: string) =>
+  `${careerId}:${seasonId}`;
+
+const mergeEntriesById = (
+  firestoreEntries: FinancialEntry[],
+  localEntries: FinancialEntry[],
+  deletedIds?: Set<string>,
+): FinancialEntry[] => {
+  const merged = new Map<string, FinancialEntry>();
+  for (const entry of firestoreEntries) {
+    if (entry?.id && !deletedIds?.has(entry.id)) {
+      merged.set(entry.id, entry);
+    }
+  }
+  for (const entry of localEntries) {
+    if (entry?.id && !deletedIds?.has(entry.id)) {
+      merged.set(entry.id, entry);
+    }
+  }
+  return Array.from(merged.values());
+};
+
 const mergeUniqueCategories = (a: string[] = [], b: string[] = []): string[] => {
   const seen = new Set<string>();
   const merged: string[] = [];
@@ -353,17 +381,46 @@ export const ServiceFinance = {
     }
 
     const user = auth.currentUser;
-    if (user && baseReport.entries.length === 0) {
+    const reportKey = getReportKey(careerId, seasonId);
+    const deletedIds = deletedEntryIdsByReport.get(reportKey);
+    const sessionKey = user
+      ? getSessionReportKey(user.uid, careerId, seasonId)
+      : "";
+    const shouldFetchFirestore =
+      Boolean(user) &&
+      (baseReport.entries.length === 0 || !hydratedReportsSession.has(sessionKey));
+
+    if (user && shouldFetchFirestore) {
       try {
         const reportDocRef = doc(
           db,
           `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/finance/report`,
         );
         const snapshot = await getDoc(reportDocRef);
+        hydratedReportsSession.add(sessionKey);
         if (snapshot?.exists?.()) {
           const firestoreData = snapshot.data() as SeasonFinancialReport;
           if (firestoreData && Array.isArray(firestoreData.entries)) {
-            baseReport = firestoreData;
+            const mergedEntries =
+              baseReport.entries.length === 0
+                ? firestoreData.entries.filter(
+                    (e) => e?.id && !deletedIds?.has(e.id),
+                  )
+                : mergeEntriesById(
+                    firestoreData.entries,
+                    baseReport.entries,
+                    deletedIds,
+                  );
+            baseReport = {
+              ...firestoreData,
+              ...baseReport,
+              seasonId: baseReport.seasonId || firestoreData.seasonId || seasonId,
+              seasonNumber:
+                baseReport.seasonNumber ??
+                firestoreData.seasonNumber ??
+                seasonNumber,
+              entries: mergedEntries,
+            };
             safeLocalStorage.setItem(
               getStorageKeyReport(careerId, seasonId),
               JSON.stringify(baseReport),
@@ -373,6 +430,20 @@ export const ServiceFinance = {
       } catch (error) {
         console.error("Erro ao carregar relatório financeiro do Firestore:", error);
       }
+    }
+
+    if (
+      season?.financialReport?.entries &&
+      season.financialReport.entries.length > 0
+    ) {
+      baseReport = {
+        ...baseReport,
+        entries: mergeEntriesById(
+          season.financialReport.entries,
+          baseReport.entries,
+          deletedIds,
+        ),
+      };
     }
 
     // Se a temporada for fornecida com jogadores ou partidas, reconcilia deterministicamente
@@ -742,6 +813,11 @@ export const ServiceFinance = {
     }
 
     const updatedEntries = currentReport.entries.filter((e) => e.id !== entryId);
+
+    const reportKey = getReportKey(careerId, seasonId);
+    const deletedSet = deletedEntryIdsByReport.get(reportKey) || new Set<string>();
+    deletedSet.add(entryId);
+    deletedEntryIdsByReport.set(reportKey, deletedSet);
 
     if (updatedEntries.length === currentReport.entries.length) {
       return;

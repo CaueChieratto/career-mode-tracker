@@ -9,6 +9,7 @@ import {
   PlayerNegotiationStage,
 } from "../../../../../../../common/interfaces/proposals/transferProposal";
 import { TransferBonus } from "../../../../../../../common/interfaces/playersInfo/transferTerms";
+import { resolvePerformanceMetric } from "../../../../../../../common/helpers/performanceBonusHelper";
 import { WageAdjustmentClause } from "../../../../../../../common/interfaces/playersInfo/contractClauses";
 import { toast } from "../../../../../../../common/services/ToastService";
 import { calculateOverallProposalStatus } from "../../../../../../../common/helpers/proposals/proposalStatusHelper";
@@ -384,6 +385,9 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
       }
     }
 
+    const perfMetric =
+      category === "Desempenho" ? resolvePerformanceMetric(objective) : undefined;
+
     const updatedBonus: TransferBonus = {
       id:
         editingBonusIndex !== null && bonuses[editingBonusIndex]?.id
@@ -397,6 +401,13 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
       targetObjective: objective,
       ...(category === "Objetivo atingido" && targetLeague
         ? { targetLeague }
+        : {}),
+      ...(category === "Desempenho"
+        ? {
+            ...(perfMetric ? { metric: perfMetric } : {}),
+            isPerOccurrence: true,
+            bonusOrigin: "player" as const,
+          }
         : {}),
       description: objective,
       value: parseValue(bonusVal),
@@ -469,6 +480,9 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
         }
       }
 
+      const perfMetric =
+        category === "Desempenho" ? resolvePerformanceMetric(objective) : undefined;
+
       const updatedBonus: TransferBonus = {
         id:
           editingBonusIndex !== null && bonuses[editingBonusIndex]?.id
@@ -482,6 +496,13 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
         targetObjective: objective,
         ...(category === "Objetivo atingido" && targetLeague
           ? { targetLeague }
+          : {}),
+        ...(category === "Desempenho"
+          ? {
+              ...(perfMetric ? { metric: perfMetric } : {}),
+              isPerOccurrence: true,
+              bonusOrigin: "player" as const,
+            }
           : {}),
         description: objective,
         value: parseValue(bonusVal),

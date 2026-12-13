@@ -653,5 +653,50 @@ describe("Bloco 1: Arquitetura Financeira e Interface da Aba Finanças", () => {
         expect(document.querySelector('[class*="svgLoad"]')).toBeNull();
       });
     });
+
+    it("reflete integralmente lançamentos manuais, cláusulas e bônus de desempenho no BudgetOverviewCard", async () => {
+      const entries: FinancialEntry[] = [
+        {
+          id: "manual_barca_1",
+          type: "revenue",
+          category: "Patrocínio",
+          amount: 1_500_000,
+          isAutomatic: false,
+          source: "manual",
+        },
+        {
+          id: "bonus_barca_perf_1",
+          type: "expense",
+          category: "Bônus de conquista",
+          amount: 2_000_000,
+          isAutomatic: true,
+          source: "clause",
+          clauseType: "bonus",
+        },
+      ];
+
+      vi.spyOn(ServiceFinance, "getReportBySeason").mockResolvedValue({
+        seasonId: "season-1",
+        seasonNumber: 1,
+        entries,
+      });
+
+      const barcaCareer: Career = {
+        ...mockCareer,
+        clubName: "FC Barcelona",
+      };
+
+      render(
+        <BudgetOverviewCard
+          career={barcaCareer}
+          season={mockSeason}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Patrocínio")).toBeTruthy();
+        expect(screen.getByText("Bônus de conquista")).toBeTruthy();
+      });
+    });
   });
 });

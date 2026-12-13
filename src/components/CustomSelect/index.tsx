@@ -26,6 +26,8 @@ const CustomSelect = ({
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const selectRef = useRef<HTMLDivElement>(null);
+  const optionsListRef = useRef<HTMLUListElement>(null);
+  const optionRefs = useRef<(HTMLLIElement | null)[]>([]);
 
   const handleOptionClick = (optionValue: string) => {
     onChange({ target: { name, value: optionValue } });
@@ -56,6 +58,24 @@ const CustomSelect = ({
       setHighlightedIndex((prev) =>
         prev === targetIndex ? prev : targetIndex,
       );
+
+      const rafId = requestAnimationFrame(() => {
+        const listEl = optionsListRef.current;
+        const optionEl = optionRefs.current[targetIndex];
+        if (listEl && optionEl) {
+          const listHeight = listEl.clientHeight;
+          const optionTop = optionEl.offsetTop;
+          const optionHeight = optionEl.offsetHeight;
+          listEl.scrollTop = Math.max(
+            0,
+            optionTop - listHeight / 2 + optionHeight / 2,
+          );
+        }
+      });
+
+      return () => {
+        cancelAnimationFrame(rafId);
+      };
     } else {
       setHighlightedIndex((prev) => (prev === -1 ? prev : -1));
     }
@@ -155,10 +175,13 @@ const CustomSelect = ({
         />
       </div>
       {isOpen && (
-        <ul className={Styles.options_list}>
+        <ul className={Styles.options_list} ref={optionsListRef}>
           {options.map((option, index) => (
             <li
               key={option}
+              ref={(el) => {
+                optionRefs.current[index] = el;
+              }}
               className={`${Styles.option_item} ${
                 value === option ? Styles.selected : ""
               } ${index === highlightedIndex ? Styles.highlighted : ""}`}

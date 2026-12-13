@@ -10,6 +10,8 @@ import {
   classifyMacroRoute,
   useMacroNavigationSession,
 } from "../common/hooks/useMacroNavigationSession";
+import { useScrollAnchorRestore } from "../common/hooks/useScrollAnchorRestore";
+import { useScreenStack } from "../common/hooks/useScreenStack";
 
 describe("Frente 3: Navegação, Tabs, Reset e Restauração de Âncora (Padrão FC Barcelona)", () => {
   beforeEach(() => {
@@ -217,6 +219,85 @@ describe("Frente 3: Navegação, Tabs, Reset e Restauração de Âncora (Padrão
       expect(NavigationSessionStore.getMacroContext()).toBe(
         "season:c_barca:s_2024_2025",
       );
+      unmount();
+    });
+  });
+
+  describe("useScrollAnchorRestore e useScreenStack — retorno para #match-card-{id}", () => {
+    it("não consome prematuramente a âncora all_matches antes do card existir no DOM", () => {
+      vi.useFakeTimers();
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+        cb(0);
+        return 1;
+      });
+
+      NavigationSessionStore.saveClickAnchor("all_matches", {
+        scrollY: 300,
+        anchorSelector: "#match-card-m_barca_1",
+        viewportOffsetTop: 80,
+        updatedAt: Date.now(),
+      });
+
+      const { rerender, unmount } = renderHook(
+        ({ deps }) => useScrollAnchorRestore("all_matches", deps),
+        { initialProps: { deps: [1] } },
+      );
+
+      // Card ainda não está no DOM -> âncora deve permanecer intacta
+      expect(NavigationSessionStore.peekClickAnchor("all_matches")).not.toBeNull();
+
+      // Agora o card é renderizado no DOM
+      const matchCard = document.createElement("div");
+      matchCard.id = "match-card-m_barca_1";
+      const scrollIntoViewMock = vi.fn();
+      matchCard.scrollIntoView = scrollIntoViewMock;
+      document.body.appendChild(matchCard);
+
+      rerender({ deps: [2] });
+
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({
+        behavior: "smooth",
+        block: "center",
+      });
+      expect(NavigationSessionStore.peekClickAnchor("all_matches")).toBeNull();
+
+      matchCard.remove();
+      unmount();
+      vi.useRealTimers();
+    });
+
+    it("useScreenStack.pop() não sobrescreve scroll quando há âncora all_matches pendente", () => {
+      const scrollToSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+      const rafSpy = vi
+        .spyOn(window, "requestAnimationFrame")
+        .mockImplementation((cb) => {
+          cb(0);
+          return 1;
+        });
+
+      const { result, unmount } = renderHook(() =>
+        useScreenStack<{ key: string }>(),
+      );
+
+      act(() => {
+        result.current.push({ key: "addMatches" });
+      });
+      scrollToSpy.mockClear();
+
+      NavigationSessionStore.saveClickAnchor("all_matches", {
+        scrollY: 500,
+        anchorSelector: "#match-card-m_barca_2",
+        viewportOffsetTop: 100,
+        updatedAt: Date.now(),
+      });
+
+      act(() => {
+        result.current.pop();
+      });
+
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      rafSpy.mockRestore();
       unmount();
     });
   });

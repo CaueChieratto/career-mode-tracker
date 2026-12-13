@@ -255,5 +255,67 @@ describe("Renovação Contratual para Qualquer Atleta & Load Overlay", () => {
         "signing_bonus_player-regular-1_1",
       );
     });
+
+    it("deletePlayerRenewal limpa sell/loan se contrato legado removido continha saída mesclada com renovação", async () => {
+      const mockPlayer = {
+        id: "academy-gavi-1",
+        name: "Gavi",
+        sell: true,
+        loan: false,
+        salary: 28000,
+        contractTime: 3,
+        contractUntil: "30/06/2029",
+        contract: [
+          {
+            buyValue: 0,
+            sellValue: 0,
+            fromClub: "FC Barcelona",
+            leftClub: "",
+            dataArrival: new Date("2024-07-01"),
+            dataExit: null,
+          },
+          {
+            buyValue: 0,
+            sellValue: 28000000,
+            fromClub: "",
+            leftClub: "Arsenal",
+            dataArrival: new Date("2024-07-01"),
+            dataExit: new Date("2025-01-15"),
+            salary: 28000,
+            previousSalary: 20000,
+            contractTime: 3,
+            previousContractTime: 2,
+            isRenewal: true,
+            isLoan: false,
+          },
+        ],
+      };
+
+      const mockCareer = {
+        id: "c1",
+        createdAt: new Date("2024-01-01"),
+        nation: "Spain",
+        clubData: [
+          {
+            id: "s1",
+            seasonNumber: 1,
+            players: [mockPlayer],
+          },
+        ],
+      };
+
+      vi.mocked(getCareerById).mockResolvedValue(mockCareer as unknown as Career);
+
+      const reverted = await PlayersContractService.deletePlayerRenewal({
+        careerId: "c1",
+        seasonId: "s1",
+        playerId: "academy-gavi-1",
+        contractIndex: 1,
+      });
+
+      expect(reverted.contract).toHaveLength(1);
+      expect(reverted.sell).toBe(false);
+      expect(reverted.loan).toBe(false);
+    });
   });
 });

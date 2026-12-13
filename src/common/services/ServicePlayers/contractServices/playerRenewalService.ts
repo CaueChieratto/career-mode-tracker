@@ -312,6 +312,29 @@ export const playerRenewalService = {
     contracts.splice(contractIndex, 1);
     player.contract = contracts;
 
+    if (contractToDelete.leftClub) {
+      const hasRemainingSale = contracts.some(
+        (c) =>
+          Boolean(c.leftClub) &&
+          !c.isLoan &&
+          !c.isRenewal &&
+          !c.contractDetails?.isRenewal,
+      );
+      const hasRemainingLoan = contracts.some(
+        (c) =>
+          Boolean(c.leftClub) &&
+          Boolean(c.isLoan) &&
+          !c.isRenewal &&
+          !c.contractDetails?.isRenewal,
+      );
+      if (!hasRemainingSale) {
+        player.sell = false;
+      }
+      if (!hasRemainingLoan) {
+        player.loan = false;
+      }
+    }
+
     const playerRef = doc(
       db,
       `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,

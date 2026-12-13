@@ -14,6 +14,13 @@ import {
   isContractInSeasonRange,
 } from "../ServicePlayers/helpers/transferTimingHelpers";
 import { calculateConsolidatedSeasonSalaryExpense } from "./salaryTimelineCalculator";
+import { calculatePlayerSeasonStats } from "./clauseAutoEvaluator";
+import {
+  calculatePerOccurrenceBonusTotal,
+  getEffectivePerformanceMetric,
+  getPerformanceMetricProgress,
+  isPerOccurrencePerformanceBonus,
+} from "../../helpers/performanceBonusHelper";
 
 export function formatDisplayDate(
   rawDate?: Date | string | null,
@@ -64,7 +71,11 @@ function buildInstallmentFinancialEntry(params: {
 export function reconcileSeasonFinancialEntries(
   season: ClubData,
   existingEntries: FinancialEntry[] = [],
-  career?: { createdAt?: Date | string | null; nation?: string | null },
+  career?: {
+    createdAt?: Date | string | null;
+    nation?: string | null;
+    clubName?: string;
+  },
 ): FinancialEntry[] {
   const entryMap = new Map<string, FinancialEntry>();
 
@@ -158,6 +169,22 @@ export function reconcileSeasonFinancialEntries(
 
   // Gerar entradas determinísticas de transferências da temporada a partir dos atletas
   const players = season.players || [];
+  const statsByPlayerId = new Map<
+    string,
+    ReturnType<typeof calculatePlayerSeasonStats>
+  >();
+  const getPlayerStats = (playerId: string) => {
+    let cached = statsByPlayerId.get(playerId);
+    if (!cached) {
+      cached = calculatePlayerSeasonStats(
+        playerId,
+        season.matches || [],
+        career?.clubName,
+      );
+      statsByPlayerId.set(playerId, cached);
+    }
+    return cached;
+  };
 
   if (players.length === 0) {
     const existingTransferEntries = existingEntries.filter(
@@ -354,9 +381,63 @@ export function reconcileSeasonFinancialEntries(
         entryMap.delete(agentFeeId);
       }
 
-      // Bônus de contrato já quitados na temporada
+      // Bônus de contrato (por ocorrência ou já quitados na temporada)
       if (c.bonuses && Array.isArray(c.bonuses)) {
         for (const b of c.bonuses) {
+          const bonusId = `bonus_${b.id}`;
+          if (isPerOccurrencePerformanceBonus(b)) {
+            if (b.value > 0) {
+              const belongsToSeason = b.paidSeasonId
+                ? b.paidSeasonId === season.id
+                : b.paidSeasonNumber !== undefined &&
+                    season.seasonNumber !== undefined
+                  ? b.paidSeasonNumber === season.seasonNumber
+                  : !c.leftClub || b.direction === "receivable";
+
+              if (belongsToSeason) {
+                const metric = getEffectivePerformanceMetric(b) || "matches";
+                const progress = getPerformanceMetricProgress(
+                  metric,
+                  getPlayerStats(player.id),
+                );
+                const accruedAmount =
+                  (b.paid || b.status === "paid") &&
+                  b.paidAmount !== undefined &&
+                  b.paidSeasonId === season.id
+                    ? Math.round(b.paidAmount)
+                    : calculatePerOccurrenceBonusTotal(b, progress);
+
+                if (accruedAmount > 0) {
+                  const isReceivable = b.direction === "receivable";
+                  entryMap.set(bonusId, {
+                    id: bonusId,
+                    type: isReceivable ? "revenue" : "expense",
+                    category: isReceivable
+                      ? "Transferências (vendas de atletas)"
+                      : "Bônus de conquista",
+                    amount: accruedAmount,
+                    description: isReceivable
+                      ? `Recebimento de bônus (${b.name}) referente a ${player.name} (${progress}x)`
+                      : `Pagamento de bônus (${b.name}) a ${player.name} (${progress}x)`,
+                    isAutomatic: true,
+                    source: "clause",
+                    sourceId: b.id,
+                    contractIndex: cIdx,
+                    clauseType: "bonus",
+                    transferDirection: isReceivable ? "exit" : "arrivals",
+                  });
+                } else {
+                  entryMap.delete(bonusId);
+                }
+              } else {
+                entryMap.delete(bonusId);
+              }
+            } else {
+              entryMap.delete(bonusId);
+            }
+            continue;
+          }
+
           const isPaid =
             b.paid ||
             b.status === "paid" ||
@@ -370,7 +451,6 @@ export function reconcileSeasonFinancialEntries(
                 ? b.paidSeasonNumber === season.seasonNumber
                 : isArrivalContractThisSeason(c);
 
-            const bonusId = `bonus_${b.id}`;
             if (isPaidThisSeason) {
               if (!entryMap.has(bonusId)) {
                 const isReceivable = b.direction === "receivable";
@@ -517,6 +597,59 @@ export function reconcileSeasonFinancialEntries(
     // Bônus de desempenho em contractDetails
     if (player.contractDetails?.performanceBonuses) {
       for (const b of player.contractDetails.performanceBonuses) {
+        const bonusId = `bonus_${b.id}`;
+        if (isPerOccurrencePerformanceBonus(b)) {
+          if (b.value > 0) {
+            const belongsToSeason = b.paidSeasonId
+              ? b.paidSeasonId === season.id
+              : b.paidSeasonNumber !== undefined &&
+                  season.seasonNumber !== undefined
+                ? b.paidSeasonNumber === season.seasonNumber
+                : true;
+
+            if (belongsToSeason) {
+              const metric = getEffectivePerformanceMetric(b) || "matches";
+              const progress = getPerformanceMetricProgress(
+                metric,
+                getPlayerStats(player.id),
+              );
+              const accruedAmount =
+                (b.paid || b.status === "paid") &&
+                b.paidAmount !== undefined &&
+                b.paidSeasonId === season.id
+                  ? Math.round(b.paidAmount)
+                  : calculatePerOccurrenceBonusTotal(b, progress);
+
+              if (accruedAmount > 0) {
+                const isReceivable = b.direction === "receivable";
+                entryMap.set(bonusId, {
+                  id: bonusId,
+                  type: isReceivable ? "revenue" : "expense",
+                  category: isReceivable
+                    ? "Transferências (vendas de atletas)"
+                    : "Bônus de conquista",
+                  amount: accruedAmount,
+                  description: isReceivable
+                    ? `Recebimento de bônus (${b.name}) referente a ${player.name} (${progress}x)`
+                    : `Pagamento de bônus (${b.name}) a ${player.name} (${progress}x)`,
+                  isAutomatic: true,
+                  source: "clause",
+                  sourceId: b.id,
+                  clauseType: "bonus",
+                  transferDirection: isReceivable ? "exit" : "arrivals",
+                });
+              } else {
+                entryMap.delete(bonusId);
+              }
+            } else {
+              entryMap.delete(bonusId);
+            }
+          } else {
+            entryMap.delete(bonusId);
+          }
+          continue;
+        }
+
         const isPaid =
           b.paid ||
           b.status === "paid" ||
@@ -530,7 +663,6 @@ export function reconcileSeasonFinancialEntries(
               ? b.paidSeasonNumber === season.seasonNumber
               : true;
 
-          const bonusId = `bonus_${b.id}`;
           if (isPaidThisSeason) {
             if (!entryMap.has(bonusId)) {
               const isReceivable = b.direction === "receivable";

@@ -31,6 +31,23 @@ import {
 import { TransferProposal } from "../../../../../../../../common/interfaces/proposals/transferProposal";
 import { ServiceProposals } from "../../../../../../../../common/services/ServiceProposals";
 import { NavigationSessionStore } from "../../../../../../../../common/services/NavigationSessionStore";
+import {
+  getValidDate,
+  parseFullBrasilDate,
+} from "../../../../../../../../common/utils/Date";
+
+const toAgreementTimestamp = (raw: unknown): number => {
+  if (!raw) return 0;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) {
+      const parsed = parseFullBrasilDate(trimmed);
+      return parsed ? parsed.getTime() : 0;
+    }
+  }
+  const d = getValidDate(raw);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+};
 
 export interface UseManageClausesTransfersProps {
   career: Career;
@@ -224,14 +241,15 @@ export const useManageClausesTransfers = ({
     const list: TransferItem[] = [];
     (season.players || []).forEach((p) => {
       (p.contract || []).forEach((c, idx) => {
-        if (c.isRenewal || c.contractDetails?.isRenewal) return;
-
-        if (
+        const isRealExit = Boolean(
           c.leftClub &&
-          c.leftClub !== "Aposentadoria" &&
-          c.leftClub !== "Fim de Contrato" &&
-          c.leftClub !== "Aposentou"
-        ) {
+            c.leftClub !== "Aposentadoria" &&
+            c.leftClub !== "Fim de Contrato" &&
+            c.leftClub !== "Aposentou",
+        );
+        if ((c.isRenewal || c.contractDetails?.isRenewal) && !isRealExit) return;
+
+        if (isRealExit) {
           if (c.swapPlayer?.isCounterpart) return;
           if (c.isLoanBackReturn) return;
 
@@ -316,6 +334,11 @@ export const useManageClausesTransfers = ({
         }
       });
     });
+    list.sort(
+      (a, b) =>
+        toAgreementTimestamp(b.contract.dataExit || b.contract.dataArrival) -
+        toAgreementTimestamp(a.contract.dataExit || a.contract.dataArrival),
+    );
     return list;
   }, [
     career,
@@ -446,6 +469,11 @@ export const useManageClausesTransfers = ({
         }
       });
     });
+    list.sort(
+      (a, b) =>
+        toAgreementTimestamp(b.contract.dataArrival || b.contract.dataExit) -
+        toAgreementTimestamp(a.contract.dataArrival || a.contract.dataExit),
+    );
     return list;
   }, [
     career,
@@ -460,7 +488,13 @@ export const useManageClausesTransfers = ({
     const list: TransferItem[] = [];
     (season.players || []).forEach((p) => {
       (p.contract || []).forEach((c, idx) => {
-        if (c.isRenewal || c.contractDetails?.isRenewal) {
+        const isRealExit = Boolean(
+          c.leftClub &&
+            c.leftClub !== "Aposentadoria" &&
+            c.leftClub !== "Fim de Contrato" &&
+            c.leftClub !== "Aposentou",
+        );
+        if ((c.isRenewal || c.contractDetails?.isRenewal) && !isRealExit) {
           const cardKey = `${p.id}_${idx}_renewals`;
           if (deletedRenewalKeys.has(cardKey)) return;
 
@@ -490,6 +524,11 @@ export const useManageClausesTransfers = ({
         }
       });
     });
+    list.sort(
+      (a, b) =>
+        toAgreementTimestamp(b.contract.dataArrival || b.contract.dataExit) -
+        toAgreementTimestamp(a.contract.dataArrival || a.contract.dataExit),
+    );
     return list;
   }, [
     season.players,
@@ -501,12 +540,18 @@ export const useManageClausesTransfers = ({
   ]);
 
   const activeProposals = useMemo(() => {
-    return proposals.filter(
-      (p) =>
-        p.overallStatus !== "concluida" &&
-        p.overallStatus !== "cancelada" &&
-        p.overallStatus !== "rejeitada",
-    );
+    return proposals
+      .filter(
+        (p) =>
+          p.overallStatus !== "concluida" &&
+          p.overallStatus !== "cancelada" &&
+          p.overallStatus !== "rejeitada",
+      )
+      .sort(
+        (a, b) =>
+          toAgreementTimestamp(b.agreementDate || b.createdAt) -
+          toAgreementTimestamp(a.agreementDate || a.createdAt),
+      );
   }, [proposals]);
 
   const arrivalProposals = useMemo(

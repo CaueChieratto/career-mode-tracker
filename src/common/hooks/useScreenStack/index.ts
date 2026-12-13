@@ -60,6 +60,9 @@ export function useScreenStack<T>(initialScreen?: T | null) {
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        if (NavigationSessionStore.peekClickAnchor("all_matches")) {
+          return;
+        }
         if (anchor?.anchorSelector) {
           const el = document.querySelector(
             anchor.anchorSelector,

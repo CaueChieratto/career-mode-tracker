@@ -90,6 +90,8 @@ export interface TransferBonus {
   metricTarget?: number; // 1 a 100
   targetCount?: number;
   currentMetricProgress?: number;
+  isPerOccurrence?: boolean;
+  paidAmount?: number;
   value: number;
   partnerClub?: string;
   status: ClauseStatus;

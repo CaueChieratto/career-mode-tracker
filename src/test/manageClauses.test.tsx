@@ -1147,6 +1147,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
               bonusCategory: "Desempenho",
               name: "Gols marcados",
               bonusTarget: "Gols marcados",
+              metricTarget: 10,
               value: 500000,
               partnerClub: "",
               status: "pending",
@@ -3466,6 +3467,258 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
         behavior: "smooth",
         block: "start",
       });
+    });
+
+    it("ordena cards em Renovações, Chegadas e Saídas em ordem decrescente pela data do acordo", async () => {
+      const playerOld: Players = {
+        ...dummyBoughtPlayer,
+        id: "p-sort-old",
+        name: "Gavi",
+        contract: [
+          {
+            buyValue: 0,
+            sellValue: 0,
+            fromClub: "FC Barcelona",
+            leftClub: "",
+            isRenewal: true,
+            salary: 150000,
+            dataArrival: new Date("2025-01-05"),
+            dataExit: null,
+            bonuses: [],
+          },
+        ],
+      };
+      const playerRecent: Players = {
+        ...dummyBoughtPlayer,
+        id: "p-sort-new",
+        name: "Pedri",
+        contract: [
+          {
+            buyValue: 0,
+            sellValue: 0,
+            fromClub: "FC Barcelona",
+            leftClub: "",
+            isRenewal: true,
+            salary: 200000,
+            dataArrival: new Date("2025-03-20"),
+            dataExit: null,
+            bonuses: [],
+          },
+        ],
+      };
+
+      const arrivalOld: Players = {
+        ...dummyBoughtPlayer,
+        id: "p-arr-old",
+        name: "Dani Olmo",
+        buy: true,
+        sell: false,
+        contract: [
+          {
+            seasonId: "season-1",
+            buyValue: 55000000,
+            sellValue: 0,
+            fromClub: "RB Leipzig",
+            leftClub: "",
+            dataArrival: new Date("2024-08-09"),
+            dataExit: null,
+            bonuses: [],
+          },
+        ],
+      };
+      const arrivalRecent: Players = {
+        ...dummyBoughtPlayer,
+        id: "p-arr-new",
+        name: "Joan García",
+        buy: true,
+        sell: false,
+        contract: [
+          {
+            seasonId: "season-1",
+            buyValue: 25000000,
+            sellValue: 0,
+            fromClub: "Espanyol",
+            leftClub: "",
+            dataArrival: new Date("2025-06-15"),
+            dataExit: null,
+            bonuses: [],
+          },
+        ],
+      };
+
+      const sortSeason: ClubData = {
+        id: "season-1",
+        seasonNumber: 1,
+        matches: [],
+        players: [playerOld, playerRecent, arrivalOld, arrivalRecent],
+      };
+      const sortCareer: Career = {
+        id: "c1",
+        managerName: "Hansi Flick",
+        clubName: "FC Barcelona",
+        teamBadge: "badge.png",
+        nation: "ESP",
+        currency: "EUR",
+        trophies: [],
+        createdAt: new Date("2024-07-01"),
+        colorsTeams: ["#004d98", "#a50044"],
+        clubData: [sortSeason],
+      };
+
+      render(
+        <ToastProvider>
+          <ManageClauses
+            career={sortCareer}
+            season={sortSeason}
+            onClose={vi.fn()}
+          />
+        </ToastProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getAllByText("Pedri").length).toBeGreaterThan(0);
+      });
+
+      const renewalsSlide = screen.getByTestId("clauses-tab-renewals");
+      const renewalCards = Array.from(
+        renewalsSlide.querySelectorAll('[id^="transfer-card-"]'),
+      );
+      expect(renewalCards[0].id).toContain("p-sort-new");
+      expect(renewalCards[1].id).toContain("p-sort-old");
+
+      fireEvent.click(screen.getByText(/Chegadas/i));
+
+      await waitFor(() => {
+        const arrivalsSlide = screen.getByTestId("clauses-tab-arrivals");
+        const arrivalCards = Array.from(
+          arrivalsSlide.querySelectorAll('[id^="transfer-card-"]'),
+        );
+        expect(arrivalCards.length).toBe(2);
+        expect(arrivalCards[0].id).toContain("p-arr-new");
+        expect(arrivalCards[1].id).toContain("p-arr-old");
+      });
+    });
+
+    it("renderiza card visual (Opção 2) sem botão Liquidar Bônus para bônus por ocorrência e usa apenas partidas da temporada atual", () => {
+      const perOccBonus: TransferBonus = {
+        id: "b_occ_visual_1",
+        direction: "payable",
+        category: "performance",
+        bonusCategory: "Desempenho",
+        name: "Partidas",
+        bonusTarget: "Partidas",
+        metric: "matches",
+        value: 100_000,
+        status: "pending",
+        bonusOrigin: "player",
+        isPerOccurrence: true,
+      };
+
+      const pedriPlayer: Players = {
+        ...dummyBoughtPlayer,
+        id: "p_pedri_s2",
+        name: "Pedri",
+        contract: [
+          {
+            seasonId: "season-1",
+            buyValue: 0,
+            sellValue: 0,
+            fromClub: "FC Barcelona",
+            leftClub: "",
+            isRenewal: true,
+            salary: 200_000,
+            dataArrival: new Date("2024-07-01"),
+            dataExit: null,
+            bonuses: [perOccBonus],
+          },
+        ],
+      };
+
+      // Temporada 1 tem 22 partidas do jogador; Temporada 2 (atual) tem 0 partidas
+      const season1WithMatches: ClubData = {
+        id: "season-1",
+        seasonNumber: 1,
+        players: [pedriPlayer],
+        matches: Array.from({ length: 22 }, (_, i) => ({
+          matchesId: `m_s1_${i + 1}`,
+          homeTeam: "FC Barcelona",
+          awayTeam: "Sevilla",
+          homeScore: 2,
+          awayScore: 0,
+          date: "10/09/2024",
+          status: "FINISHED",
+          playerStats: [
+            {
+              playerId: "p_pedri_s2",
+              playerName: "Pedri",
+              minutesPlayed: 90,
+              goals: 0,
+              assists: 0,
+            },
+          ],
+        })) as unknown as ClubData["matches"],
+      };
+
+      const season2Empty: ClubData = {
+        id: "season-2",
+        seasonNumber: 2,
+        players: [pedriPlayer],
+        matches: [],
+      };
+
+      const barcaCareerMulti: Career = {
+        id: "c_barca_multi",
+        managerName: "Hansi Flick",
+        clubName: "FC Barcelona",
+        teamBadge: "badge.png",
+        nation: "ESP",
+        currency: "EUR",
+        trophies: [],
+        createdAt: new Date("2024-07-01"),
+        colorsTeams: ["#004d98", "#a50044"],
+        clubData: [season1WithMatches, season2Empty],
+      };
+
+      const transferItem: TransferItem = {
+        player: pedriPlayer,
+        contract: pedriPlayer.contract[0],
+        contractIndex: 0,
+        direction: "renewals",
+      };
+
+      render(
+        <ClauseOperationalManageView
+          career={barcaCareerMulti}
+          season={season2Empty}
+          activeTransferItem={transferItem}
+          isLoading={false}
+          cancelInline={vi.fn()}
+          sellOnActiveCardKey={null}
+          setSellOnActiveCardKey={vi.fn()}
+          sellOnTotalInput=""
+          setSellOnTotalInput={vi.fn()}
+          sellOnDateInput=""
+          setSellOnDateInput={vi.fn()}
+          loanBuyOptionDateInput=""
+          setLoanBuyOptionDateInput={vi.fn()}
+          handleApplyWageAdjustment={vi.fn()}
+          handleSettleInstallment={vi.fn()}
+          handleUnsettleInstallment={vi.fn()}
+          handleSettleBonus={vi.fn()}
+          handleExerciseBuyback={vi.fn()}
+          handleExerciseFirstRefusal={vi.fn()}
+          handleTriggerReleaseClause={vi.fn()}
+          handleConfirmSellOn={vi.fn()}
+          handleExerciseLoanBuyOption={vi.fn()}
+        />,
+      );
+
+      const bonusCard = screen.getByTestId("manage-bonus-card-b_occ_visual_1");
+      expect(within(bonusCard).getByText("Ativo")).toBeTruthy();
+      expect(within(bonusCard).getByText("Cálculo da Temporada")).toBeTruthy();
+      expect(within(bonusCard).getByText(/0 partidas/i)).toBeTruthy();
+      expect(within(bonusCard).queryByText(/22/)).toBeNull();
+      expect(within(bonusCard).queryByText(/Liquidar Bônus/i)).toBeNull();
     });
   });
 });

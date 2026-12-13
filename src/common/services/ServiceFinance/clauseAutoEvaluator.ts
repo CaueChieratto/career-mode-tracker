@@ -15,6 +15,12 @@ import {
   contributesToLeagueStandings,
   getAllLeaguesFlat,
 } from "../../utils/league";
+import {
+  calculatePerOccurrenceBonusTotal,
+  getEffectivePerformanceMetric,
+  getPerformanceMetricProgress,
+  isPerOccurrencePerformanceBonus,
+} from "../../helpers/performanceBonusHelper";
 
 export interface PlayerSeasonAggregatedStats {
   playerId: string;
@@ -575,6 +581,29 @@ export const evaluateBonus = (
       status: bonus.status || "pending",
       evaluationDetail:
         "Status mantido manualmente como pendente pelo usuário.",
+    };
+  }
+
+  // Avaliação de bônus de desempenho por ocorrência (Termos do Atleta sem contagem)
+  if (isPerOccurrencePerformanceBonus(bonus)) {
+    const stats = calculatePlayerSeasonStats(playerId, matches, userClubName);
+    const metric = getEffectivePerformanceMetric(bonus) || "matches";
+    const progress = getPerformanceMetricProgress(metric, stats);
+    const accruedAmount = calculatePerOccurrenceBonusTotal(bonus, progress);
+
+    return {
+      bonus: {
+        ...bonus,
+        metric,
+        isPerOccurrence: true,
+        currentMetricProgress: progress,
+      },
+      calculatedProgress: progress,
+      target: progress || 1,
+      isAchieved: progress > 0,
+      isReadyToPay: false,
+      status: bonus.status || "pending",
+      evaluationDetail: `${progress}x (${accruedAmount})`,
     };
   }
 

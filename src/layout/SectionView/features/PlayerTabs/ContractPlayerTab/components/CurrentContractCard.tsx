@@ -10,6 +10,10 @@ import {
   parseValue,
 } from "../../../../../../common/utils/FormatValue";
 import { calculateFinancialProjection } from "../../InfoPlayerTab/helpers/calculateFinancialProjection";
+import {
+  formatPerOccurrenceUnitLabel,
+  isPerOccurrencePerformanceBonus,
+} from "../../../../../../common/helpers/performanceBonusHelper";
 import Styles from "../ContractPlayerTab.module.css";
 
 type CurrentContractCardProps = {
@@ -348,13 +352,22 @@ const CurrentContractCard: React.FC<CurrentContractCardProps> = ({
                     <div className={Styles.bonusRight}>
                       <span className={Styles.bonusValue}>
                         {formatDisplayValue(bonus.value || 0, symbol)}
+                        {isPerOccurrencePerformanceBonus(bonus)
+                          ? ` ${formatPerOccurrenceUnitLabel(bonus)}`
+                          : ""}
                       </span>
                       <span
                         className={`${Styles.bonusStatusBadge} ${
-                          isPaid ? Styles.bonusPaid : Styles.bonusPending
+                          isPerOccurrencePerformanceBonus(bonus) || isPaid
+                            ? Styles.bonusPaid
+                            : Styles.bonusPending
                         }`}
                       >
-                        {isPaid ? "Liquidado" : "Pendente"}
+                        {isPerOccurrencePerformanceBonus(bonus)
+                          ? "Ativo"
+                          : isPaid
+                            ? "Liquidado"
+                            : "Pendente"}
                       </span>
                     </div>
                   </div>

@@ -2,6 +2,10 @@ import { FaTrophy } from "react-icons/fa";
 import { HiPencilSquare, HiTrash } from "react-icons/hi2";
 import { TransferBonus } from "../../../../../../../../../common/interfaces/playersInfo/transferTerms";
 import { formatDisplayValue } from "../../../../../../../../../common/utils/FormatValue";
+import {
+  formatPerOccurrenceUnitLabel,
+  isPerOccurrencePerformanceBonus,
+} from "../../../../../../../../../common/helpers/performanceBonusHelper";
 import Styles from "./TransferBonusCardList.module.css";
 
 type TransferBonusCardListProps = {
@@ -33,6 +37,7 @@ export const TransferBonusCardList = ({
         }
 
         const isEditingThis = editingIndex === index;
+        const isPerOccurrence = isPerOccurrencePerformanceBonus(bonus);
         const isPerformance =
           bonus.bonusCategory === "Desempenho" || bonus.category === "performance";
         const countVal = bonus.targetCount ?? bonus.metricTarget;
@@ -94,15 +99,21 @@ export const TransferBonusCardList = ({
               )}
               <p className={Styles.badge} style={{ backgroundColor: clubColor }}>
                 Valor: {formatDisplayValue(bonus.value, currency)}
+                {isPerOccurrence ? ` ${formatPerOccurrenceUnitLabel(bonus)}` : ""}
               </p>
               <p
                 className={
-                  bonus.status === "paid" || bonus.paid
+                  isPerOccurrence || bonus.status === "paid" || bonus.paid
                     ? Styles.statusPaid
                     : Styles.statusPending
                 }
               >
-                Status: {bonus.status === "paid" || bonus.paid ? "Liquidado" : "Pendente"}
+                Status:{" "}
+                {isPerOccurrence
+                  ? "Ativo"
+                  : bonus.status === "paid" || bonus.paid
+                    ? "Liquidado"
+                    : "Pendente"}
               </p>
             </div>
           </div>

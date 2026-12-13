@@ -3,6 +3,7 @@ import { Career } from "../../../../../../../../../common/interfaces/Career";
 import { ClubData } from "../../../../../../../../../common/interfaces/club/clubData";
 import { Players } from "../../../../../../../../../common/interfaces/playersInfo/players";
 import { TransferBonus } from "../../../../../../../../../common/interfaces/playersInfo/transferTerms";
+import { resolvePerformanceMetric } from "../../../../../../../../../common/helpers/performanceBonusHelper";
 import { parseValue, formatDisplayValue } from "../../../../../../../../../common/utils/FormatValue";
 import { formatDateInput } from "../../../../../../../../../common/utils/Date";
 import {
@@ -378,6 +379,9 @@ export const useRenewPlayerForm = ({
       }
     }
 
+    const perfMetric =
+      category === "Desempenho" ? resolvePerformanceMetric(objective) : undefined;
+
     const updatedBonus: TransferBonus = {
       id:
         editingBonusIndex !== null && bonuses[editingBonusIndex]?.id
@@ -391,6 +395,13 @@ export const useRenewPlayerForm = ({
       targetObjective: objective,
       ...(category === "Objetivo atingido" && targetLeague
         ? { targetLeague }
+        : {}),
+      ...(category === "Desempenho"
+        ? {
+            ...(perfMetric ? { metric: perfMetric } : {}),
+            isPerOccurrence: true,
+            bonusOrigin: "player" as const,
+          }
         : {}),
       description: objective,
       value: parseValue(bonusVal),
@@ -459,6 +470,9 @@ export const useRenewPlayerForm = ({
         }
       }
 
+      const perfMetric =
+        category === "Desempenho" ? resolvePerformanceMetric(objective) : undefined;
+
       const updatedBonus: TransferBonus = {
         id:
           editingBonusIndex !== null && bonuses[editingBonusIndex]?.id
@@ -472,6 +486,13 @@ export const useRenewPlayerForm = ({
         targetObjective: objective,
         ...(category === "Objetivo atingido" && targetLeague
           ? { targetLeague }
+          : {}),
+        ...(category === "Desempenho"
+          ? {
+              ...(perfMetric ? { metric: perfMetric } : {}),
+              isPerOccurrence: true,
+              bonusOrigin: "player" as const,
+            }
           : {}),
         description: objective,
         value: parseValue(bonusVal),

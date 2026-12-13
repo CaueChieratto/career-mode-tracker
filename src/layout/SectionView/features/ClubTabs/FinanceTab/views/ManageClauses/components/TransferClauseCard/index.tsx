@@ -16,6 +16,13 @@ import {
   hasRenewalActiveClauses,
 } from "../../../../../../../../../common/services/ServicePlayers/helpers/transferTimingHelpers";
 import { TransferBonus } from "../../../../../../../../../common/interfaces/playersInfo/transferTerms";
+import { calculatePlayerSeasonStats } from "../../../../../../../../../common/services/ServiceFinance/clauseAutoEvaluator";
+import {
+  calculatePerOccurrenceBonusTotal,
+  getEffectivePerformanceMetric,
+  getPerformanceMetricProgress,
+  isPerOccurrencePerformanceBonus,
+} from "../../../../../../../../../common/helpers/performanceBonusHelper";
 import { canEditTransferContract } from "../../../../../../../../../common/helpers/transferEditability";
 import { resolveContractPlayerClauses } from "../../../../../../../../../common/helpers/contractPlayerClauses";
 import { hasDefinedLoanBuyOption } from "../../../../../../../../../common/services/ServicePlayers/helpers/contractHelpers";
@@ -218,8 +225,32 @@ export const TransferClauseCard: React.FC<TransferClauseCardProps> = ({
     installmentYears = contract.installments.totalInstallments || 2;
   }
 
+  const getEffectiveBonusValue = (b: TransferBonus): number => {
+    if (!isPerOccurrencePerformanceBonus(b)) return b.value || 0;
+    if (b.paidAmount !== undefined) return b.paidAmount;
+    const stats = calculatePlayerSeasonStats(
+      player.id,
+      season.matches || [],
+      career.clubName,
+    );
+    const metric = getEffectivePerformanceMetric(b) || "matches";
+    const progress = getPerformanceMetricProgress(metric, stats);
+    if (progress > 0) {
+      return calculatePerOccurrenceBonusTotal(b, progress);
+    }
+    if (
+      b.paid ||
+      b.status === "paid" ||
+      (b.status as string) === "Liquidado" ||
+      (b.status as string) === "Liquidada"
+    ) {
+      return b.value || 0;
+    }
+    return 0;
+  };
+
   const bonusTotal = (contract.bonuses || []).reduce(
-    (acc: number, b: TransferBonus) => acc + (b.value || 0),
+    (acc: number, b: TransferBonus) => acc + getEffectiveBonusValue(b),
     0,
   );
 
@@ -264,13 +295,14 @@ export const TransferClauseCard: React.FC<TransferClauseCardProps> = ({
   const seenPaidBonusIds = new Set<string>();
   const currentSeasonPaidBonusesTotal = (contract.bonuses || []).reduce(
     (acc: number, b: TransferBonus) => {
+      const isPerOcc = isPerOccurrencePerformanceBonus(b);
       const isPaid =
         b.status === "paid" ||
         (b.status as string) === "Liquidado" ||
         (b.status as string) === "Liquidada" ||
         Boolean(b.paid);
 
-      if (!isPaid) return acc;
+      if (!isPaid && !isPerOcc) return acc;
 
       const bonusKey = b.id || `${b.name}_${b.value}`;
       if (seenPaidBonusIds.has(bonusKey)) return acc;
@@ -287,7 +319,7 @@ export const TransferClauseCard: React.FC<TransferClauseCardProps> = ({
         return acc;
       }
 
-      return acc + (b.value || 0);
+      return acc + getEffectiveBonusValue(b);
     },
     0,
   );

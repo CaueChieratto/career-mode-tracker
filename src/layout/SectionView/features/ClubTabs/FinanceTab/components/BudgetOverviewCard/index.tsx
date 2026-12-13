@@ -60,16 +60,7 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
             career,
           );
           if (isMounted) {
-            if (report?.entries && report.entries.length > 0) {
-              setEntries(report.entries);
-            } else if (
-              season?.financialReport?.entries &&
-              season.financialReport.entries.length > 0
-            ) {
-              setEntries(season.financialReport.entries);
-            } else {
-              setEntries(report?.entries || []);
-            }
+            setEntries(report?.entries || []);
           }
         }
       } catch (error) {

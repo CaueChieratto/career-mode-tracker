@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { TransferBonus } from "../../../../../../../../../common/interfaces/playersInfo/transferTerms";
+import { resolvePerformanceMetric } from "../../../../../../../../../common/helpers/performanceBonusHelper";
 import { toast } from "../../../../../../../../../common/services/ToastService";
 import {
   formatTransferValue,
@@ -208,9 +209,13 @@ export const useTransferBonusesDraft = <
             ? "performance"
             : "objective";
 
-      const isPaid = includeBonusStatus
-        ? formValues.bonusStatus === "Liquidado"
-        : false;
+      const isPerOccurrencePlayerBonus =
+        category === "Desempenho" && countNum === undefined;
+
+      const isPaid =
+        includeBonusStatus && !isPerOccurrencePlayerBonus
+          ? formValues.bonusStatus === "Liquidado"
+          : false;
 
       const wasPaid = Boolean(
         previousBonus && (previousBonus.status === "paid" || previousBonus.paid),
@@ -262,9 +267,19 @@ export const useTransferBonusesDraft = <
           ? {
               metricTarget: countNum,
               targetCount: countNum,
-              metric: PERFORMANCE_METRIC_MAP[objective],
+              metric:
+                PERFORMANCE_METRIC_MAP[objective] ||
+                resolvePerformanceMetric(objective),
             }
-          : {}),
+          : category === "Desempenho"
+            ? {
+                metric:
+                  PERFORMANCE_METRIC_MAP[objective] ||
+                  resolvePerformanceMetric(objective),
+                isPerOccurrence: true,
+                bonusOrigin: "player" as const,
+              }
+            : {}),
       };
 
       const nextBonuses =

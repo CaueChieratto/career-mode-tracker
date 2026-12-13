@@ -160,7 +160,7 @@ export const buildRenewalBonusSection = (
     ],
   ];
 
-  if (isManageMode) {
+  if (isManageMode && currentCategory !== "Desempenho") {
     rows.push([
       {
         id: "bonusStatus",

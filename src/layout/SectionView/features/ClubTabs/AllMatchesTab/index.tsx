@@ -305,7 +305,7 @@ export const AllMatchesTab = ({
     forceFinished: isPlayerView,
   });
 
-  useScrollAnchorRestore("all_matches", [matches]);
+  useScrollAnchorRestore("all_matches", [matches, activeTab, effectiveMonth]);
 
   return (
     <MatchesContext.Provider

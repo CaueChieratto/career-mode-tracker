@@ -16,29 +16,35 @@ export function useScrollAnchorRestore(
   const pendingAnchorRef = useRef<ClickAnchorPayload | null>(null);
 
   useEffect(() => {
-    if (!pendingAnchorRef.current) {
-      pendingAnchorRef.current =
-        NavigationSessionStore.consumeClickAnchor(viewKey);
-    }
-    const anchor = pendingAnchorRef.current;
+    const anchor =
+      pendingAnchorRef.current ||
+      NavigationSessionStore.peekClickAnchor(viewKey);
     if (!anchor) return;
+    pendingAnchorRef.current = anchor;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     let attempts = 0;
-    const maxAttempts = 15;
+    const maxAttempts = 20;
 
     const tryScroll = () => {
+      const currentAnchor =
+        NavigationSessionStore.peekClickAnchor(viewKey) ||
+        pendingAnchorRef.current;
+      if (!currentAnchor) return;
+
       try {
-        if (anchor.anchorSelector) {
-          const el = document.querySelector(anchor.anchorSelector);
+        if (currentAnchor.anchorSelector) {
+          const el = document.querySelector(currentAnchor.anchorSelector);
           if (el) {
+            NavigationSessionStore.consumeClickAnchor(viewKey);
             pendingAnchorRef.current = null;
             el.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
-        } else if (anchor.scrollY > 0) {
+        } else if (currentAnchor.scrollY > 0) {
+          NavigationSessionStore.consumeClickAnchor(viewKey);
           pendingAnchorRef.current = null;
-          window.scrollTo({ top: anchor.scrollY, behavior: "smooth" });
+          window.scrollTo({ top: currentAnchor.scrollY, behavior: "smooth" });
           return;
         }
       } catch {

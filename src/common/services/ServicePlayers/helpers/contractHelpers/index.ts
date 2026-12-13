@@ -54,20 +54,26 @@ export const buildSellContractHistory = (
   seasonEndDate: Date,
 ): Players["contract"] => {
   const contractHistory = player.contract ? [...player.contract] : [];
-  let lastContract =
+  const rawLastContract =
     contractHistory.length > 0
-      ? { ...contractHistory[contractHistory.length - 1] }
+      ? contractHistory[contractHistory.length - 1]
       : null;
 
-  if (!lastContract) {
-    lastContract = {
-      buyValue: 0,
-      fromClub: "",
-      sellValue: 0,
-      leftClub: "",
-      dataArrival: null,
-    };
-  }
+  const shouldAppendNewContract =
+    !rawLastContract ||
+    Boolean(rawLastContract.isRenewal) ||
+    Boolean(rawLastContract.contractDetails?.isRenewal) ||
+    Boolean(rawLastContract.leftClub);
+
+  const lastContract: Contract = shouldAppendNewContract
+    ? {
+        buyValue: 0,
+        fromClub: "",
+        sellValue: 0,
+        leftClub: "",
+        dataArrival: null,
+      }
+    : { ...rawLastContract };
 
   const [, month] = dateExit.split("/").map(Number);
   const saleMonth = month - 1;
@@ -84,10 +90,10 @@ export const buildSellContractHistory = (
   lastContract.dataExit = parsedExit;
   lastContract.isLoan = false;
 
-  if (contractHistory.length > 0) {
-    contractHistory[contractHistory.length - 1] = lastContract;
-  } else {
+  if (shouldAppendNewContract) {
     contractHistory.push(lastContract);
+  } else {
+    contractHistory[contractHistory.length - 1] = lastContract;
   }
 
   return contractHistory;
@@ -104,20 +110,26 @@ export const buildLoanContractHistory = (
   seasonEndDate: Date,
 ): Players["contract"] => {
   const contractHistory = player.contract ? [...player.contract] : [];
-  let lastContract =
+  const rawLastContract =
     contractHistory.length > 0
-      ? { ...contractHistory[contractHistory.length - 1] }
+      ? contractHistory[contractHistory.length - 1]
       : null;
 
-  if (!lastContract) {
-    lastContract = {
-      buyValue: 0,
-      fromClub: "",
-      sellValue: 0,
-      leftClub: "",
-      dataArrival: null,
-    };
-  }
+  const shouldAppendNewContract =
+    !rawLastContract ||
+    Boolean(rawLastContract.isRenewal) ||
+    Boolean(rawLastContract.contractDetails?.isRenewal) ||
+    Boolean(rawLastContract.leftClub);
+
+  const lastContract: Contract = shouldAppendNewContract
+    ? {
+        buyValue: 0,
+        fromClub: "",
+        sellValue: 0,
+        leftClub: "",
+        dataArrival: null,
+      }
+    : { ...rawLastContract };
 
   const [, month] = dateLoan.split("/").map(Number);
   const loanMonth = month - 1;
@@ -141,10 +153,10 @@ export const buildLoanContractHistory = (
   lastContract.loanDuration = Number(loanDuration);
   lastContract.wagePercentage = Number(wagePercentage);
 
-  if (contractHistory.length > 0) {
-    contractHistory[contractHistory.length - 1] = lastContract;
-  } else {
+  if (shouldAppendNewContract) {
     contractHistory.push(lastContract);
+  } else {
+    contractHistory[contractHistory.length - 1] = lastContract;
   }
 
   return contractHistory;

@@ -31,6 +31,34 @@ describe('contratos e payload leve', () => {
   it('venda sem histórico cria contrato inicial', () => {
     expect(buildSellContractHistory(player({ contract: [] }), '0', 'Destino', '01/07', start, end)[0]).toMatchObject({ buyValue: 0, sellValue: 0, dataArrival: null });
   });
+  it('venda após renovação adiciona novo contrato de saída sem sobrescrever a renovação', () => {
+    const p = deepFreeze(player({
+      name: 'Pedri',
+      contract: [
+        { buyValue: 0, sellValue: 0, fromClub: 'Las Palmas', leftClub: '', dataArrival: start, dataExit: null },
+        { buyValue: 0, sellValue: 0, fromClub: '', leftClub: '', dataArrival: start, isRenewal: true, contractDetails: { weeklyWage: 150000, durationYears: 4, isRenewal: true } },
+      ],
+    }));
+    const result = buildSellContractHistory(p, '90M', 'Paris Saint-Germain', '15/08', start, end);
+    expect(result).toHaveLength(3);
+    expect(result[1]).toMatchObject({ isRenewal: true, leftClub: '', sellValue: 0 });
+    expect(result[2]).toMatchObject({ leftClub: 'Paris Saint-Germain', sellValue: 90000000, isLoan: false });
+    expect(result[2].isRenewal).toBeUndefined();
+  });
+  it('empréstimo após renovação adiciona novo contrato de empréstimo sem sobrescrever a renovação', () => {
+    const p = deepFreeze(player({
+      name: 'Lamine Yamal',
+      contract: [
+        { buyValue: 0, sellValue: 0, fromClub: 'Base', leftClub: '', dataArrival: start, dataExit: null },
+        { buyValue: 0, sellValue: 0, fromClub: '', leftClub: '', dataArrival: start, isRenewal: true },
+      ],
+    }));
+    const result = buildLoanContractHistory(p, '0', 'Girona', '10/02', '1', '50', start, end);
+    expect(result).toHaveLength(3);
+    expect(result[1]).toMatchObject({ isRenewal: true, leftClub: '' });
+    expect(result[2]).toMatchObject({ leftClub: 'Girona', isLoan: true, loanDuration: 1, wagePercentage: 50 });
+    expect(result[2].isRenewal).toBeUndefined();
+  });
   it('empréstimo converte prazo, porcentagem e opção sem mutar', () => {
     const result = buildLoanContractHistory(deepFreeze(player()), '2k', 'Destino', '10/02', '2', '50', start, end);
     expect(result[0]).toMatchObject({ isLoan: true, loanDuration: 2, wagePercentage: 50, buyOptionValue: 2000, dataExit: new Date(2025, 1, 10) });

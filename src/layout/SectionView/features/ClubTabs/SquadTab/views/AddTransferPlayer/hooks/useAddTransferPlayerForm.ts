@@ -20,6 +20,7 @@ import { useGlobalTeamsOptions } from "../../shared/useGlobalTeamsOptions";
 import { usePastPlayersAutofill } from "../../shared/usePastPlayersAutofill";
 import { useTransferBonusesForm } from "../../../../../../hooks/useTransferBonusesForm";
 import { TransferBonus } from "../../../../../../../../common/interfaces/playersInfo/transferTerms";
+import { resolvePerformanceMetric } from "../../../../../../../../common/helpers/performanceBonusHelper";
 import { TransferDraftService } from "../../../../../../../../common/services/TransferDraftService";
 import { useAddTransferPlayerActions } from "./useAddTransferPlayerActions";
 import { toast } from "../../../../../../../../common/services/ToastService";
@@ -950,6 +951,14 @@ export const useAddTransferPlayerForm = ({
           ? "performance"
           : "objective";
 
+    const parsedBonusCount = formValues.bonusCount
+      ? Number(formValues.bonusCount) || undefined
+      : undefined;
+    const perfMetric =
+      bonusCatType === "performance"
+        ? resolvePerformanceMetric(objective)
+        : undefined;
+
     const updatedBonus: TransferBonus = {
       id:
         editingBonusIndex !== null && bonuses[editingBonusIndex]?.id
@@ -966,9 +975,19 @@ export const useAddTransferPlayerForm = ({
       partnerClub: formValues.fromClub || "",
       status: "pending",
       paid: false,
-      ...(formValues.bonusCount
-        ? { targetCount: Number(formValues.bonusCount) || undefined }
-        : {}),
+      ...(parsedBonusCount
+        ? {
+            targetCount: parsedBonusCount,
+            metricTarget: parsedBonusCount,
+            ...(perfMetric ? { metric: perfMetric } : {}),
+          }
+        : bonusCatType === "performance"
+          ? {
+              ...(perfMetric ? { metric: perfMetric } : {}),
+              isPerOccurrence: true,
+              bonusOrigin: "player" as const,
+            }
+          : {}),
     };
 
     const success = handleAddOrEditBonusInternal(updatedBonus);

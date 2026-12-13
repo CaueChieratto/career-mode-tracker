@@ -1,5 +1,6 @@
 import React from "react";
 import { Career } from "../../../../../../../../../common/interfaces/Career";
+import { ClubData } from "../../../../../../../../../common/interfaces/club/clubData";
 import { TransferItem } from "../../types";
 import { TransferBonus } from "../../../../../../../../../common/interfaces/playersInfo/transferTerms";
 import { TransferProposal } from "../../../../../../../../../common/interfaces/proposals/transferProposal";
@@ -15,6 +16,14 @@ import {
   getContractBuyOptionFee,
   hasDefinedLoanBuyOption,
 } from "../../../../../../../../../common/services/ServicePlayers/helpers/contractHelpers";
+import { calculatePlayerSeasonStats } from "../../../../../../../../../common/services/ServiceFinance/clauseAutoEvaluator";
+import {
+  calculatePerOccurrenceBonusTotal,
+  formatPerOccurrenceCountLabel,
+  getEffectivePerformanceMetric,
+  getPerformanceMetricProgress,
+  isPerOccurrencePerformanceBonus,
+} from "../../../../../../../../../common/helpers/performanceBonusHelper";
 import Styles from "../../ManageClauses.module.css";
 import {
   FaCoins,
@@ -33,6 +42,7 @@ import {
 
 export interface ClauseOperationalManageViewProps {
   career: Career;
+  season?: ClubData;
   activeTransferItem: TransferItem;
   isLoading: boolean;
   cancelInline: () => void;
@@ -69,6 +79,7 @@ export const ClauseOperationalManageView: React.FC<
   ClauseOperationalManageViewProps
 > = ({
   career,
+  season,
   activeTransferItem,
   isLoading,
   cancelInline,
@@ -697,12 +708,37 @@ export const ClauseOperationalManageView: React.FC<
             : activeTransferItem.contract.bonuses || []
           ).map((bonus: TransferBonus) => {
             const isBonusPaid = bonus.status === "paid" || bonus.paid;
+            const isPerOccurrence = isPerOccurrencePerformanceBonus(bonus);
             const bonusCountVal =
               bonus.targetCount !== undefined
                 ? bonus.targetCount
                 : bonus.metricTarget !== undefined
                   ? bonus.metricTarget
                   : undefined;
+            const activeSeasonForPlayer =
+              season ||
+              career.clubData?.find(
+                (s) => s.id === activeTransferItem.contract.seasonId,
+              ) ||
+              career.clubData?.[career.clubData.length - 1];
+            const playerSeasonStats = isPerOccurrence
+              ? calculatePlayerSeasonStats(
+                  activeTransferItem.player.id,
+                  activeSeasonForPlayer?.matches || [],
+                  career.clubName,
+                )
+              : undefined;
+            const perOccurrenceProgress =
+              isPerOccurrence && playerSeasonStats
+                ? getPerformanceMetricProgress(
+                    getEffectivePerformanceMetric(bonus) || "matches",
+                    playerSeasonStats,
+                  )
+                : 0;
+            const effectiveBonusAmount = isPerOccurrence
+              ? bonus.paidAmount ??
+                calculatePerOccurrenceBonusTotal(bonus, perOccurrenceProgress)
+              : bonus.value;
             const bonusBaseTitle =
               bonus.name || bonus.bonusTarget || "Meta de Bônus";
             const bonusDisplayTitle =
@@ -757,27 +793,35 @@ export const ClauseOperationalManageView: React.FC<
                         </span>
                       </div>
                       <span className={Styles.operationalMetaText}>
-                        Categoria: {bonus.bonusCategory || "Meta"} &bull;{" "}
-                        {bonus.targetLeague
-                          ? `Liga: ${bonus.targetLeague} \u2022 `
-                          : ""}
-                        {bonusCountVal !== undefined
-                          ? `Meta: ${bonusCountVal} \u2022 `
-                          : ""}
-                        {bonus.direction === "receivable"
-                          ? "A Receber"
-                          : "A Pagar"}
+                        {isPerOccurrence ? (
+                          "Desempenho \u2022 Automático na temporada"
+                        ) : (
+                          <>
+                            Categoria: {bonus.bonusCategory || "Meta"} &bull;{" "}
+                            {bonus.targetLeague
+                              ? `Liga: ${bonus.targetLeague} \u2022 `
+                              : ""}
+                            {bonusCountVal !== undefined
+                              ? `Meta: ${bonusCountVal} \u2022 `
+                              : ""}
+                            {bonus.direction === "receivable"
+                              ? "A Receber"
+                              : "A Pagar"}
+                          </>
+                        )}
                       </span>
                     </div>
                   </div>
                   <span
                     className={`${Styles.statusPill} ${
-                      isBonusPaid
+                      isPerOccurrence || isBonusPaid
                         ? Styles.statusPillPaid
                         : Styles.statusPillPending
                     }`}
                   >
-                    {isBonusPaid ? (
+                    {isPerOccurrence ? (
+                      "Ativo"
+                    ) : isBonusPaid ? (
                       <>
                         <FaCheck size={11} /> Liquidado
                       </>
@@ -787,18 +831,45 @@ export const ClauseOperationalManageView: React.FC<
                   </span>
                 </div>
 
-                <div className={Styles.financialMetricsGrid}>
-                  <div className={Styles.metricBoxHighlight}>
-                    <span className={Styles.metricLabel}>
-                      Valor da Premiação / Meta
-                    </span>
-                    <div className={Styles.metricValuePrimary}>
-                      {formatDisplayValue(bonus.value, career.currency)}
+                {isPerOccurrence ? (
+                  <div className={Styles.formulaMetricBox}>
+                    <div className={Styles.formulaLeft}>
+                      <span className={Styles.metricLabel}>
+                        Cálculo da Temporada
+                      </span>
+                      <div className={Styles.formulaExpression}>
+                        {formatDisplayValue(bonus.value, career.currency)}{" "}
+                        &times;{" "}
+                        {formatPerOccurrenceCountLabel(
+                          bonus,
+                          perOccurrenceProgress,
+                        )}
+                      </div>
+                    </div>
+                    <div className={Styles.formulaRight}>
+                      <span className={Styles.metricLabel}>Total</span>
+                      <div className={Styles.metricValuePrimary}>
+                        {formatDisplayValue(
+                          effectiveBonusAmount,
+                          career.currency,
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className={Styles.financialMetricsGrid}>
+                    <div className={Styles.metricBoxHighlight}>
+                      <span className={Styles.metricLabel}>
+                        Valor da Premiação / Meta
+                      </span>
+                      <div className={Styles.metricValuePrimary}>
+                        {formatDisplayValue(bonus.value, career.currency)}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-                {!readOnly && !isBonusPaid && (
+                {!isPerOccurrence && !readOnly && !isBonusPaid && (
                   <div className={Styles.actionButtonWrapper}>
                     <button
                       type="button"
@@ -809,7 +880,7 @@ export const ClauseOperationalManageView: React.FC<
                       disabled={isLoading}
                     >
                       <FaCheck /> Liquidar Bônus (
-                      {formatDisplayValue(bonus.value, career.currency)})
+                      {formatDisplayValue(effectiveBonusAmount, career.currency)})
                     </button>
                   </div>
                 )}

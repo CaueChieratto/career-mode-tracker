@@ -4,6 +4,13 @@ import { Contract } from "../../../../../../common/interfaces/playersInfo/contra
 import { Players } from "../../../../../../common/interfaces/playersInfo/players";
 import { TransferBonus } from "../../../../../../common/interfaces/playersInfo/transferTerms";
 import { parseValue } from "../../../../../../common/utils/FormatValue";
+import { calculatePlayerSeasonStats } from "../../../../../../common/services/ServiceFinance/clauseAutoEvaluator";
+import {
+  calculatePerOccurrenceBonusTotal,
+  getEffectivePerformanceMetric,
+  getPerformanceMetricProgress,
+  isPerOccurrencePerformanceBonus,
+} from "../../../../../../common/helpers/performanceBonusHelper";
 
 export type FinancialProjectionResult = {
   weeklySalary: number;
@@ -14,21 +21,59 @@ export type FinancialProjectionResult = {
   totalPotential: number;
 };
 
+const getBonusEffectiveAmount = (
+  b: TransferBonus,
+  playerId: string,
+  season?: ClubData,
+  clubName?: string,
+): number => {
+  if (!isPerOccurrencePerformanceBonus(b)) {
+    return Number(b.value) || 0;
+  }
+  if (b.paidAmount !== undefined) {
+    return Number(b.paidAmount) || 0;
+  }
+  const metric = getEffectivePerformanceMetric(b);
+  if (!metric) return Number(b.value) || 0;
+  const stats = calculatePlayerSeasonStats(
+    playerId,
+    season?.matches || [],
+    clubName,
+  );
+  const progress =
+    b.currentMetricProgress ?? getPerformanceMetricProgress(metric, stats);
+  if (progress > 0) {
+    return calculatePerOccurrenceBonusTotal(b, progress);
+  }
+  if (
+    b.paid ||
+    b.status === "paid" ||
+    (b.status as string) === "Liquidado" ||
+    (b.status as string) === "Liquidada"
+  ) {
+    return Number(b.value) || 0;
+  }
+  return 0;
+};
+
 const getPaidBonusesForSeason = (
   bonuses: TransferBonus[] | undefined,
+  playerId: string,
   season?: ClubData,
+  clubName?: string,
 ): number => {
   if (!bonuses?.length) return 0;
   const seenBonusIds = new Set<string>();
 
   return bonuses.reduce((acc, b) => {
+    const isPerOcc = isPerOccurrencePerformanceBonus(b);
     const isPaid =
       b.status === "paid" ||
       (b.status as string) === "Liquidado" ||
       (b.status as string) === "Liquidada" ||
       Boolean(b.paid);
 
-    if (!isPaid) return acc;
+    if (!isPaid && !isPerOcc) return acc;
 
     const bonusKey = b.id || `${b.name}_${b.value}`;
     if (seenBonusIds.has(bonusKey)) return acc;
@@ -47,7 +92,7 @@ const getPaidBonusesForSeason = (
       }
     }
 
-    return acc + (b.value || 0);
+    return acc + getBonusEffectiveAmount(b, playerId, season, clubName);
   }, 0);
 };
 
@@ -104,10 +149,16 @@ export const calculateFinancialProjection = (
     player.contractDetails?.performanceBonuses ||
     [];
 
-  const bonusTotal = bonuses.reduce((sum, b) => sum + (Number(b.value) || 0), 0);
+  const bonusTotal = bonuses.reduce(
+    (sum, b) =>
+      sum + getBonusEffectiveAmount(b, player.id, activeSeason, career?.clubName),
+    0,
+  );
   const currentSeasonPaidBonuses = getPaidBonusesForSeason(
     bonuses,
+    player.id,
     activeSeason,
+    career?.clubName,
   );
 
   const guaranteedWages = weeklySalary * 52 * contractYears;

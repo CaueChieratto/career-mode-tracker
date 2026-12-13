@@ -7,6 +7,7 @@ import { RenewalFormValues } from "../layout/SectionView/features/ClubTabs/Squad
 import { useTransferBonusesForm } from "../layout/SectionView/hooks/useTransferBonusesForm";
 import { validateTransfer } from "../layout/SectionView/features/ClubTabs/SquadTab/views/TransferPlayer/validators/transferValidator";
 import { reconcileSeasonFinancialEntries } from "../common/services/ServiceFinance/reconciliation";
+import { evaluateBonus } from "../common/services/ServiceFinance/clauseAutoEvaluator";
 import { ClubData } from "../common/interfaces/club/clubData";
 import { Players } from "../common/interfaces/playersInfo/players";
 import { Career } from "../common/interfaces/Career";
@@ -448,5 +449,218 @@ describe("2. Transferências do tipo Próxima Janela no Relatório Financeiro", 
     expect(saleEntry).toBeDefined();
     expect(saleEntry?.amount).toBe(90000000);
     expect(saleEntry?.type).toBe("revenue");
+  });
+});
+
+describe("3. Bônus de Desempenho por Ocorrência (Termos do Atleta sem contagem)", () => {
+  it("acumula 100k por partida em 20 jogos (total 2.000.000) em evaluateBonus e reconcileSeasonFinancialEntries", () => {
+    const bonusPerMatch: TransferBonus = {
+      id: "b_barca_matches",
+      direction: "payable",
+      category: "performance",
+      bonusCategory: "Desempenho",
+      name: "Partidas",
+      bonusTarget: "Partidas",
+      metric: "matches",
+      value: 100_000,
+      status: "pending",
+      bonusOrigin: "player",
+      isPerOccurrence: true,
+    };
+
+    const yamal: Players = {
+      id: "p_yamal_occ",
+      name: "Lamine Yamal",
+      overall: 88,
+      position: "PD",
+      sector: "Ataque",
+      age: 17,
+      shirtNumber: "19",
+      nation: "ESP",
+      buy: true,
+      sell: false,
+      captain: false,
+      ballonDor: 0,
+      statsLeagues: [],
+      contract: [
+        {
+          buyValue: 0,
+          sellValue: 0,
+          fromClub: "FC Barcelona",
+          dataArrival: new Date("2024-07-01"),
+          leftClub: "",
+          isRenewal: true,
+          bonuses: [bonusPerMatch],
+        },
+      ],
+    };
+
+    const matches: Match[] = Array.from({ length: 20 }, (_, i) => ({
+      matchesId: `m_occ_${i + 1}`,
+      homeTeam: "FC Barcelona",
+      awayTeam: "Sevilla",
+      homeScore: 2,
+      awayScore: 0,
+      date: "10/09/2024",
+      status: "FINISHED",
+      playerStats: [
+        {
+          playerId: "p_yamal_occ",
+          playerName: "Lamine Yamal",
+          minutesPlayed: 90,
+          goals: 0,
+          assists: 0,
+        },
+      ],
+    })) as unknown as Match[];
+
+    const evalRes = evaluateBonus(
+      bonusPerMatch,
+      "p_yamal_occ",
+      [yamal],
+      matches,
+      [],
+      "FC Barcelona",
+    );
+    expect(evalRes.calculatedProgress).toBe(20);
+    expect(evalRes.isReadyToPay).toBe(false);
+
+    const season: ClubData = {
+      id: "s_2024_2025",
+      seasonNumber: 1,
+      players: [yamal],
+      matches,
+    };
+
+    const entries = reconcileSeasonFinancialEntries(season, [], barcaCareer);
+    const bonusEntry = entries.find((e) => e.id === "bonus_b_barca_matches");
+    expect(bonusEntry).toBeDefined();
+    expect(bonusEntry?.amount).toBe(2_000_000);
+    expect(bonusEntry?.type).toBe("expense");
+  });
+
+  it("calcula corretamente 100k por gol, assistência e partida sem sofrer gols e atualiza incrementalmente sem duplicar", () => {
+    const bGoals: TransferBonus = {
+      id: "b_goals_occ",
+      direction: "payable",
+      category: "performance",
+      bonusCategory: "Desempenho",
+      name: "Gols marcados",
+      value: 100_000,
+      status: "pending",
+      bonusOrigin: "player",
+    };
+    const bAssists: TransferBonus = {
+      id: "b_assists_occ",
+      direction: "payable",
+      category: "performance",
+      bonusCategory: "Desempenho",
+      name: "Assistências",
+      value: 100_000,
+      status: "pending",
+      bonusOrigin: "player",
+    };
+    const bClean: TransferBonus = {
+      id: "b_clean_occ",
+      direction: "payable",
+      category: "performance",
+      bonusCategory: "Desempenho",
+      name: "Partidas sem sofrer gols",
+      value: 100_000,
+      status: "pending",
+      bonusOrigin: "player",
+    };
+
+    const pedri: Players = {
+      id: "p_pedri_occ",
+      name: "Pedri",
+      overall: 89,
+      position: "MC",
+      sector: "Meio-Campo",
+      age: 22,
+      shirtNumber: "8",
+      nation: "ESP",
+      buy: true,
+      sell: false,
+      captain: false,
+      ballonDor: 0,
+      statsLeagues: [],
+      contract: [
+        {
+          buyValue: 0,
+          sellValue: 0,
+          fromClub: "FC Barcelona",
+          dataArrival: new Date("2024-07-01"),
+          leftClub: "",
+          isRenewal: true,
+          bonuses: [bGoals, bAssists, bClean],
+        },
+      ],
+    };
+
+    const match1 = {
+      matchesId: "m_1",
+      homeTeam: "FC Barcelona",
+      awayTeam: "Girona",
+      homeScore: 2,
+      awayScore: 0,
+      date: "15/09/2024",
+      status: "FINISHED",
+      playerStats: [
+        {
+          playerId: "p_pedri_occ",
+          playerName: "Pedri",
+          minutesPlayed: 90,
+          goals: 1,
+          assists: 1,
+        },
+      ],
+    } as unknown as Match;
+
+    const season1: ClubData = {
+      id: "s_2024_2025",
+      seasonNumber: 1,
+      players: [pedri],
+      matches: [match1],
+    };
+
+    const entriesAfter1 = reconcileSeasonFinancialEntries(season1, [], barcaCareer);
+    expect(entriesAfter1.find((e) => e.id === "bonus_b_goals_occ")?.amount).toBe(100_000);
+    expect(entriesAfter1.find((e) => e.id === "bonus_b_assists_occ")?.amount).toBe(100_000);
+    expect(entriesAfter1.find((e) => e.id === "bonus_b_clean_occ")?.amount).toBe(100_000);
+
+    // Segunda partida com mais 1 gol -> total de gols passa para 2 (200k), sem duplicar lançamento
+    const match2 = {
+      matchesId: "m_2",
+      homeTeam: "FC Barcelona",
+      awayTeam: "Valencia",
+      homeScore: 3,
+      awayScore: 1,
+      date: "22/09/2024",
+      status: "FINISHED",
+      playerStats: [
+        {
+          playerId: "p_pedri_occ",
+          playerName: "Pedri",
+          minutesPlayed: 90,
+          goals: 1,
+          assists: 0,
+        },
+      ],
+    } as unknown as Match;
+
+    const season2: ClubData = {
+      ...season1,
+      matches: [match1, match2],
+    };
+
+    const entriesAfter2 = reconcileSeasonFinancialEntries(
+      season2,
+      entriesAfter1,
+      barcaCareer,
+    );
+    const goalEntries = entriesAfter2.filter((e) => e.id === "bonus_b_goals_occ");
+    expect(goalEntries).toHaveLength(1);
+    expect(goalEntries[0].amount).toBe(200_000);
   });
 });

@@ -9,6 +9,7 @@ import Styles from "../../ManageClauses.module.css";
 export const ClauseDedicatedManageView: React.FC = () => {
   const {
     career,
+    season,
     readOnly,
     isLoading,
     activeTransferItem,
@@ -65,6 +66,7 @@ export const ClauseDedicatedManageView: React.FC = () => {
       >
         <ClauseOperationalManageView
           career={career}
+          season={season}
           activeTransferItem={activeTransferItem}
           isLoading={isLoading}
           cancelInline={cancelInline}
