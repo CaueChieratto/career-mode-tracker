@@ -4,7 +4,7 @@ import { Players } from "../../../../../../../../common/interfaces/playersInfo/p
 export const getSortedCaptains = (season?: ClubData): Players[] => {
   if (!season || !season.players) return [];
 
-  const players = season.players;
+  const players = season.players.filter((p: Players) => !p.sell);
   const playersMap = new Map(players.map((p: Players) => [p.id, p]));
   const result: Players[] = [];
 

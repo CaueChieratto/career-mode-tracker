@@ -1,4 +1,11 @@
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
 import { v4 as uuidv4 } from "uuid";
 import { auth, db } from "../Firebase";
 import { Career } from "../../interfaces/Career";
@@ -8,6 +15,187 @@ import { normalizeOpponentEvents } from "./helpers/opponentCards";
 
 const normalizePlayerName = (name: string): string =>
   name.trim().toLowerCase().replace(/\s+/g, " ");
+
+const normalizeTeamName = (team?: string): string =>
+  (team || "").trim().toLowerCase().replace(/\s+/g, " ");
+
+const LEGACY_DUPLICATE_CLEANUP_CAREER_IDS = new Set([
+  "1f8e4c7f-4dc0-4c72-a15a-86628d3f457b",
+]);
+const LEGACY_DUPLICATE_CLEANUP_MAX_SEASON = 2;
+
+const isSeasonEligibleForLegacyCleanup = (
+  seasonId: string,
+  seasonNumber?: number,
+): boolean => {
+  if (typeof seasonNumber === "number") {
+    return seasonNumber <= LEGACY_DUPLICATE_CLEANUP_MAX_SEASON;
+  }
+  return seasonId === "season-1" || seasonId === "season-2";
+};
+
+export const deduplicateOpponentPlayersList = (
+  players: OpponentPlayer[],
+): {
+  deduplicated: OpponentPlayer[];
+  duplicateIdMap: Map<string, string>;
+  hasChanges: boolean;
+} => {
+  const canonicalByKey = new Map<string, OpponentPlayer>();
+  const duplicateIdMap = new Map<string, string>();
+  const deduplicated: OpponentPlayer[] = [];
+
+  for (const rawPlayer of players) {
+    if (!rawPlayer?.name?.trim()) continue;
+    const player = sanitizeOpponentPlayer(rawPlayer);
+    const key = `${normalizePlayerName(player.name)}::${normalizeTeamName(player.team)}`;
+    const canonical = canonicalByKey.get(key);
+
+    if (!canonical) {
+      canonicalByKey.set(key, player);
+      deduplicated.push(player);
+    } else {
+      if (player.id !== canonical.id) {
+        duplicateIdMap.set(player.id, canonical.id);
+      }
+      if (player.isFormerPlayer && !canonical.isFormerPlayer) {
+        canonical.isFormerPlayer = true;
+      }
+      if (
+        player.createdAt &&
+        (!canonical.createdAt || player.createdAt < canonical.createdAt)
+      ) {
+        canonical.createdAt = player.createdAt;
+      }
+    }
+  }
+
+  return {
+    deduplicated,
+    duplicateIdMap,
+    hasChanges:
+      duplicateIdMap.size > 0 || deduplicated.length !== players.length,
+  };
+};
+
+const remapDuplicatePlayerIdsInCareerMatches = async (
+  uid: string,
+  careerId: string,
+  duplicateIdMap: Map<string, string>,
+): Promise<void> => {
+  if (duplicateIdMap.size === 0) return;
+
+  const seasonsRef = collection(db, `users/${uid}/careers/${careerId}/seasons`);
+  const seasonsSnap = await getDocs(seasonsRef);
+  if (seasonsSnap.empty) return;
+
+  const pendingUpdates: {
+    ref: ReturnType<typeof doc>;
+    data: {
+      opponentMvpPlayerId?: string;
+      opponentEvents?: Record<string, unknown>;
+    };
+  }[] = [];
+
+  for (const seasonDoc of seasonsSnap.docs) {
+    const seasonData = seasonDoc.data() as { seasonNumber?: number } | undefined;
+    if (
+      !isSeasonEligibleForLegacyCleanup(seasonDoc.id, seasonData?.seasonNumber)
+    ) {
+      continue;
+    }
+
+    const matchesRef = collection(
+      db,
+      `users/${uid}/careers/${careerId}/seasons/${seasonDoc.id}/matches`,
+    );
+    const matchesSnap = await getDocs(matchesRef);
+
+    for (const matchDoc of matchesSnap.docs) {
+      const matchData = matchDoc.data() as {
+        opponentEvents?: {
+          goals?: { playerId?: string }[];
+          assists?: { playerId?: string }[];
+          cards?: { playerId?: string }[];
+          ownGoals?: { playerId?: string }[];
+        };
+        opponentMvpPlayerId?: string;
+      };
+
+      let matchChanged = false;
+      const updatePayload: {
+        opponentMvpPlayerId?: string;
+        opponentEvents?: Record<string, unknown>;
+      } = {};
+
+      if (
+        matchData.opponentMvpPlayerId &&
+        duplicateIdMap.has(matchData.opponentMvpPlayerId)
+      ) {
+        updatePayload.opponentMvpPlayerId = duplicateIdMap.get(
+          matchData.opponentMvpPlayerId,
+        );
+        matchChanged = true;
+      }
+
+      if (matchData.opponentEvents) {
+        let eventsChanged = false;
+        const remapList = <T extends { playerId?: string }>(items?: T[]) => {
+          if (!Array.isArray(items)) return items;
+          let listChanged = false;
+          const mapped = items.map((item) => {
+            if (item?.playerId && duplicateIdMap.has(item.playerId)) {
+              listChanged = true;
+              return { ...item, playerId: duplicateIdMap.get(item.playerId) };
+            }
+            return item;
+          });
+          if (listChanged) eventsChanged = true;
+          return mapped;
+        };
+
+        const nextEvents = {
+          ...matchData.opponentEvents,
+          ...(matchData.opponentEvents.goals
+            ? { goals: remapList(matchData.opponentEvents.goals) }
+            : {}),
+          ...(matchData.opponentEvents.assists
+            ? { assists: remapList(matchData.opponentEvents.assists) }
+            : {}),
+          ...(matchData.opponentEvents.cards
+            ? { cards: remapList(matchData.opponentEvents.cards) }
+            : {}),
+          ...(matchData.opponentEvents.ownGoals
+            ? { ownGoals: remapList(matchData.opponentEvents.ownGoals) }
+            : {}),
+        };
+
+        if (eventsChanged) {
+          updatePayload.opponentEvents = nextEvents;
+          matchChanged = true;
+        }
+      }
+
+      if (matchChanged) {
+        pendingUpdates.push({
+          ref: doc(
+            db,
+            `users/${uid}/careers/${careerId}/seasons/${seasonDoc.id}/matches/${matchDoc.id}`,
+          ),
+          data: updatePayload,
+        });
+      }
+    }
+  }
+
+  for (let i = 0; i < pendingUpdates.length; i += 450) {
+    const batch = writeBatch(db);
+    for (const item of pendingUpdates.slice(i, i + 450)) {
+      batch.update(item.ref, item.data);
+    }
+    await batch.commit();
+  }
+};
 
 export const sanitizeOpponentPlayer = (
   player: OpponentPlayer,
@@ -95,21 +283,58 @@ export const ServiceOpponentPlayers = {
     careerId: string,
     groupId?: string | null,
     teamName?: string,
+    seasonNumber?: number,
   ): Promise<OpponentPlayer[]> => {
     const user = auth.currentUser;
     if (!user) return [];
 
     try {
+      const cleanupDuplicatesIfNeeded = async (
+        players: OpponentPlayer[],
+        targetRef: ReturnType<typeof doc>,
+      ): Promise<OpponentPlayer[]> => {
+        if (
+          !LEGACY_DUPLICATE_CLEANUP_CAREER_IDS.has(careerId) ||
+          (typeof seasonNumber === "number" &&
+            seasonNumber > LEGACY_DUPLICATE_CLEANUP_MAX_SEASON)
+        ) {
+          return players;
+        }
+        const { deduplicated, duplicateIdMap, hasChanges } =
+          deduplicateOpponentPlayersList(players);
+        if (!hasChanges) {
+          return players;
+        }
+        try {
+          await updateDoc(targetRef, {
+            opponentPlayers: deduplicated,
+            updatedAt: Date.now(),
+          });
+          await remapDuplicatePlayerIdsInCareerMatches(
+            user.uid,
+            careerId,
+            duplicateIdMap,
+          );
+        } catch (cleanupErr) {
+          console.warn(
+            "Falha ao limpar jogadores adversários duplicados:",
+            cleanupErr,
+          );
+        }
+        return deduplicated;
+      };
+
       if (groupId) {
         const groupRef = doc(db, `users/${user.uid}/careerGroups/${groupId}`);
         const groupSnap = await getDoc(groupRef);
         if (groupSnap.exists()) {
           const groupData = groupSnap.data() as CareerGroup;
           if (groupData.opponentPlayers && groupData.opponentPlayers.length > 0) {
-            return ServiceOpponentPlayers.sortAndFilter(
+            const cleaned = await cleanupDuplicatesIfNeeded(
               groupData.opponentPlayers,
-              teamName,
+              groupRef,
             );
+            return ServiceOpponentPlayers.sortAndFilter(cleaned, teamName);
           }
         }
       }
@@ -144,6 +369,8 @@ export const ServiceOpponentPlayers = {
               console.warn("Falha ao salvar bootstrap de opponentPlayers:", err);
             }
           }
+        } else {
+          players = await cleanupDuplicatesIfNeeded(players, careerRef);
         }
 
         return ServiceOpponentPlayers.sortAndFilter(players || [], teamName);

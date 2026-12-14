@@ -65,6 +65,10 @@ describe("buildBudgetCopyText e cópia no BudgetOverviewCard", () => {
     expect(formatFinanceCopyValue(2_350_000_000)).toBe("2,35 Bilhões");
     expect(formatFinanceCopyValue(500)).toBe("500");
     expect(formatFinanceCopyValue(0)).toBe("0");
+    expect(formatFinanceCopyValue(36_864_671)).toBe("36,86 Milhões");
+    expect(formatFinanceCopyValue(88_105_671)).toBe("88,10 Milhões");
+    expect(formatFinanceCopyValue(6_306_000)).toBe("6,30 Milhões");
+    expect(formatFinanceCopyValue(6_005_000)).toBe("6,00 Milhões");
   });
 
   it("gera o texto no formato exato de Receitas e Despesas", () => {
@@ -144,6 +148,15 @@ describe("buildBudgetCopyText e cópia no BudgetOverviewCard", () => {
       "Total - 34,97 Milhões",
       "Salários de atletas - 34,49 Milhões",
       "Instalações da base - 480,00 Mil",
+      "",
+      "Movimentações (5):",
+      "Receitas (3):",
+      "+ 57,00 Milhões | Prêmios em dinheiro",
+      "+ 15,90 Milhões | Transferências",
+      "+ 374,89 Mil | Ingressos",
+      "Despesas (2):",
+      "- 34,49 Milhões | Salários de atletas",
+      "- 480,00 Mil | Instalações da base",
     ].join("\n");
 
     expect(Copy).toHaveBeenCalledTimes(1);
@@ -151,5 +164,56 @@ describe("buildBudgetCopyText e cópia no BudgetOverviewCard", () => {
       expectedText,
       "Relatório financeiro copiado com sucesso!",
     );
+  });
+
+  it("exibe bônus separado de transferências e valores sem arredondar no BudgetOverviewCard", () => {
+    const entries: FinancialEntry[] = [
+      {
+        id: "sell-ferran",
+        type: "revenue",
+        category: "Transferências (vendas de atletas)",
+        amount: 12_000_000,
+        date: "15/07",
+        description: "Venda de Ferran Torres (Villarreal)",
+      },
+      {
+        id: "bonus-ferran",
+        type: "revenue",
+        category: "Bônus de conquista",
+        amount: 50_000,
+        description: "Recebimento de bônus (Partidas) referente a Ferran Torres",
+      },
+      {
+        id: "salary-1",
+        type: "expense",
+        category: "Salários de atletas",
+        amount: 36_864_671,
+        date: "26/02",
+        description: "Salários de atletas (30/06 a 26/02)",
+      },
+      {
+        id: "fee-1",
+        type: "expense",
+        category: "Taxa de agência",
+        amount: 6_306_000,
+        date: "08/07",
+        description: "Taxa de agência referente a Frenkie de Jong",
+      },
+    ];
+
+    render(
+      <BudgetOverviewCard
+        career={mockCareer}
+        season={mockSeason}
+        notSeason={false}
+        initialEntries={entries}
+      />,
+    );
+
+    expect(screen.queryByTestId("budget-movements-section")).toBeNull();
+    expect(screen.getByText("Bônus de conquista")).toBeTruthy();
+    expect(screen.getByText("€50k")).toBeTruthy();
+    expect(screen.getByText("€36.86M")).toBeTruthy();
+    expect(screen.getByText("€6.3M")).toBeTruthy();
   });
 });

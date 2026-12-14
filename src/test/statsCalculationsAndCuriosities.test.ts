@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   aggregateAllPlayersStats,
   aggregateSinglePlayerStats,
+  countPlayerMatchCards,
 } from "../common/stats/engine/playerStatsAggregator";
 import { METRICS_REGISTRY } from "../common/stats/registry/metricsRegistry";
 import { getAggregatedStats } from "../pages/ComparePlayers/helpers/getAggregatedStats";
@@ -18,6 +19,7 @@ import { AugmentedCareer } from "../common/interfaces/ComparePlayers";
 import { ClubData } from "../common/interfaces/club/clubData";
 import { Career } from "../common/interfaces/Career";
 import { UNIFIED_CARDS_CONFIG } from "../layout/SectionView/features/ClubTabs/BestPlayersTab/constants/statConfigs";
+import { calculateMatchStats } from "../layout/SectionView/features/ClubTabs/GeneralTab/components/MatchStatsCard/helpers/calculateMatchStats";
 
 const createMockLeagueStat = (
   leagueName: string,
@@ -726,6 +728,71 @@ describe("Cálculos de Stats e Curiosidades - Suíte de Testes Automatizados", (
           expect(tab.formatParts).toBeDefined();
         });
       });
+    });
+
+    it("contabiliza 2 cartões amarelos e 1 vermelho quando secondYellowCard é true", () => {
+      expect(
+        countPlayerMatchCards({
+          yellowCard: true,
+          secondYellowCard: true,
+          redCard: false,
+        }),
+      ).toEqual({ yellowCards: 2, redCards: 1 });
+
+      const gavi = createMockPlayer("p-gavi", "Gavi", [
+        createMockLeagueStat("La Liga", { games: 1, minutes: 90 }),
+      ]);
+      const match = createMockMatch({
+        playerStats: [
+          {
+            playerId: "p-gavi",
+            minutesPlayed: 80,
+            goals: 0,
+            assists: 0,
+            defenses: 0,
+            distanceKm: 0,
+            rating: 6,
+            yellowCard: true,
+            secondYellowCard: true,
+            redCard: false,
+          },
+        ],
+      });
+
+      const season = {
+        id: "s1",
+        seasonNumber: 1,
+        players: [gavi],
+        matches: [match],
+      };
+      const career = {
+        id: "c1",
+        clubName: "FC Barcelona",
+        clubData: [season],
+      };
+
+      const allStats = aggregateAllPlayersStats({
+        season: season as unknown as ClubData,
+        career: career as unknown as Career,
+        isGeralPage: false,
+        minPercentage: 0,
+      });
+      const gaviAll = allStats.find((s) => s.player.id === "p-gavi");
+      expect(gaviAll?.yellowCards).toBe(2);
+      expect(gaviAll?.redCards).toBe(1);
+
+      const singleStats = aggregateSinglePlayerStats(
+        gavi,
+        career as unknown as Career,
+        "s1",
+        "season",
+      );
+      expect(singleStats?.yellowCards).toBe(2);
+      expect(singleStats?.redCards).toBe(1);
+
+      const teamStats = calculateMatchStats([match], "FC Barcelona");
+      expect(teamStats.totalYellowCards).toBe(2);
+      expect(teamStats.totalRedCards).toBe(1);
     });
   });
 });

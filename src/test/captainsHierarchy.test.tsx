@@ -100,6 +100,24 @@ describe("Hierarquia de Capitães - Helpers e Componentes", () => {
       expect(sorted).toHaveLength(5);
       expect(sorted.map((p) => p.id)).toEqual(["p1", "p2", "p3", "p4", "p5"]);
     });
+
+    it("remove capitães vendidos da lista sem alterar os objetos dos jogadores", () => {
+      const p1 = { ...createMockPlayer("p1", "Jogador 1", true, 1), sell: true };
+      const p2 = createMockPlayer("p2", "Jogador 2", true, 2);
+      const p3 = { ...createMockPlayer("p3", "Jogador 3", true, 3), sell: true };
+
+      const season: ClubData = {
+        id: "s1",
+        seasonNumber: 1,
+        players: [p1, p2, p3],
+        captains: ["p1", "p2", "p3"],
+      };
+
+      const sorted = getSortedCaptains(season);
+      expect(sorted.map((p) => p.id)).toEqual(["p2"]);
+      expect(p1.captain).toBe(true);
+      expect(p3.captain).toBe(true);
+    });
   });
 
   describe("reorderCaptains", () => {

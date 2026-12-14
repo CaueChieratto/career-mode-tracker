@@ -104,7 +104,10 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
   }, [career, season, notSeason, initialEntries]);
 
   const currency = career?.currency || "EUR";
-  const totals = ServiceFinance.calculateTotals(entries);
+  const totals = useMemo(
+    () => ServiceFinance.calculateTotals(entries),
+    [entries],
+  );
 
   const revenueCategories = useMemo(() => {
     const map = new Map<string, number>();
@@ -120,7 +123,7 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
         amount,
         percentage:
           totals.totalRevenue > 0
-            ? Math.round((amount / totals.totalRevenue) * 100)
+            ? (amount / totals.totalRevenue) * 100
             : 0,
       }))
       .sort((a, b) => b.amount - a.amount);
@@ -140,7 +143,7 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
         amount,
         percentage:
           totals.totalExpense > 0
-            ? Math.round((amount / totals.totalExpense) * 100)
+            ? (amount / totals.totalExpense) * 100
             : 0,
       }))
       .sort((a, b) => b.amount - a.amount);
@@ -149,6 +152,26 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
   const subtext = notSeason
     ? "Toda a Carreira"
     : `Temporada ${season?.seasonNumber ?? 1}`;
+
+  useEffect(() => {
+    if (isLoadingReport) return;
+    console.log("[Relatório Financeiro]", {
+      subtext,
+      currency,
+      totals,
+      revenueCategories,
+      expenseCategories,
+      entries,
+    });
+  }, [
+    isLoadingReport,
+    subtext,
+    currency,
+    totals,
+    revenueCategories,
+    expenseCategories,
+    entries,
+  ]);
 
   const handleAddClick = () => {
     if (notSeason) return;
@@ -163,6 +186,7 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
       totalExpense: totals.totalExpense,
       revenueCategories,
       expenseCategories,
+      entries,
     });
 
     await Copy(text, "Relatório financeiro copiado com sucesso!");

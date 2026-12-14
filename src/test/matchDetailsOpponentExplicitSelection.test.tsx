@@ -407,4 +407,82 @@ describe("MatchDetailsTab - Seleção Explícita e Ex-Jogadores (FC Barcelona)",
     // Dani Olmo NÃO deve aparecer no dropdown pois é jogador ativo no elenco atual
     expect(screen.queryByText("Dani Olmo")).toBeNull();
   });
+
+  it("digitar um novo jogador em múltiplos eventos na mesma partida gera apenas 1 jogador com o mesmo ID", async () => {
+    const twoGoalsMatch: Match = {
+      ...baseMatch,
+      matchesId: "match-2-goals",
+      awayScore: 2,
+    };
+    vi.mocked(ServiceOpponentPlayers.getOpponentPlayers).mockResolvedValue([]);
+    vi.mocked(ServiceOpponentPlayers.saveOpponentPlayers).mockImplementation(
+      async (_cId, players) => {
+        return players.map((p) => ({
+          id: p.id || "fallback-id",
+          name: p.name,
+          team: p.team,
+        }));
+      },
+    );
+
+    const { container } = render(
+      <MemoryRouter>
+        <ThemeProvider>
+          <SeasonThemeProvider career={mockCareer} careerId={mockCareer.id}>
+            <AddDetailsScreen
+              career={mockCareer}
+              season={mockSeason}
+              match={twoGoalsMatch}
+              onClose={vi.fn()}
+            />
+          </SeasonThemeProvider>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/Sevilla FC/).length).toBeGreaterThan(0);
+    });
+
+    const goalInput0 = container.querySelector(
+      'input[name="opponentGoalPlayer_0"]',
+    ) as HTMLInputElement;
+    const goalInput1 = container.querySelector(
+      'input[name="opponentGoalPlayer_1"]',
+    ) as HTMLInputElement;
+    const mvpInput = container.querySelector(
+      'input[name="opponentMvpName"]',
+    ) as HTMLInputElement;
+
+    fireEvent.change(goalInput0, {
+      target: { name: "opponentGoalPlayer_0", value: "Lamine Yamal" },
+    });
+    fireEvent.change(goalInput1, {
+      target: { name: "opponentGoalPlayer_1", value: "lamine yamal" },
+    });
+    fireEvent.change(mvpInput, {
+      target: { name: "opponentMvpName", value: "Lamine Yamal" },
+    });
+
+    const saveButton = screen.getByText("Salvar");
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(ServiceMatches.updateMatchDetailsInSeason).toHaveBeenCalled();
+    });
+
+    const savePlayersCall = vi.mocked(ServiceOpponentPlayers.saveOpponentPlayers)
+      .mock.calls[0];
+    expect(savePlayersCall[1]).toHaveLength(1);
+    expect(savePlayersCall[1][0].name).toBe("Lamine Yamal");
+
+    const callArgs = vi.mocked(ServiceMatches.updateMatchDetailsInSeason).mock.calls[0];
+    const updatedMatch = callArgs[3] as Match;
+    const oppGoals = (updatedMatch.opponentEvents as OpponentEvents)?.goals || [];
+
+    expect(oppGoals).toHaveLength(2);
+    expect(oppGoals[0].playerId).toBeDefined();
+    expect(oppGoals[0].playerId).toBe(oppGoals[1].playerId);
+    expect(updatedMatch.opponentMvpPlayerId).toBe(oppGoals[0].playerId);
+  });
 });

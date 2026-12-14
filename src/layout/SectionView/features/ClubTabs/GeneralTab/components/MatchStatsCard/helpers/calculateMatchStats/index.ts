@@ -1,4 +1,5 @@
 import { ClubData } from "../../../../../../../../../common/interfaces/club/clubData";
+import { countPlayerMatchCards } from "../../../../../../../../../common/stats/engine/playerStatsAggregator";
 
 type Match = NonNullable<ClubData["matches"]>[number];
 
@@ -108,17 +109,28 @@ export const calculateMatchStats = (
       match.awayDefenses,
     );
 
-    stats.totalYellowCards += getValue(
+    const playerCards = (match.playerStats || []).reduce(
+      (acc, p) => {
+        const { yellowCards, redCards } = countPlayerMatchCards(p);
+        return {
+          yellowCards: acc.yellowCards + yellowCards,
+          redCards: acc.redCards + redCards,
+        };
+      },
+      { yellowCards: 0, redCards: 0 },
+    );
+
+    const rawYellows = getValue(
       isHome,
       match.homeYellowCards,
       match.awayYellowCards,
     );
+    const rawReds = getValue(isHome, match.homeRedCards, match.awayRedCards);
 
-    stats.totalRedCards += getValue(
-      isHome,
-      match.homeRedCards,
-      match.awayRedCards,
-    );
+    stats.totalYellowCards +=
+      rawYellows > 0 ? rawYellows : playerCards.yellowCards;
+
+    stats.totalRedCards += rawReds > 0 ? rawReds : playerCards.redCards;
 
     stats.totalBallRecoveryTime += getValue(
       isHome,

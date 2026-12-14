@@ -1,5 +1,6 @@
 import { Match } from "../../../../../../../../common/interfaces/Match";
 import { getDerivedOpponentCards } from "../../../../../../../../common/services/ServiceOpponentPlayers/helpers/opponentCards";
+import { countPlayerMatchCards } from "../../../../../../../../common/stats/engine/playerStatsAggregator";
 
 const calcAcc = (success?: number, total?: number): string => {
   return success !== undefined && total !== undefined && total > 0
@@ -39,8 +40,14 @@ export const buildInitialStats = (
   const userPassesCompleted = Math.max(0, userPasses - userPassesMissed);
 
   const userDefenses = stats.reduce((acc, s) => acc + (s.defenses || 0), 0);
-  const userYellows = stats.reduce((acc, s) => acc + (s.yellowCard ? 1 : 0), 0);
-  const userReds = stats.reduce((acc, s) => acc + (s.redCard ? 1 : 0), 0);
+  const userYellows = stats.reduce(
+    (acc, s) => acc + countPlayerMatchCards(s).yellowCards,
+    0,
+  );
+  const userReds = stats.reduce(
+    (acc, s) => acc + countPlayerMatchCards(s).redCards,
+    0,
+  );
 
   const userShotAccuracy = calcAcc(userFinishingsOnTarget, userFinishings);
   const userPassAccuracy = calcAcc(userPassesCompleted, userPasses);

@@ -1,10 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ServiceOpponentPlayers,
+  deduplicateOpponentPlayersList,
   extractOpponentPlayersFromCareer,
 } from "../common/services/ServiceOpponentPlayers";
 import { auth } from "./mocks/firebaseClient";
-import { getDoc, updateDoc, documentSnapshot } from "./mocks/firestore";
+import {
+  getDoc,
+  getDocs,
+  updateDoc,
+  writeBatch,
+  documentSnapshot,
+  querySnapshot,
+} from "./mocks/firestore";
 import { Career } from "../common/interfaces/Career";
 import { buildFormFields } from "../pages/Match/components/MatchDetailsTab/views/AddDetails/helpers/buildFormFields";
 import { OpponentPlayer } from "../common/interfaces/OpponentPlayer";
@@ -301,6 +309,121 @@ describe("ServiceOpponentPlayers - isolamento e persistência de adversários", 
         "Rival Winger",
         "Outro Meia",
       ]);
+    });
+  });
+
+  describe("deduplicateOpponentPlayersList e limpeza da carreira legada", () => {
+    it("deduplica jogadores com mesmo nome e mesmo time preservando homônimos de outros times", () => {
+      const input: OpponentPlayer[] = [
+        { id: "ly-1", name: "Lamine Yamal", team: "FC Barcelona", createdAt: 200 },
+        { id: "ly-2", name: "lamine yamal", team: "FC Barcelona", createdAt: 100, isFormerPlayer: true },
+        { id: "ly-other", name: "Lamine Yamal", team: "Real Madrid", createdAt: 150 },
+      ];
+
+      const { deduplicated, duplicateIdMap, hasChanges } =
+        deduplicateOpponentPlayersList(input);
+
+      expect(hasChanges).toBe(true);
+      expect(deduplicated).toHaveLength(2);
+      expect(deduplicated[0].id).toBe("ly-1");
+      expect(deduplicated[0].isFormerPlayer).toBe(true);
+      expect(deduplicated[0].createdAt).toBe(100);
+      expect(deduplicated[1].id).toBe("ly-other");
+      expect(duplicateIdMap.get("ly-2")).toBe("ly-1");
+    });
+
+    it("limpa duplicados e remapeia playerId nas partidas da carreira 1f8e4c7f-4dc0-4c72-a15a-86628d3f457b", async () => {
+      const targetCareerId = "1f8e4c7f-4dc0-4c72-a15a-86628d3f457b";
+      const duplicatedPlayers: OpponentPlayer[] = [
+        { id: "ly-1", name: "Lamine Yamal", team: "FC Barcelona", createdAt: 100 },
+        { id: "ly-2", name: "Lamine Yamal", team: "FC Barcelona", createdAt: 200 },
+      ];
+      const batchUpdate = vi.fn();
+      const batchCommit = vi.fn().mockResolvedValue(undefined);
+      writeBatch.mockReturnValue({ update: batchUpdate, commit: batchCommit } as never);
+
+      getDoc.mockResolvedValue(
+        documentSnapshot(targetCareerId, { opponentPlayers: duplicatedPlayers }, true),
+      );
+      getDocs.mockImplementation(async (...args: unknown[]) => {
+        const ref = args[0] as { path: string };
+        if (ref.path.endsWith("/seasons")) {
+          return querySnapshot([
+            { id: "season-1", data: { seasonNumber: 1 } },
+            { id: "season-3", data: { seasonNumber: 3 } },
+          ]);
+        }
+        if (ref.path.includes("/season-3/")) {
+          throw new Error("season-3 não deveria ser consultada na limpeza");
+        }
+        return querySnapshot([
+          {
+            id: "match-1",
+            data: {
+              opponentEvents: {
+                goals: [
+                  { player: "Lamine Yamal", playerId: "ly-1", minute: "10" },
+                  { player: "Lamine Yamal", playerId: "ly-2", minute: "20" },
+                ],
+              },
+              opponentMvpPlayerId: "ly-2",
+            },
+          },
+        ]);
+      });
+
+      const result = await ServiceOpponentPlayers.getOpponentPlayers(
+        targetCareerId,
+        null,
+        undefined,
+        2,
+      );
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe("ly-1");
+      expect(updateDoc).toHaveBeenCalledWith(
+        expect.objectContaining({ path: `users/test-user/careers/${targetCareerId}` }),
+        expect.objectContaining({
+          opponentPlayers: [expect.objectContaining({ id: "ly-1", name: "Lamine Yamal" })],
+        }),
+      );
+      expect(batchUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: `users/test-user/careers/${targetCareerId}/seasons/season-1/matches/match-1`,
+        }),
+        expect.objectContaining({
+          opponentMvpPlayerId: "ly-1",
+          opponentEvents: expect.objectContaining({
+            goals: [
+              { player: "Lamine Yamal", playerId: "ly-1", minute: "10" },
+              { player: "Lamine Yamal", playerId: "ly-1", minute: "20" },
+            ],
+          }),
+        }),
+      );
+      expect(batchCommit).toHaveBeenCalledTimes(1);
+    });
+
+    it("a partir da season 3 não executa a limpeza legada e retorna fluxo normal", async () => {
+      const targetCareerId = "1f8e4c7f-4dc0-4c72-a15a-86628d3f457b";
+      const players: OpponentPlayer[] = [
+        { id: "ly-1", name: "Lamine Yamal", team: "FC Barcelona", createdAt: 100 },
+        { id: "ly-2", name: "Lamine Yamal", team: "FC Barcelona", createdAt: 200 },
+      ];
+
+      getDoc.mockResolvedValue(
+        documentSnapshot(targetCareerId, { opponentPlayers: players }, true),
+      );
+
+      const result = await ServiceOpponentPlayers.getOpponentPlayers(
+        targetCareerId,
+        null,
+        undefined,
+        3,
+      );
+
+      expect(result).toHaveLength(2);
+      expect(updateDoc).not.toHaveBeenCalled();
     });
   });
 });

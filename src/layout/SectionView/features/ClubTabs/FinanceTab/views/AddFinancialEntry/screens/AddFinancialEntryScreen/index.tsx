@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import HeaderSeason from "../../../../../../../../../components/HeaderSeason";
 import Navbar from "../../../../../../../../../ui/Navbar";
 import Form from "../../../../../../../../../components/Form";
@@ -35,6 +35,18 @@ export const AddFinancialEntryScreen: React.FC = () => {
     highlightedCategory,
     handleSelectCategoryOption,
   } = useAddFinancialEntryContext();
+
+  useEffect(() => {
+    const receitas = entries.filter((entry) => entry.type === "revenue");
+    const despesas = entries.filter((entry) => entry.type === "expense");
+
+    console.log("[Novo Lançamento Financeiro - Movimentações]", {
+      total: entries.length,
+      receitas,
+      despesas,
+      todasMovimentacoes: entries,
+    });
+  }, [entries]);
 
   return (
     <>

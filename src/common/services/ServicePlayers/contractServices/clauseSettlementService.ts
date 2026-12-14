@@ -466,9 +466,7 @@ export const clauseSettlementService = {
       await ServiceFinance.addEntry(careerId, seasonId, {
         id: `bonus_${settledBonus.id}`,
         type: isReceivable ? "revenue" : "expense",
-        category: isReceivable
-          ? "Transferências (vendas de atletas)"
-          : "Bônus de conquista",
+        category: "Bônus de conquista",
         amount: settledAmount,
         description: isReceivable
           ? `Recebimento de bônus (${settledBonus.name}) referente a ${player.name}`

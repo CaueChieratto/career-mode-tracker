@@ -663,4 +663,184 @@ describe("3. Bônus de Desempenho por Ocorrência (Termos do Atleta sem contagem
     expect(goalEntries).toHaveLength(1);
     expect(goalEntries[0].amount).toBe(200_000);
   });
+
+  it("reconcilia bônus salvos em contract[i].contractDetails.performanceBonuses no relatório financeiro", () => {
+    const lamine = {
+      id: "p_lamine_cd",
+      name: "Lamine Yamal",
+      overall: 88,
+      position: "RW",
+      sector: "Ataque",
+      age: 18,
+      salary: 0,
+      nation: "ESP",
+      shirtNumber: "19",
+      playerValue: 120_000_000,
+      buy: false,
+      captain: false,
+      sell: false,
+      contractTime: 4,
+      ballonDor: 0,
+      contract: [
+        {
+          isRenewal: true,
+          seasonId: "s_2024_2025",
+          buyValue: 0,
+          sellValue: 0,
+          fromClub: "",
+          leftClub: "",
+          dataArrival: new Date("2024-07-01"),
+          salary: 0,
+          contractTime: 4,
+          contractDetails: {
+            signingBonus: 1_500_000,
+            performanceBonuses: [
+              {
+                id: "cd_perf_goal",
+                direction: "payable" as const,
+                category: "performance" as const,
+                bonusCategory: "Desempenho" as const,
+                name: "Gols marcados",
+                bonusTarget: "Gols marcados",
+                value: 250_000,
+                status: "pending" as const,
+                isPerOccurrence: true,
+              },
+              {
+                id: "cd_obj_paid",
+                direction: "payable" as const,
+                category: "objective" as const,
+                bonusCategory: "Objetivo atingido" as const,
+                name: "Título da La Liga",
+                value: 3_000_000,
+                status: "paid" as const,
+                paid: true,
+                paidSeasonId: "s_2024_2025",
+                paidSeasonNumber: 1,
+              },
+            ],
+          },
+        },
+      ],
+      statsLeagues: [],
+    } as unknown as Players;
+
+    const match1 = {
+      matchesId: "m_lamine_1",
+      homeTeam: "FC Barcelona",
+      awayTeam: "Sevilla",
+      homeScore: 2,
+      awayScore: 0,
+      date: "15/09/2024",
+      status: "FINISHED",
+      playerStats: [
+        {
+          playerId: "p_lamine_cd",
+          playerName: "Lamine Yamal",
+          minutesPlayed: 90,
+          goals: 2,
+          assists: 0,
+        },
+      ],
+    } as unknown as Match;
+
+    const season1: ClubData = {
+      id: "s_2024_2025",
+      seasonNumber: 1,
+      players: [lamine],
+      matches: [match1],
+    };
+
+    const entries = reconcileSeasonFinancialEntries(season1, [], barcaCareer);
+
+    expect(entries.find((e) => e.id === "signing_bonus_p_lamine_cd_0")?.amount).toBe(1_500_000);
+    expect(entries.find((e) => e.id === "bonus_cd_perf_goal")?.amount).toBe(500_000);
+    expect(entries.find((e) => e.id === "bonus_cd_obj_paid")?.amount).toBe(3_000_000);
+  });
+
+  it("categoriza bônus a receber de atleta vendido como 'Bônus de conquista' (nunca Transferência) e preserva na reconciliação", () => {
+    const soldPlayer = {
+      id: "p_ferran_sold",
+      name: "Ferran Torres",
+      overall: 84,
+      position: "RW",
+      sector: "Ataque",
+      age: 26,
+      salary: 0,
+      nation: "ESP",
+      shirtNumber: "7",
+      playerValue: 35_000_000,
+      buy: false,
+      captain: false,
+      sell: true,
+      contractTime: 0,
+      ballonDor: 0,
+      contract: [
+        {
+          buyValue: 0,
+          sellValue: 12_000_000,
+          fromClub: "",
+          leftClub: "Villarreal",
+          dataArrival: new Date("2024-07-01"),
+          dataExit: new Date("2025-07-15"),
+          seasonId: "s_2025_2026",
+          bonuses: [
+            {
+              id: "bonus_ferran_matches",
+              direction: "receivable" as const,
+              category: "performance" as const,
+              bonusCategory: "Desempenho" as const,
+              name: "Partidas",
+              bonusTarget: "Partidas",
+              value: 50_000,
+              status: "paid" as const,
+              paid: true,
+              paidSeasonId: "s_2025_2026",
+              paidSeasonNumber: 2,
+              partnerClub: "Villarreal",
+            },
+          ],
+        },
+      ],
+      statsLeagues: [],
+    } as unknown as Players;
+
+    const season2: ClubData = {
+      id: "s_2025_2026",
+      seasonNumber: 2,
+      players: [soldPlayer],
+      matches: [],
+    };
+
+    const legacyExistingEntries = [
+      {
+        id: "bonus_bonus_ferran_matches",
+        type: "revenue" as const,
+        category: "Transferências (vendas de atletas)",
+        amount: 50_000,
+        isAutomatic: true,
+        source: "clause" as const,
+        sourceId: "bonus_ferran_matches",
+        transferDirection: "exit" as const,
+        clauseType: "bonus" as const,
+        description: "Recebimento de bônus (Partidas) referente a Ferran Torres",
+      },
+    ];
+
+    const entries = reconcileSeasonFinancialEntries(
+      season2,
+      legacyExistingEntries,
+      barcaCareer,
+    );
+
+    const bonusEntry = entries.find((e) => e.id === "bonus_bonus_ferran_matches");
+    expect(bonusEntry).toBeDefined();
+    expect(bonusEntry?.type).toBe("revenue");
+    expect(bonusEntry?.amount).toBe(50_000);
+    expect(bonusEntry?.category).toBe("Bônus de conquista");
+
+    const saleEntry = entries.find((e) => e.id === "transfer_sell_p_ferran_sold_0");
+    expect(saleEntry?.amount).toBe(12_000_000);
+    expect(saleEntry?.category).toBe("Transferências (vendas de atletas)");
+  });
 });

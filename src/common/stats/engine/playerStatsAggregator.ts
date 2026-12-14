@@ -16,6 +16,18 @@ import {
 } from "../../utils/playerIdentity";
 import { ConsolidatedPlayerStats } from "../types/metric.types";
 
+export const countPlayerMatchCards = (stat?: {
+  yellowCard?: boolean;
+  secondYellowCard?: boolean;
+  redCard?: boolean;
+}): { yellowCards: number; redCards: number } => {
+  if (!stat) return { yellowCards: 0, redCards: 0 };
+  const isSecondYellow = Boolean(stat.secondYellowCard);
+  const yellowCards = isSecondYellow ? 2 : stat.yellowCard ? 1 : 0;
+  const redCards = isSecondYellow || stat.redCard ? 1 : 0;
+  return { yellowCards, redCards };
+};
+
 interface PlayerInternalAccumulator {
   player: Players;
   games: number;
@@ -196,8 +208,10 @@ export const aggregateAllPlayersStats = ({
         acc.dribblesMissed += pStat.dribblesMissed || 0;
         acc.ballsRecovered += pStat.ballsRecovered || 0;
         acc.ballsLost += pStat.ballsLost || 0;
-        acc.yellowCards += pStat.yellowCard ? 1 : 0;
-        acc.redCards += pStat.redCard ? 1 : 0;
+        const { yellowCards: matchYellows, redCards: matchReds } =
+          countPlayerMatchCards(pStat);
+        acc.yellowCards += matchYellows;
+        acc.redCards += matchReds;
         acc.ownGoals += pStat.ownGoals || 0;
 
         const matchDistance = pStat.distanceKm || 0;
@@ -389,8 +403,10 @@ export const aggregateSinglePlayerStats = (
           maxDistanceKmInGame = matchDistance;
         }
 
-        if (pStat.yellowCard) yellowCards += 1;
-        if (pStat.redCard) redCards += 1;
+        const { yellowCards: matchYellows, redCards: matchReds } =
+          countPlayerMatchCards(pStat);
+        yellowCards += matchYellows;
+        redCards += matchReds;
         totalPasses += pStat.totalPasses || 0;
         passesMissed += pStat.passesMissed || 0;
         totalFinishings += pStat.totalFinishings || 0;

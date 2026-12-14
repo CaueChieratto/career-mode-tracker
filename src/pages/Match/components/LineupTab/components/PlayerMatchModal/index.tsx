@@ -6,6 +6,7 @@ import { RatingBadge } from "../../../../../../components/RatingBadge";
 import { FiClock } from "react-icons/fi";
 import Styles from "./PlayerMatchModal.module.css";
 import { PlayerCircle } from "../../../../../../components/PlayerCircle";
+import { countPlayerMatchCards } from "../../../../../../common/stats/engine/playerStatsAggregator";
 import React from "react";
 
 type PlayerMatchModalProps = {
@@ -106,8 +107,14 @@ export const PlayerMatchModal = ({
             ? `${pStat.distanceKm.toFixed(1)}km`
             : "0.0km",
         },
-        { label: "Cartões amarelos", value: pStat?.yellowCard ? 1 : 0 },
-        { label: "Cartões vermelhos", value: pStat?.redCard ? 1 : 0 },
+        {
+          label: "Cartões amarelos",
+          value: countPlayerMatchCards(pStat).yellowCards,
+        },
+        {
+          label: "Cartões vermelhos",
+          value: countPlayerMatchCards(pStat).redCards,
+        },
         { label: "Gols contra", value: pStat?.ownGoals || 0 },
       ],
     },

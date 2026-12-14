@@ -128,6 +128,7 @@ export const useAddDetails = ({
           career.id,
           career.groupId,
           opponentTeam,
+          season?.seasonNumber,
         );
         if (isActive) {
           setOpponentPlayers(list);
@@ -146,6 +147,7 @@ export const useAddDetails = ({
     career?.id,
     career?.groupId,
     opponentTeam,
+    season?.seasonNumber,
   ]);
 
   useEffect(() => {
@@ -263,54 +265,97 @@ export const useAddDetails = ({
         team?: string;
         isFormerPlayer?: boolean;
       }[] = [];
+      const newPlayersById = new Map<
+        string,
+        {
+          id: string;
+          name: string;
+          team?: string;
+          isFormerPlayer?: boolean;
+        }
+      >();
+      const sessionPlayersByName = new Map<
+        string,
+        { id: string; isFormerPlayer?: boolean }
+      >();
 
-      const processPlayerField = (fieldKey: string) => {
+      const normalizePlayerName = (name: string) =>
+        name.trim().toLowerCase().replace(/\s+/g, " ");
+
+      const addPlayerToSave = (playerData: {
+        id: string;
+        name: string;
+        team?: string;
+        isFormerPlayer?: boolean;
+      }) => {
+        if (!newPlayersById.has(playerData.id)) {
+          newPlayersById.set(playerData.id, playerData);
+          newPlayersToSave.push(playerData);
+        }
+      };
+
+      const fieldKeysToProcess: string[] = [];
+      for (let i = 0; i < opponentScore; i++) {
+        fieldKeysToProcess.push(`opponentGoalPlayer_${i}`);
+        fieldKeysToProcess.push(`opponentAssistPlayer_${i}`);
+      }
+      for (let i = 0; i < opponentCardCount; i++) {
+        fieldKeysToProcess.push(`opponentCardPlayer_${i}`);
+      }
+      for (let i = 0; i < opponentOwnGoalCount; i++) {
+        fieldKeysToProcess.push(`opponentOwnGoalPlayer_${i}`);
+      }
+      if (formValues.opponentMvpName?.trim()) {
+        fieldKeysToProcess.push("opponentMvpName");
+      }
+
+      // First pass: resolve explicitly selected players so manual fields in the same match reuse their ID
+      for (const fieldKey of fieldKeysToProcess) {
         const rawName = formValues[fieldKey];
-        if (!rawName || !rawName.trim()) return;
+        if (!rawName || !rawName.trim()) continue;
         const trimmedName = rawName.trim();
+        const normalizedName = normalizePlayerName(trimmedName);
 
         const explicit = explicitSelectedPlayers[fieldKey];
-        if (
-          explicit &&
-          explicit.name.trim().toLowerCase() === trimmedName.toLowerCase()
-        ) {
-          fieldPlayerInfoMap[fieldKey] = {
+        if (explicit && normalizePlayerName(explicit.name) === normalizedName) {
+          const info = {
             id: explicit.id,
             isFormerPlayer: explicit.isFormerPlayer,
           };
-          newPlayersToSave.push({
+          fieldPlayerInfoMap[fieldKey] = info;
+          sessionPlayersByName.set(normalizedName, info);
+          addPlayerToSave({
             id: explicit.id,
             name: trimmedName,
             team: opponentTeam,
             isFormerPlayer: explicit.isFormerPlayer,
           });
+        }
+      }
+
+      // Second pass: resolve manually typed players, reusing a single ID per normalized name in this save
+      for (const fieldKey of fieldKeysToProcess) {
+        if (fieldPlayerInfoMap[fieldKey]) continue;
+        const rawName = formValues[fieldKey];
+        if (!rawName || !rawName.trim()) continue;
+        const trimmedName = rawName.trim();
+        const normalizedName = normalizePlayerName(trimmedName);
+
+        const existingInSession = sessionPlayersByName.get(normalizedName);
+        if (existingInSession) {
+          fieldPlayerInfoMap[fieldKey] = existingInSession;
         } else {
           const newId = uuidv4();
-          fieldPlayerInfoMap[fieldKey] = {
-            id: newId,
-            isFormerPlayer: false,
-          };
-          newPlayersToSave.push({
+          const info = { id: newId, isFormerPlayer: false };
+          fieldPlayerInfoMap[fieldKey] = info;
+          sessionPlayersByName.set(normalizedName, info);
+          addPlayerToSave({
             id: newId,
             name: trimmedName,
             team: opponentTeam,
             isFormerPlayer: false,
           });
         }
-      };
-
-      for (let i = 0; i < opponentScore; i++) {
-        processPlayerField(`opponentGoalPlayer_${i}`);
-        processPlayerField(`opponentAssistPlayer_${i}`);
-      }
-      for (let i = 0; i < opponentCardCount; i++) {
-        processPlayerField(`opponentCardPlayer_${i}`);
-      }
-      for (let i = 0; i < opponentOwnGoalCount; i++) {
-        processPlayerField(`opponentOwnGoalPlayer_${i}`);
-      }
-      if (formValues.opponentMvpName?.trim()) {
-        processPlayerField("opponentMvpName");
       }
 
       let allKnownPlayers = combinedOpponentPlayers;

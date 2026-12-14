@@ -52,22 +52,25 @@ export const parseValue = (value: string): number => {
   return isNaN(finalNumber) ? 0 : finalNumber;
 };
 
+const truncateToTwoDecimals = (value: number, divisor: number): number => {
+  const sign = value < 0 ? -1 : 1;
+  const scaled = Math.floor((Math.abs(value) * 100 + 1e-6) / divisor);
+  return (sign * scaled) / 100;
+};
+
 export const formatCompactNumber = (value: number): string => {
   if (value === 0 || isNaN(value)) return "0";
   const abs = Math.abs(value);
   if (abs >= 1_000_000_000) {
-    const billions = value / 1_000_000_000;
-    const formatted = parseFloat(billions.toFixed(2));
+    const formatted = truncateToTwoDecimals(value, 1_000_000_000);
     return `${formatted}B`;
   }
   if (abs >= 1_000_000) {
-    const millions = value / 1_000_000;
-    const formatted = parseFloat(millions.toFixed(2));
+    const formatted = truncateToTwoDecimals(value, 1_000_000);
     return `${formatted}M`;
   }
   if (abs >= 1_000) {
-    const thousands = value / 1_000;
-    const formatted = parseFloat(thousands.toFixed(2));
+    const formatted = truncateToTwoDecimals(value, 1_000);
     return `${formatted}k`;
   }
   return value.toString();

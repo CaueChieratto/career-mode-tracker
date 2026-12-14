@@ -46,6 +46,14 @@ describe("FormatValue Utility - Precisão e Formatação Sem Arredondamento Inde
       expect(formatCompactNumber(0)).toBe("0");
       expect(formatCompactNumber(500)).toBe("500");
     });
+
+    it("não deve arredondar valores para cima (truncamento em 2 casas)", () => {
+      expect(formatCompactNumber(36_864_671)).toBe("36.86M");
+      expect(formatCompactNumber(88_105_671)).toBe("88.1M");
+      expect(formatCompactNumber(6_306_000)).toBe("6.3M");
+      expect(formatCompactNumber(6_005_000)).toBe("6M");
+      expect(formatCompactNumber(-52_765_671)).toBe("-52.76M");
+    });
   });
 
   describe("formatDisplayValue", () => {
