@@ -16,6 +16,7 @@ export const ClauseDedicatedEditView: React.FC = () => {
     activeInline,
     activeTransferItem,
     activeProposal,
+    getClubBadgeUrl,
     isLoading,
     clubColor,
     editingValues,
@@ -137,11 +138,23 @@ export const ClauseDedicatedEditView: React.FC = () => {
       ? activeSectionDrawer
       : null;
 
+  const partnerClubName =
+    mergedFormValues.partnerClub ||
+    (isExit
+      ? activeTransferItem.contract?.leftClub
+      : activeTransferItem.contract?.fromClub) ||
+    activeProposal?.clubNegotiation?.partnerClub;
+  const partnerClubBadge = partnerClubName
+    ? (getClubBadgeUrl(partnerClubName) ?? undefined)
+    : undefined;
+
   return (
     <ClubClausesEditorView
       career={career}
       player={activeTransferItem.player}
       isExit={isExit}
+      partnerClubName={partnerClubName}
+      partnerClubBadge={partnerClubBadge}
       isSaving={isLoading}
       clubColor={clubColor}
       formValues={editingValues}

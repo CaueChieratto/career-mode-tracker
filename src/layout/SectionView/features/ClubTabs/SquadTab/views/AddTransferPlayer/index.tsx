@@ -83,8 +83,10 @@ export default function AddTransferPlayer({
     <>
       <AddTransferPlayerScreen
         career={career}
+        season={season}
         onClose={onClose}
         proposalId={proposalId}
+        initialProposal={initialProposal}
         editTransfer={editTransfer}
         handleSaveTransfer={handleSaveTransfer}
         handleRevertTransfer={handleRevertTransfer}

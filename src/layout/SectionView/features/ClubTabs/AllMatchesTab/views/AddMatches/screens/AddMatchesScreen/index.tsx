@@ -42,6 +42,8 @@ export const AddMatchesScreen = () => {
       <HeaderSeason
         careerId={career.id}
         career={career}
+        collapsible={true}
+        titleText={matchesId ? "Editar Partida" : "Nova Partida"}
         backSeasons={onClose}
       />
       <Navbar
@@ -49,6 +51,7 @@ export const AddMatchesScreen = () => {
         options={["", "Salvar", ""]}
         activeOption={1}
         onOptionClick={() => {}}
+        stickyTop={48}
       />
       <div className={Styles.container}>
         <Form className={Styles.form} ref={formRef}>

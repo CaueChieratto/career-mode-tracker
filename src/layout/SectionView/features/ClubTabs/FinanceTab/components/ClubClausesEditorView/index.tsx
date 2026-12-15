@@ -40,6 +40,8 @@ export interface ClubClausesEditorViewProps {
   clausesSections: ReturnType<typeof buildSaleClausesSections>;
   titleText?: string;
   saveButtonLabel?: string;
+  partnerClubName?: string;
+  partnerClubBadge?: string;
   openDrawer: (key: Exclude<ClubClausesDrawerKey, null>) => void;
   commitDrawer: (key?: ClubClausesDrawerKey) => void;
   cancelDrawer: () => void;
@@ -72,6 +74,8 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
   clausesSections,
   titleText = "Cláusulas do Clube",
   saveButtonLabel = "Salvar Cláusulas",
+  partnerClubName,
+  partnerClubBadge,
   openDrawer,
   commitDrawer,
   cancelDrawer,
@@ -83,14 +87,23 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
   onSave,
   onBack,
 }) => {
+  const effectivePartnerClubName =
+    partnerClubName || mergedFormValues.partnerClub || undefined;
+
   return (
     <>
       <HeaderSeason
         careerId={career.id}
         career={career}
         isPlayer={true}
+        collapsible={true}
         player={player}
         titleText={titleText}
+        partnerClub={{
+          name: effectivePartnerClubName,
+          badge: partnerClubBadge,
+          isExit,
+        }}
         backSeasons={onBack}
       />
 
@@ -101,6 +114,7 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
         onOptionClick={(index) => {
           if (index === 1) onSave();
         }}
+        stickyTop={48}
       />
 
       <div className={Styles.container} id="mainClauseHubContainer">

@@ -179,7 +179,7 @@ describe("Edição de Empréstimo Finalizado em Tela Única (Padrão FC Barcelon
     render(<RouterProvider router={router} />);
 
     // Deve exibir o nome do jogador no HeaderSeason
-    expect(screen.getByText("Pau Víctor")).toBeDefined();
+    expect(screen.getAllByText("Pau Víctor")[0]).toBeDefined();
 
     // Deve exibir 'Salvar Alterações' na Navbar (e NÃO 'Enviar Proposta' nem 'Próximo')
     expect(screen.getByText("Salvar Alterações")).toBeDefined();
@@ -373,7 +373,7 @@ describe("Edição de Empréstimo Finalizado em Tela Única (Padrão FC Barcelon
     render(<RouterProvider router={router} />);
 
     // Deve exibir o nome do jogador no HeaderSeason
-    expect(screen.getByText("Ansu Fati")).toBeDefined();
+    expect(screen.getAllByText("Ansu Fati")[0]).toBeDefined();
 
     // Deve exibir 'Salvar Alterações' na Navbar (e NÃO 'Próximo')
     expect(screen.getByText("Salvar Alterações")).toBeDefined();

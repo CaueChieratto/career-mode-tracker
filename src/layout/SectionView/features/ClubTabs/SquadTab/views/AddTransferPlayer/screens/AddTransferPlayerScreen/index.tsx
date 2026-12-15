@@ -1,7 +1,9 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Form } from "react-router-dom";
 import { Career } from "../../../../../../../../../common/interfaces/Career";
+import { ClubData } from "../../../../../../../../../common/interfaces/club/clubData";
 import { Players } from "../../../../../../../../../common/interfaces/playersInfo/players";
+import { TransferProposal } from "../../../../../../../../../common/interfaces/proposals/transferProposal";
 import HeaderSeason from "../../../../../../../../../components/HeaderSeason";
 import Navbar from "../../../../../../../../../ui/Navbar";
 import Load from "../../../../../../../../../components/Load";
@@ -9,6 +11,7 @@ import FormSection, { Field } from "../../../../../../../../../components/FormSe
 import Modal from "../../../../../../../../../components/Modal";
 import DeleteConfirmModal from "../../../../../../../../../ui/modals/DeleteConfirmModal";
 import { ModalType } from "../../../../../../../../../common/types/enums/ModalType";
+import { findClubBadgeInDatabase } from "../../../../../FinanceTab/views/ManageClauses/helpers/findClubBadgeInDatabase";
 import Styles from "../../AddTransferPlayer.module.css";
 
 interface AddTransferPlayerSectionType {
@@ -18,8 +21,10 @@ interface AddTransferPlayerSectionType {
 
 export interface AddTransferPlayerScreenProps {
   career: Career;
+  season?: ClubData;
   onClose: () => void;
   proposalId?: string;
+  initialProposal?: TransferProposal;
   editTransfer?: {
     player: Players;
     contract: NonNullable<Players["contract"]>[number];
@@ -44,8 +49,10 @@ export interface AddTransferPlayerScreenProps {
 
 export const AddTransferPlayerScreen = ({
   career,
+  season,
   onClose,
   proposalId,
+  initialProposal,
   editTransfer,
   handleSaveTransfer,
   handleRevertTransfer,
@@ -66,15 +73,84 @@ export const AddTransferPlayerScreen = ({
     ? (handleSaveTransfer || (() => {}))
     : (handleSendProposal || handleSaveProposal || handleSaveTransfer || handleProceedToStep2 || (() => {}));
 
+  const isPlayerArrivalEdit = Boolean(editTransfer || proposalId);
+  const showOriginClubInSubtitle = Boolean(proposalId && !editTransfer);
+  const partnerClubName = showOriginClubInSubtitle
+    ? mergedFormValues.fromClub ||
+      mergedFormValues.partnerClub ||
+      initialProposal?.clubNegotiation?.partnerClub ||
+      undefined
+    : undefined;
+
+  const [partnerClubBadge, setPartnerClubBadge] = useState<string | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!showOriginClubInSubtitle || !partnerClubName || !season) {
+      setPartnerClubBadge(undefined);
+      return;
+    }
+    void findClubBadgeInDatabase(partnerClubName, career, season)
+      .then((badge) => {
+        if (active) setPartnerClubBadge(badge ?? undefined);
+      })
+      .catch(() => {
+        if (active) setPartnerClubBadge(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showOriginClubInSubtitle, partnerClubName, career, season]);
+
+  const arrivalPlayerAdapter: Players | undefined = isPlayerArrivalEdit
+    ? ({
+        ...(editTransfer?.player ?? {}),
+        name:
+          formValues.playerName ||
+          editTransfer?.player?.name ||
+          initialProposal?.playerName ||
+          "",
+        shirtNumber:
+          formValues.shirtNumber ||
+          editTransfer?.player?.shirtNumber ||
+          initialProposal?.shirtNumber ||
+          "",
+        position:
+          formValues.position ||
+          editTransfer?.player?.position ||
+          initialProposal?.playerPosition ||
+          "",
+        nation:
+          formValues.nation ||
+          editTransfer?.player?.nation ||
+          initialProposal?.playerNation ||
+          "",
+      } as Players)
+    : undefined;
+
   return (
     <>
       <HeaderSeason
         careerId={career.id}
         career={career}
+        isPlayer={isPlayerArrivalEdit}
+        player={arrivalPlayerAdapter}
+        partnerClub={
+          showOriginClubInSubtitle
+            ? {
+                name: partnerClubName,
+                badge: partnerClubBadge,
+                isExit: false,
+              }
+            : undefined
+        }
+        collapsible={true}
         backSeasons={onClose}
         titleText={
           editTransfer
-            ? (formValues.playerName || editTransfer.player.name || "Editar Transferência")
+            ? "Editar Transferência"
             : proposalId
               ? "Editar Proposta"
               : "Nova Transferência"
@@ -87,6 +163,7 @@ export const AddTransferPlayerScreen = ({
         onOptionClick={(index) => {
           if (index === 1) onSend();
         }}
+        stickyTop={48}
       />
       <div className={Styles.container}>
         <div className={Styles.form_container}>

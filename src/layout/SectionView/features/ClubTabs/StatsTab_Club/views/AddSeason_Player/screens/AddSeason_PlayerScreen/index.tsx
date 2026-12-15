@@ -100,14 +100,18 @@ export const AddSeason_PlayerScreen: React.FC<Partial<AddSeasonPlayerProps>> = (
       <HeaderSeason
         careerId={career.id}
         career={career}
+        isPlayer={Boolean(player)}
+        player={player}
+        collapsible={true}
         backSeasons={handleCancelBack}
-        titleText={player?.name}
+        titleText={player ? "Editando Desempenho" : "Estatísticas da Temporada"}
       />
       <Navbar
         save={handleSave}
         options={["", "Salvar Desempenho", ""]}
         activeOption={1}
         onOptionClick={() => {}}
+        stickyTop={48}
       />
       <div className={Styles.container}>
         <div className={Styles.form_container}>

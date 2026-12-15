@@ -228,6 +228,7 @@ export const ManageClausesScreen: React.FC = () => {
       <HeaderSeason
         careerId={career.id}
         career={career}
+        collapsible={true}
         titleText="Cláusulas Contratuais"
         backSeasons={activeInline ? cancelInline : onClose}
       />
@@ -241,6 +242,7 @@ export const ManageClausesScreen: React.FC = () => {
           activeTab === "renewals" ? 0 : activeTab === "arrivals" ? 1 : 2
         }
         onOptionClick={handleTabChange}
+        stickyTop={48}
       />
 
       {activeInline &&

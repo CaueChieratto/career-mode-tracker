@@ -9,7 +9,9 @@ import { useGroupSeasonView } from "./hooks/useGroupSeasonView";
 import { ServiceCareerGroup } from "./services/ServiceCareerGroup";
 import { GroupCareerContext } from "./contexts/GroupCareerContext";
 import { auth } from "../../common/services/Firebase";
+import { getValidDate } from "../../common/utils/Date";
 import BottomMenu from "../../ui/BottomMenu";
+import type { GroupHeaderData } from "../../components/HeaderSeason/components/GroupCollapsibleHeader";
 
 export const GroupCareerPage = () => {
   const { groupId } = useParams<{ groupId: string }>();
@@ -55,6 +57,85 @@ export const GroupCareerPage = () => {
       },
     );
 
+  const groupHeaderData = useMemo<GroupHeaderData | undefined>(() => {
+    if (!save) return undefined;
+
+    const sortedCareers = [...(save.careers ?? [])].sort(
+      (a, b) =>
+        getValidDate(a.createdAt).getTime() -
+        getValidDate(b.createdAt).getTime(),
+    );
+
+    const trophiesCount = sortedCareers.reduce(
+      (sum, careerItem) => sum + (careerItem.trophies?.length ?? 0),
+      0,
+    );
+
+    let wins = 0;
+    let draws = 0;
+    let totalPlayed = 0;
+    let seasonsWithMatches = 0;
+
+    for (const entry of seasonsByCareer ?? []) {
+      const clubName = entry.clubName;
+      let seasonPlayed = 0;
+
+      for (const match of entry.season?.matches ?? []) {
+        const res = String(match.result ?? "").toUpperCase();
+        if (res === "V" || res === "WIN") {
+          wins += 1;
+          totalPlayed += 1;
+          seasonPlayed += 1;
+        } else if (res === "E" || res === "DRAW") {
+          draws += 1;
+          totalPlayed += 1;
+          seasonPlayed += 1;
+        } else if (res === "D" || res === "LOSS") {
+          totalPlayed += 1;
+          seasonPlayed += 1;
+        } else if (
+          match.status === "FINISHED" &&
+          match.homeScore !== undefined &&
+          match.awayScore !== undefined
+        ) {
+          const isHome = match.homeTeam === clubName;
+          const userGoals = isHome ? match.homeScore : match.awayScore;
+          const oppGoals = isHome ? match.awayScore : match.homeScore;
+          if (userGoals > oppGoals) wins += 1;
+          else if (userGoals === oppGoals) draws += 1;
+          totalPlayed += 1;
+          seasonPlayed += 1;
+        }
+      }
+
+      if (seasonPlayed > 0) {
+        seasonsWithMatches += 1;
+      }
+    }
+
+    const totalSeasonsCount = seasonsByCareer?.length ?? 0;
+    const hasEnoughMatchesCoverage =
+      totalSeasonsCount > 0 &&
+      totalPlayed > 0 &&
+      seasonsWithMatches / totalSeasonsCount >= 0.5;
+
+    const winRatePercentage = hasEnoughMatchesCoverage
+      ? Math.round(((wins * 3 + draws) / (totalPlayed * 3)) * 100)
+      : null;
+
+    return {
+      managerName: save.managerName,
+      clubs: sortedCareers.map((c) => ({
+        id: c.id,
+        name: c.clubName,
+        badge: c.teamBadge,
+      })),
+      totalSeasons: seasonsByCareer.length || 1,
+      trophiesCount,
+      winRatePercentage,
+    };
+  }, [save, seasonsByCareer]);
+
   if (fetching || (save && loading)) return <Load />;
   if (!save || !groupCareer || !seasonsByCareer[0]?.season)
     return <NotFoundDisplay />;
@@ -71,6 +152,7 @@ export const GroupCareerPage = () => {
         tabsConfig={tabsConfig}
         onScreenChange={setHasOpenScreen}
         tabStorageKey={`group-tab-${save.id}`}
+        groupHeaderData={groupHeaderData}
       />
 
       {!hasOpenScreen && <BottomMenu />}

@@ -1,8 +1,9 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Players } from "../../../../../../../../../common/interfaces/playersInfo/players";
 import Load from "../../../../../../../../../components/Load";
 import { buildSaleClausesSections } from "../../../../../SquadTab/views/TransferPlayer/constants/buildTransfersFormSections";
 import { mergeFormValues } from "../../../../../../../../../common/hooks/UseForm";
+import { findClubBadgeInDatabase } from "../../../ManageClauses/helpers/findClubBadgeInDatabase";
 import { useProposalClubClausesContext } from "../../contexts/context";
 import { ClubClausesEditorView } from "../../../../components/ClubClausesEditorView";
 
@@ -74,6 +75,30 @@ export const ProposalClubClausesScreen: React.FC = () => {
     ],
   );
 
+  const partnerClubName =
+    mergedFormValues.partnerClub || proposal?.clubNegotiation?.partnerClub;
+  const [partnerClubBadge, setPartnerClubBadge] = useState<string | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!partnerClubName) {
+      setPartnerClubBadge(undefined);
+      return;
+    }
+    void findClubBadgeInDatabase(partnerClubName, career, season)
+      .then((badge) => {
+        if (active) setPartnerClubBadge(badge ?? undefined);
+      })
+      .catch(() => {
+        if (active) setPartnerClubBadge(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [partnerClubName, career, season]);
+
   if (isLoading || !proposal) {
     return <Load isTransfers />;
   }
@@ -81,6 +106,7 @@ export const ProposalClubClausesScreen: React.FC = () => {
   const playerAdapter: Partial<Players> = {
     name: proposal.playerName,
     shirtNumber: proposal.shirtNumber,
+    position: proposal.playerPosition,
   };
 
   return (
@@ -88,6 +114,8 @@ export const ProposalClubClausesScreen: React.FC = () => {
       career={career}
       player={playerAdapter as Players}
       isExit={isExit}
+      partnerClubName={partnerClubName}
+      partnerClubBadge={partnerClubBadge}
       isSaving={isSaving}
       clubColor={clubColor}
       formValues={formValues}

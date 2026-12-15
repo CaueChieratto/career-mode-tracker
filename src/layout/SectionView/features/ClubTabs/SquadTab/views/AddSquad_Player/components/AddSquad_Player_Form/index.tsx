@@ -1,5 +1,5 @@
 import Styles from "../../screens/AddSquad_PlayerScreen/AddSquad_PlayerScreen.module.css";
-import { forwardRef } from "react";
+import { forwardRef, useEffect } from "react";
 import { getSquadFormFields } from "../../constants/SquadFormFields";
 import { useSquadPlayerForm } from "../../hooks/useSquadPlayerForm";
 import {
@@ -20,12 +20,13 @@ export interface AddSquadPlayerFormProps {
   openModal: (modal: ModalType, career?: Career) => void;
   season: ClubData;
   career: Career;
+  onDraftChange?: (values: Record<string, string>) => void;
 }
 
 export const AddSquad_Player_Form = forwardRef<
   HTMLFormElement,
   AddSquadPlayerFormProps
->(({ player, season, career, openModal }, ref) => {
+>(({ player, season, career, openModal, onDraftChange }, ref) => {
   const {
     formValues,
     mergedFormValues,
@@ -42,6 +43,11 @@ export const AddSquad_Player_Form = forwardRef<
     isIncomingLoan,
     hasInitialPlayedWithUs,
   } = useSquadPlayerForm(player, career, season);
+
+  useEffect(() => {
+    if (!onDraftChange) return;
+    onDraftChange(formValues as Record<string, string>);
+  }, [formValues, onDraftChange]);
 
   const { filteredTeamOptions } = useGlobalTeamsOptions({
     career,

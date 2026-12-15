@@ -81,6 +81,8 @@ export const Match = () => {
         <SeasonThemeProvider careerId={career.id} career={career}>
           <HeaderSeason
             match={match}
+            seasonData={season}
+            collapsible={true}
             careerId={career.id}
             career={career}
             backSeasons={goBack}
@@ -91,6 +93,7 @@ export const Match = () => {
             options={controller.tabs.titles}
             activeOption={controller.tabs.activeIndex}
             onOptionClick={controller.tabs.handleTabClick}
+            stickyTop={48}
           />
 
           {controller.playerModal.isOpen && (

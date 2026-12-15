@@ -48,6 +48,7 @@ export const ClauseDedicatedManageView: React.FC = () => {
         careerId={career.id}
         career={career}
         isPlayer={true}
+        collapsible={true}
         player={activeTransferItem.player}
         titleText="Gerenciar Cláusulas"
         backSeasons={cancelInline}
@@ -58,6 +59,7 @@ export const ClauseDedicatedManageView: React.FC = () => {
         options={["", "Gerenciar Cláusulas", ""]}
         activeOption={1}
         onOptionClick={() => {}}
+        stickyTop={48}
       />
 
       <div

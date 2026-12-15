@@ -35,6 +35,7 @@ export const AddStatsMatchScreen = ({
     <MatchFormSubScreen
       career={career}
       match={match}
+      seasonData={season}
       titleText="Estatísticas da Partida"
       onClose={onClose}
       onSave={handleSave}

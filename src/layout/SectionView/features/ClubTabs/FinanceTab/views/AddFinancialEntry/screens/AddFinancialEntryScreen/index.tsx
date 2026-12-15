@@ -53,6 +53,7 @@ export const AddFinancialEntryScreen: React.FC = () => {
       <HeaderSeason
         careerId={career.id}
         career={career}
+        collapsible={true}
         titleText={
           isEditing
             ? "Editar Lançamento Financeiro"
@@ -66,6 +67,7 @@ export const AddFinancialEntryScreen: React.FC = () => {
         options={["", isEditing ? "Salvar Alterações" : "Salvar", ""]}
         activeOption={1}
         onOptionClick={() => {}}
+        stickyTop={48}
       />
 
       <div className={Styles.container}>

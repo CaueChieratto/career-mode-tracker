@@ -37,6 +37,7 @@ export const RenewPlayerScreen: React.FC<RenewPlayerScreenProps> = ({
         careerId={career.id}
         career={career}
         isPlayer={true}
+        collapsible={true}
         player={player}
         titleText={proposalId ? "Editar Proposta" : "Renovação de Contrato"}
         backSeasons={handleClose}
@@ -49,6 +50,7 @@ export const RenewPlayerScreen: React.FC<RenewPlayerScreenProps> = ({
         onOptionClick={(index) => {
           if (index === 1) void handleSaveProposal(true);
         }}
+        stickyTop={48}
       />
 
       <div className={Styles.container}>

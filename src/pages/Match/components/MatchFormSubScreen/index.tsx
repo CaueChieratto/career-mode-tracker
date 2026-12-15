@@ -1,6 +1,8 @@
 import { CSSProperties, FormEvent, ReactNode, RefObject } from "react";
 import { Career } from "../../../../common/interfaces/Career";
+import { ClubData } from "../../../../common/interfaces/club/clubData";
 import { Match } from "../../../../common/interfaces/Match";
+import { Players } from "../../../../common/interfaces/playersInfo/players";
 import ContainerForm from "../../../../components/ContainerForm";
 import Form from "../../../../components/Form";
 import HeaderSeason from "../../../../components/HeaderSeason";
@@ -11,6 +13,9 @@ import Styles from "./MatchFormSubScreen.module.css";
 export type MatchFormSubScreenProps = {
   career: Career;
   match?: Match;
+  seasonData?: ClubData;
+  isPlayer?: boolean;
+  player?: Players;
   titleText: string;
   onClose: () => void;
   onSave: () => void;
@@ -25,6 +30,9 @@ export type MatchFormSubScreenProps = {
 export const MatchFormSubScreen = ({
   career,
   match,
+  seasonData,
+  isPlayer,
+  player,
   titleText,
   onClose,
   onSave,
@@ -39,10 +47,16 @@ export const MatchFormSubScreen = ({
     return <Load />;
   }
 
+  const isCollapsible = Boolean(match || isPlayer);
+
   return (
     <>
       <HeaderSeason
         match={match}
+        seasonData={seasonData}
+        isPlayer={isPlayer}
+        player={player}
+        collapsible={isCollapsible}
         careerId={career.id}
         career={career}
         backSeasons={onClose}
@@ -54,6 +68,7 @@ export const MatchFormSubScreen = ({
         options={["", saveLabel, ""]}
         activeOption={1}
         onOptionClick={() => {}}
+        stickyTop={isCollapsible ? 48 : undefined}
       />
 
       <ContainerForm className={Styles.container} style={containerStyle}>

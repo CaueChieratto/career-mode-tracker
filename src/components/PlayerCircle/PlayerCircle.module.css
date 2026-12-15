@@ -32,3 +32,52 @@
   color: #010127;
 }
 
+.player_circle_header,
+.player_circle_header_compact {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.player_circle_header {
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.player_circle_header_compact {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+}
+
+.player_circle_header .shirt_number_center {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.player_circle_header .player_icon {
+  font-size: 24px;
+  color: #ffffff;
+}
+
+.player_circle_header_compact .shirt_number_center {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.player_circle_header_compact .player_icon {
+  font-size: 15px;
+  color: #ffffff;
+}
+

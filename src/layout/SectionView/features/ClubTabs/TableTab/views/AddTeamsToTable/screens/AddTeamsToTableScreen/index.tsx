@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useMemo, useState } from "react";
 import Styles from "./AddTeamsToTableScreen.module.css";
 import FormSection from "../../../../../../../../../components/FormSection";
 import HeaderSeason from "../../../../../../../../../components/HeaderSeason";
@@ -9,13 +9,44 @@ import { useTableTeamForm } from "../../hooks/useTableTeamForm";
 import { ServiceTable } from "../../../../../../../../../common/services/ServiceTable";
 import { useAddTeamsToTableContext } from "../../contexts/context";
 import Form from "../../../../../../../../../components/Form";
-import { TableRowData } from "../../../../../../../../../common/interfaces/Table";
-import { getEmptyTableTeamStatFormValues } from "../../helpers/tableTeamFormStats";
+import {
+  QualificationZone,
+  TableRowData,
+} from "../../../../../../../../../common/interfaces/Table";
+import { TableTeamData } from "../../../../../../../../../common/interfaces/TableTeamData";
+import {
+  getEmptyTableTeamStatFormValues,
+  resolveTableTeamStatValues,
+} from "../../helpers/tableTeamFormStats";
 import { useToast } from "../../../../../../../../../common/hooks/UseToast";
+
+const mapFormCustomZone = (label?: string): QualificationZone | undefined => {
+  switch (label) {
+    case "Campeão":
+      return "first";
+    case "Liga dos Campeões":
+      return "champions";
+    case "Liga Europeia":
+      return "europa";
+    case "Conference League":
+      return "conference";
+    case "Rebaixamento":
+      return "relegation";
+    case "Acesso":
+      return "promotion";
+    case "Play-off para Promoção":
+      return "promotion_playoff";
+    case "Nenhuma":
+      return "none";
+    default:
+      return undefined;
+  }
+};
 
 export const AddTeamsToTableScreen = () => {
   const formRef = useRef<HTMLFormElement>(null);
   const [addedTeamNames, setAddedTeamNames] = useState<string[]>([]);
+  const [tableRows, setTableRows] = useState<TableTeamData[]>([]);
   const [fetchedTeamToEdit, setFetchedTeamToEdit] = useState<
     TableRowData | undefined
   >(undefined);
@@ -45,6 +76,7 @@ export const AddTeamsToTableScreen = () => {
             season.id,
           );
           setAddedTeamNames(data.map((t) => t.name));
+          setTableRows(data);
           if (teamId && !teamToEdit) {
             const found = data.find((t) => t.id === teamId);
             if (found) {
@@ -117,6 +149,76 @@ export const AddTeamsToTableScreen = () => {
     }
   };
 
+  const tableTeamPreview = useMemo(() => {
+    if (!teamId || !effectiveTeamToEdit) return undefined;
+
+    const liveStats = resolveTableTeamStatValues(
+      formValues,
+      effectiveTeamToEdit,
+    );
+    const liveName =
+      formValues.teamName?.trim() || effectiveTeamToEdit.name || "";
+
+    const updatedRows = tableRows.map((row) =>
+      row.id === effectiveTeamToEdit.id
+        ? {
+            ...row,
+            name: liveName,
+            played: liveStats.played,
+            won: liveStats.won,
+            drawn: liveStats.drawn,
+            lost: liveStats.lost,
+            goalsFor: liveStats.goalsFor,
+            goalsAgainst: liveStats.goalsAgainst,
+            points: liveStats.points,
+            goalDiff: liveStats.goalDiff,
+          }
+        : row,
+    );
+
+    const sorted = [...updatedRows].sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      if (b.goalDiff !== a.goalDiff) return b.goalDiff - a.goalDiff;
+      return b.goalsFor - a.goalsFor;
+    });
+
+    const rankIndex = sorted.findIndex((r) => r.id === effectiveTeamToEdit.id);
+    const livePosition =
+      rankIndex >= 0 ? rankIndex + 1 : effectiveTeamToEdit.position || 0;
+
+    const explicitZone = mapFormCustomZone(formValues.customZone);
+    const savedRow = tableRows.find((r) => r.id === effectiveTeamToEdit.id);
+    const savedZone = mapFormCustomZone(
+      (savedRow as (TableTeamData & { customZone?: string }) | undefined)
+        ?.customZone,
+    );
+    const liveZone: QualificationZone =
+      explicitZone ??
+      savedZone ??
+      (livePosition === 1 ? "first" : effectiveTeamToEdit.zone || "none");
+
+    const matchingTeamBadge =
+      effectiveTeamToEdit.badge ||
+      (liveName === career.clubName ? career.teamBadge : undefined) ||
+      season?.teams?.find((t) => t.name === liveName)?.badge;
+
+    return {
+      teamName: liveName,
+      teamBadge: matchingTeamBadge,
+      position: livePosition,
+      points: liveStats.points,
+      zone: liveZone,
+    };
+  }, [
+    teamId,
+    effectiveTeamToEdit,
+    formValues,
+    tableRows,
+    career.clubName,
+    career.teamBadge,
+    season?.teams,
+  ]);
+
   if (isSaving) {
     return <Load />;
   }
@@ -126,6 +228,9 @@ export const AddTeamsToTableScreen = () => {
       <HeaderSeason
         careerId={career.id}
         career={career}
+        collapsible={true}
+        titleText={teamId ? "Editar Time na Tabela" : "Adicionar Time na Tabela"}
+        tableTeamPreview={tableTeamPreview}
         backSeasons={onClose}
       />
       <Navbar
@@ -133,6 +238,7 @@ export const AddTeamsToTableScreen = () => {
         options={["", "Salvar", ""]}
         activeOption={1}
         onOptionClick={() => {}}
+        stickyTop={48}
       />
       <div className={Styles.container}>
         <Form className={Styles.form} ref={formRef}>

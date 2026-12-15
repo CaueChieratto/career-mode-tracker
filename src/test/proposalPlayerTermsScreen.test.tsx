@@ -115,7 +115,7 @@ describe("ProposalPlayerTerms Screen Tests (Padrão FC Barcelona)", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Lamine Yamal")).toBeDefined();
+      expect(screen.getAllByText("Lamine Yamal")[0]).toBeDefined();
       expect(screen.getByText("Termos do Atleta")).toBeDefined();
     });
 
@@ -500,7 +500,7 @@ describe("ProposalPlayerTerms Screen Tests (Padrão FC Barcelona)", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Pedri")).toBeDefined();
+      expect(screen.getAllByText("Pedri")[0]).toBeDefined();
     });
 
     // Abre a gaveta de Informações do Contrato

@@ -49,7 +49,9 @@ export const AddMatchStatsPlayerScreen = ({
   return (
     <MatchFormSubScreen
       career={career}
-      titleText={player?.name || ""}
+      isPlayer={true}
+      player={player}
+      titleText="Estatísticas do Jogador"
       onClose={onClose}
       onSave={savePlayerStats}
       isLoading={isSaving || !player || !isPlayerInLineup}

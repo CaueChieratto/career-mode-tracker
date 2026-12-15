@@ -77,10 +77,12 @@ export const SectionViewContent = ({
       <HeaderSeason
         careerId={section.career.id}
         isPlayer={isPlayer}
+        collapsible
         career={section.career}
-        season={!title ? section.season.seasonNumber : undefined}
+        season={!notSeason ? section.season.seasonNumber : undefined}
         titleText={title}
         player={section.player}
+        groupData={props.groupHeaderData}
         backSeasons={effectiveBackSeasons}
       />
 
@@ -88,6 +90,7 @@ export const SectionViewContent = ({
         options={tabsConfig.map((tab) => tab.title)}
         activeOption={tabs.activeIndex}
         onOptionClick={tabs.handleTabClick}
+        stickyTop={48}
       />
 
       {ActionButton && !notSeason && (

@@ -7,6 +7,7 @@ type NavbarProps = {
   options: string[];
   activeOption: number;
   onOptionClick: (index: number) => void;
+  stickyTop?: number | string;
 };
 
 const Navbar = ({
@@ -14,6 +15,7 @@ const Navbar = ({
   options,
   activeOption,
   onOptionClick,
+  stickyTop,
 }: NavbarProps) => {
   const { activeStyle } = useSeasonTheme();
 
@@ -33,7 +35,10 @@ const Navbar = ({
   }, [activeOption]);
 
   return (
-    <nav className={!save ? Styles.nav : Styles.nav_title}>
+    <nav
+      className={!save ? Styles.nav : Styles.nav_title}
+      style={stickyTop !== undefined ? { top: stickyTop } : undefined}
+    >
       {options.map((optionText, index) => (
         <div
           key={index}

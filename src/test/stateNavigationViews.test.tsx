@@ -291,7 +291,8 @@ describe("Navegação Controlada por Estado — Views AddSeasons e Players", () 
       );
 
       expect(screen.getAllByText("Lamine Yamal")[0]).toBeDefined();
-      expect(screen.getByText(/Temporada.* no clube/i)).toBeDefined();
+      expect(screen.getAllByText("FC Barcelona")[0]).toBeDefined();
+      expect(screen.getAllByText("ED")[0]).toBeDefined();
 
       const backBtn = screen.getByRole("button", { name: "Voltar" });
       fireEvent.click(backBtn);

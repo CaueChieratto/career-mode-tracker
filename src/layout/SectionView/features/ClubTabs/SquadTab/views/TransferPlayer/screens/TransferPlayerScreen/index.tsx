@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaMoneyBillTransfer } from "react-icons/fa6";
 import Styles from "./TransferPlayerScreen.module.css";
 import { buildTransferSections } from "../../constants/buildTransfersFormSections";
@@ -12,6 +12,7 @@ import Navbar from "../../../../../../../../../ui/Navbar";
 import Modal from "../../../../../../../../../components/Modal";
 import DeleteConfirmModal from "../../../../../../../../../ui/modals/DeleteConfirmModal";
 import { ModalType } from "../../../../../../../../../common/types/enums/ModalType";
+import { findClubBadgeInDatabase } from "../../../../../FinanceTab/views/ManageClauses/helpers/findClubBadgeInDatabase";
 
 export const TransferPlayerScreen = () => {
   const formRef = useRef<HTMLFormElement>(null);
@@ -19,6 +20,7 @@ export const TransferPlayerScreen = () => {
 
   const {
     career,
+    season,
     player,
     onClose,
     activeTab,
@@ -88,13 +90,53 @@ export const TransferPlayerScreen = () => {
     ? handleSave
     : () => void handleSaveProposal(true);
 
+  const isExitTransferEdit = Boolean(editTransfer);
+  const partnerClubName = isExitTransferEdit
+    ? mergedFormValues.toClub ||
+      mergedFormValues.partnerClub ||
+      editTransfer?.contract?.leftClub ||
+      undefined
+    : undefined;
+
+  const [partnerClubBadge, setPartnerClubBadge] = useState<string | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!isExitTransferEdit || !partnerClubName || !season) {
+      setPartnerClubBadge(undefined);
+      return;
+    }
+    void findClubBadgeInDatabase(partnerClubName, career, season)
+      .then((badge) => {
+        if (active) setPartnerClubBadge(badge ?? undefined);
+      })
+      .catch(() => {
+        if (active) setPartnerClubBadge(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isExitTransferEdit, partnerClubName, career, season]);
+
   return (
     <>
       <HeaderSeason
         careerId={career.id}
         career={career}
         isPlayer={true}
+        collapsible={true}
         player={player}
+        partnerClub={
+          isExitTransferEdit
+            ? {
+                name: partnerClubName,
+                badge: partnerClubBadge,
+                isExit: false,
+              }
+            : undefined
+        }
         titleText={
           editTransfer
             ? (player.name || "Editar Transferência")
@@ -113,6 +155,7 @@ export const TransferPlayerScreen = () => {
         onOptionClick={(index) => {
           if (index === 1) onConfirmAction();
         }}
+        stickyTop={48}
       />
       <div className={Styles.container}>
         <Form

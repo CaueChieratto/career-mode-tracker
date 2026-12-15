@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Form } from "react-router-dom";
 import { Career } from "../../../../../../../../../common/interfaces/Career";
 import { ClubData } from "../../../../../../../../../common/interfaces/club/clubData";
@@ -10,6 +10,7 @@ import Modal from "../../../../../../../../../components/Modal";
 import Navbar from "../../../../../../../../../ui/Navbar";
 import DeleteConfirmModal from "../../../../../../../../../ui/modals/DeleteConfirmModal";
 import { ModalType } from "../../../../../../../../../common/types/enums/ModalType";
+import { findClubBadgeInDatabase } from "../../../../../FinanceTab/views/ManageClauses/helpers/findClubBadgeInDatabase";
 import {
   buildEditTransferStep1Sections,
   buildEditTransferStep2Sections,
@@ -85,15 +86,57 @@ export default function EditTransferScreen({
   const sections =
     isLoanSingleScreen || currentStep === 1 ? step1Sections : step2Sections;
 
+  const isExit = direction === "exit";
+  const partnerClubName = isExit
+    ? mergedFormValues.toClub ||
+      mergedFormValues.partnerClub ||
+      contract.leftClub ||
+      undefined
+    : undefined;
+
+  const [partnerClubBadge, setPartnerClubBadge] = useState<string | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!isExit || !partnerClubName) {
+      setPartnerClubBadge(undefined);
+      return;
+    }
+    void findClubBadgeInDatabase(partnerClubName, career, season)
+      .then((badge) => {
+        if (active) setPartnerClubBadge(badge ?? undefined);
+      })
+      .catch(() => {
+        if (active) setPartnerClubBadge(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isExit, partnerClubName, career, season]);
+
   return (
     <>
       <HeaderSeason
         careerId={career.id}
         career={career}
+        isPlayer={true}
+        player={player}
+        partnerClub={
+          isExit
+            ? {
+                name: partnerClubName,
+                badge: partnerClubBadge,
+                isExit: false,
+              }
+            : undefined
+        }
+        collapsible={true}
         backSeasons={
           !isLoanSingleScreen && currentStep === 2 ? handleReturnToStep1 : onClose
         }
-        titleText={player.name}
+        titleText="Editar Transferência"
       />
       <Navbar
         save={
@@ -116,6 +159,7 @@ export default function EditTransferScreen({
             }
           }
         }}
+        stickyTop={48}
       />
       <div className={Styles.container}>
         <Form className={Styles.form}>

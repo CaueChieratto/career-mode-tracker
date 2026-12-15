@@ -42,6 +42,7 @@ export const AddDetailsScreen = ({
     <MatchFormSubScreen
       career={career}
       match={match}
+      seasonData={season}
       titleText={`${match.homeTeam} x ${match.awayTeam}`}
       onClose={onClose}
       onSave={handleSave}

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import ModalManager from "../../../../../../../../../common/constants/ModalManager";
 import { useModalManager } from "../../../../../../../../../common/hooks/Modal/UseModalManager";
 import { useSeasonTheme } from "../../../../../../../../../common/hooks/Seasons/UseSeasonTheme";
@@ -25,6 +25,28 @@ export function AddSquad_PlayerScreen(props?: Partial<AddSquadPlayerProps>) {
   const modalManager = useModalManager();
   const { clubColor, darkClubColor } = useSeasonTheme();
   const player = season?.players?.find((p: Players) => p.id === playerId);
+
+  const [draftPlayerFields, setDraftPlayerFields] = useState<
+    Partial<Pick<Players, "name" | "shirtNumber" | "nation" | "position">>
+  >({});
+
+  const handleDraftChange = useCallback(
+    (values: Record<string, string>) => {
+      if (!player) return;
+      setDraftPlayerFields({
+        name: values.playerName || values.name || player.name,
+        shirtNumber:
+          values.shirtNumber !== undefined
+            ? values.shirtNumber
+            : player.shirtNumber,
+        nation: values.nation || player.nation,
+        position: values.position || player.position,
+      });
+    },
+    [player],
+  );
+
+  const livePlayer = player ? { ...player, ...draftPlayerFields } : undefined;
 
   const {
     isLoading,
@@ -56,14 +78,18 @@ export function AddSquad_PlayerScreen(props?: Partial<AddSquadPlayerProps>) {
       <HeaderSeason
         careerId={career?.id}
         career={career}
+        isPlayer={Boolean(livePlayer)}
+        player={livePlayer}
+        collapsible={true}
         backSeasons={onClose}
-        titleText={player?.name}
+        titleText={livePlayer ? "Editando Jogador" : activeLabel}
       />
       <Navbar
         save={handleSave}
         options={["", activeLabel, ""]}
         activeOption={1}
         onOptionClick={() => {}}
+        stickyTop={48}
       />
       <div className={Styles.container}>
         <div className={Styles.form_container}>
@@ -73,6 +99,7 @@ export function AddSquad_PlayerScreen(props?: Partial<AddSquadPlayerProps>) {
             career={career}
             season={season}
             openModal={modalManager.openModal}
+            onDraftChange={handleDraftChange}
           />
         </div>
       </div>

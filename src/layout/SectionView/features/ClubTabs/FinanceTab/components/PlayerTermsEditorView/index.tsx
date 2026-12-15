@@ -98,6 +98,7 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
         careerId={career.id}
         career={career}
         isPlayer={true}
+        collapsible={true}
         player={player}
         titleText={titleText}
         backSeasons={onBack}
@@ -110,6 +111,7 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
         onOptionClick={(index) => {
           if (index === 1) onSave();
         }}
+        stickyTop={48}
       />
 
       <div className={Styles.container} id="mainClauseHubContainer">
