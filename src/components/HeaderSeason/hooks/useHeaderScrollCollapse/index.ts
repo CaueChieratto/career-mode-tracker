@@ -27,7 +27,13 @@ export const useHeaderScrollCollapse = (
       const node = headerRef.current;
       if (!node) return;
 
-      const rawY = typeof window !== "undefined" ? window.scrollY : 0;
+      const rawY =
+        typeof window !== "undefined"
+          ? window.scrollY ||
+            window.pageYOffset ||
+            document.documentElement?.scrollTop ||
+            0
+          : 0;
       const offset = Math.max(0, Math.min(COLLAPSE_DISTANCE, rawY));
       if (Math.abs(offset - lastOffset) < 0.25) return;
       lastOffset = offset;
@@ -51,9 +57,15 @@ export const useHeaderScrollCollapse = (
 
     applyFromScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll, { passive: true });
+    window.visualViewport?.addEventListener("resize", handleScroll);
+    window.visualViewport?.addEventListener("scroll", handleScroll);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      window.visualViewport?.removeEventListener("resize", handleScroll);
+      window.visualViewport?.removeEventListener("scroll", handleScroll);
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }

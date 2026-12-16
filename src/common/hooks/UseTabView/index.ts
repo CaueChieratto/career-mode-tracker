@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { Swiper as SwiperClass } from "swiper";
 import { NavigationSessionStore } from "../../services/NavigationSessionStore";
+import { scrollToTopSmooth } from "../../utils/scrollToTop";
 
 export const useTabView = (
   storageKey: string,
@@ -11,6 +12,7 @@ export const useTabView = (
     NavigationSessionStore.getTab(storageKey, defaultIndex),
   );
   const swiperRef = useRef<SwiperClass | null>(null);
+  const cancelScrollRef = useRef<(() => void) | null>(null);
 
   let effectiveIndex = activeIndex;
   if (prevStorageKey !== storageKey) {
@@ -29,8 +31,16 @@ export const useTabView = (
     NavigationSessionStore.setTab(storageKey, effectiveIndex);
   }, [effectiveIndex, storageKey]);
 
+  useEffect(() => {
+    return () => {
+      cancelScrollRef.current?.();
+      cancelScrollRef.current = null;
+    };
+  }, []);
+
   const handleTabClick = (index: number) => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    cancelScrollRef.current?.();
+    cancelScrollRef.current = scrollToTopSmooth();
     setActiveIndex(index);
     swiperRef.current?.slideTo(index);
   };
