@@ -48,43 +48,41 @@ export const CollapsibleHeaderShell = ({
   }, [careerId, colorsTeams, clubColor, darkClubColor]);
 
   return (
-    <>
-      <div className={Styles.spacer} aria-hidden="true" />
-      <header
-        ref={headerRef}
-        className={Styles.header}
-        style={headerBackground}
-        data-collapsed="false"
-      >
-        <div className={Styles.top_bar}>
-          <div className={Styles.top_left}>
-            <button
-              type="button"
-              onClick={onGoBack}
-              className={Styles.back_button}
-            >
-              <FaChevronLeft size={12} aria-hidden="true" />
-              <span>Voltar</span>
-            </button>
+    <header
+      ref={headerRef}
+      className={Styles.header}
+      style={headerBackground}
+      data-collapsed="false"
+      data-scrolled="false"
+    >
+      <div className={Styles.top_bar} style={headerBackground}>
+        <div className={Styles.top_left}>
+          <button
+            type="button"
+            onClick={onGoBack}
+            className={Styles.back_button}
+          >
+            <FaChevronLeft size={12} aria-hidden="true" />
+            <span>Voltar</span>
+          </button>
 
-            <div className={Styles.compact_slot}>{compactContent}</div>
-          </div>
-
-          <div className={Styles.expanded_meta}>
-            <span className={Styles.meta_context}>{contextLabel}</span>
-            {seasonYearLabel && (
-              <>
-                <span className={Styles.meta_dot}>•</span>
-                <span className={Styles.meta_year}>{seasonYearLabel}</span>
-              </>
-            )}
-          </div>
+          <div className={Styles.compact_slot}>{compactContent}</div>
         </div>
 
-        <div className={Styles.expanded_body}>
-          <div className={Styles.expanded_inner}>{expandedContent}</div>
+        <div className={Styles.expanded_meta}>
+          <span className={Styles.meta_context}>{contextLabel}</span>
+          {seasonYearLabel && (
+            <>
+              <span className={Styles.meta_dot}>•</span>
+              <span className={Styles.meta_year}>{seasonYearLabel}</span>
+            </>
+          )}
         </div>
-      </header>
-    </>
+      </div>
+
+      <div className={Styles.expanded_body}>
+        <div className={Styles.expanded_inner}>{expandedContent}</div>
+      </div>
+    </header>
   );
 };
