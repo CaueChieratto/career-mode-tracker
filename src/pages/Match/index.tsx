@@ -93,7 +93,7 @@ export const Match = () => {
             options={controller.tabs.titles}
             activeOption={controller.tabs.activeIndex}
             onOptionClick={controller.tabs.handleTabClick}
-            stickyTop={48}
+            stickyTop={56}
           />
 
           {controller.playerModal.isOpen && (

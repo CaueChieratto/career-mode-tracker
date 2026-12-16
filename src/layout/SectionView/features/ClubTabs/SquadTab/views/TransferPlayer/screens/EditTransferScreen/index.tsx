@@ -159,7 +159,7 @@ export default function EditTransferScreen({
             }
           }
         }}
-        stickyTop={48}
+        stickyTop={56}
       />
       <div className={Styles.container}>
         <Form className={Styles.form}>

@@ -163,7 +163,7 @@ export const AddTransferPlayerScreen = ({
         onOptionClick={(index) => {
           if (index === 1) onSend();
         }}
-        stickyTop={48}
+        stickyTop={56}
       />
       <div className={Styles.container}>
         <div className={Styles.form_container}>

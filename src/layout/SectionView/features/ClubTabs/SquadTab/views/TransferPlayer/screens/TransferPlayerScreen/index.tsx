@@ -155,7 +155,7 @@ export const TransferPlayerScreen = () => {
         onOptionClick={(index) => {
           if (index === 1) onConfirmAction();
         }}
-        stickyTop={48}
+        stickyTop={56}
       />
       <div className={Styles.container}>
         <Form

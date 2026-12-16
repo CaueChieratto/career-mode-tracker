@@ -238,7 +238,7 @@ export const AddTeamsToTableScreen = () => {
         options={["", "Salvar", ""]}
         activeOption={1}
         onOptionClick={() => {}}
-        stickyTop={48}
+        stickyTop={56}
       />
       <div className={Styles.container}>
         <Form className={Styles.form} ref={formRef}>

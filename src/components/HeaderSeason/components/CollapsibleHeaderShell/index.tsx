@@ -18,7 +18,7 @@ type CollapsibleHeaderShellProps = {
 };
 
 /**
- * Shell padrão do HeaderSeason colapsável no scroll (116px -> 48px) com
+ * Shell padrão do HeaderSeason colapsável no scroll (128px -> 56px) com
  * gradiente dinâmico esfumaçado das cores do clube.
  */
 export const CollapsibleHeaderShell = ({
@@ -63,7 +63,7 @@ export const CollapsibleHeaderShell = ({
               onClick={onGoBack}
               className={Styles.back_button}
             >
-              <FaChevronLeft size={11} aria-hidden="true" />
+              <FaChevronLeft size={12} aria-hidden="true" />
               <span>Voltar</span>
             </button>
 

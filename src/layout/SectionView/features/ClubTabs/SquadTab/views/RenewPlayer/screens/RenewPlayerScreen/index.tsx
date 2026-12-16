@@ -50,7 +50,7 @@ export const RenewPlayerScreen: React.FC<RenewPlayerScreenProps> = ({
         onOptionClick={(index) => {
           if (index === 1) void handleSaveProposal(true);
         }}
-        stickyTop={48}
+        stickyTop={56}
       />
 
       <div className={Styles.container}>

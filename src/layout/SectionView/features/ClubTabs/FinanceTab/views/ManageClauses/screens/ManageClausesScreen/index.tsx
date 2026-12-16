@@ -242,7 +242,7 @@ export const ManageClausesScreen: React.FC = () => {
           activeTab === "renewals" ? 0 : activeTab === "arrivals" ? 1 : 2
         }
         onOptionClick={handleTabChange}
-        stickyTop={48}
+        stickyTop={56}
       />
 
       {activeInline &&

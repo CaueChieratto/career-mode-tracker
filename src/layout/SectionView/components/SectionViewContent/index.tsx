@@ -90,7 +90,7 @@ export const SectionViewContent = ({
         options={tabsConfig.map((tab) => tab.title)}
         activeOption={tabs.activeIndex}
         onOptionClick={tabs.handleTabClick}
-        stickyTop={48}
+        stickyTop={56}
       />
 
       {ActionButton && !notSeason && (

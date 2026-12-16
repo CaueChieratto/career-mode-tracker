@@ -19,23 +19,35 @@ const Navbar = ({
 }: NavbarProps) => {
   const { activeStyle } = useSeasonTheme();
 
+  const navRef = useRef<HTMLElement | null>(null);
   const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    if (
-      optionRefs.current[activeOption] &&
-      typeof optionRefs.current[activeOption]?.scrollIntoView === "function"
-    ) {
-      optionRefs.current[activeOption]?.scrollIntoView({
+    const nav = navRef.current;
+    const activeEl = optionRefs.current[activeOption];
+    if (!nav || !activeEl) return;
+
+    const navRect = nav.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+    const delta =
+      activeRect.left - navRect.left - (navRect.width - activeRect.width) / 2;
+    const targetLeft = nav.scrollLeft + delta;
+    const maxScrollLeft = Math.max(0, nav.scrollWidth - nav.clientWidth);
+    const clampedLeft = Math.max(0, Math.min(maxScrollLeft, targetLeft));
+
+    if (typeof nav.scrollTo === "function") {
+      nav.scrollTo({
+        left: clampedLeft,
         behavior: "smooth",
-        block: "nearest",
-        inline: "center",
       });
+    } else {
+      nav.scrollLeft = clampedLeft;
     }
   }, [activeOption]);
 
   return (
     <nav
+      ref={navRef}
       className={!save ? Styles.nav : Styles.nav_title}
       style={stickyTop !== undefined ? { top: stickyTop } : undefined}
     >

@@ -24,68 +24,87 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  gap: 8px;
 }
 
-.compact_teams_row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
+.compact_teams_stack {
   min-width: 0;
-  padding-bottom: 13px;
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
 }
 
-.compact_team_side {
+.compact_team_row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 
 .compact_team_badge {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   object-fit: contain;
   flex-shrink: 0;
   display: block;
 }
 
-.compact_team_name {
-  max-width: clamp(72px, 22vw, 110px);
+.compact_team_name,
+.compact_team_name_away {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
   line-height: 1.15;
+  letter-spacing: -0.01em;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-.compact_vs_anchor {
-  position: relative;
+.compact_team_name {
+  color: #ffffff;
+}
+
+.compact_team_name_away {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.compact_score_box {
   flex-shrink: 0;
-  display: inline-flex;
+  min-width: 28px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 1px;
-}
-
-.compact_vs_label {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.compact_result {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
   line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.compact_score_divider {
+  width: 10px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.compact_scheduled_pill {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 

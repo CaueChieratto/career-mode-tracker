@@ -114,7 +114,7 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
         onOptionClick={(index) => {
           if (index === 1) onSave();
         }}
-        stickyTop={48}
+        stickyTop={56}
       />
 
       <div className={Styles.container} id="mainClauseHubContainer">

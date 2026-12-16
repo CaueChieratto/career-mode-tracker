@@ -68,7 +68,7 @@ export const MatchFormSubScreen = ({
         options={["", saveLabel, ""]}
         activeOption={1}
         onOptionClick={() => {}}
-        stickyTop={isCollapsible ? 48 : undefined}
+        stickyTop={isCollapsible ? 56 : undefined}
       />
 
       <ContainerForm className={Styles.container} style={containerStyle}>

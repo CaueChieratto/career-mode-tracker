@@ -111,7 +111,7 @@ export const AddSeason_PlayerScreen: React.FC<Partial<AddSeasonPlayerProps>> = (
         options={["", "Salvar Desempenho", ""]}
         activeOption={1}
         onOptionClick={() => {}}
-        stickyTop={48}
+        stickyTop={56}
       />
       <div className={Styles.container}>
         <div className={Styles.form_container}>

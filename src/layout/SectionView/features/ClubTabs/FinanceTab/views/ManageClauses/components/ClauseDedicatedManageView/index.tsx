@@ -59,7 +59,7 @@ export const ClauseDedicatedManageView: React.FC = () => {
         options={["", "Gerenciar Cláusulas", ""]}
         activeOption={1}
         onOptionClick={() => {}}
-        stickyTop={48}
+        stickyTop={56}
       />
 
       <div

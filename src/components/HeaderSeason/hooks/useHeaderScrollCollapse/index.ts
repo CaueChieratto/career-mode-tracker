@@ -1,6 +1,6 @@
 import { RefObject, useEffect } from "react";
 
-const COLLAPSE_DISTANCE = 68;
+const COLLAPSE_DISTANCE = 72;
 
 const smoothstep = (t: number): number => {
   const clamped = Math.max(0, Math.min(1, t));

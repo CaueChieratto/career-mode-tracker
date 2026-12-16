@@ -60,12 +60,6 @@ export const MatchCollapsibleHeader = ({
   const hasPenalties =
     match.homePenScore !== undefined && match.awayPenScore !== undefined;
 
-  const resultLabel = hasScore
-    ? hasPenalties
-      ? `${match.homeScore ?? 0} (${match.homePenScore}) - (${match.awayPenScore}) ${match.awayScore ?? 0}`
-      : `${match.homeScore ?? 0} - ${match.awayScore ?? 0}`
-    : "Agendado";
-
   const compactContent = (
     <>
       {leagueLogo && (
@@ -79,8 +73,8 @@ export const MatchCollapsibleHeader = ({
       )}
 
       <div className={Styles.compact_info}>
-        <div className={Styles.compact_teams_row}>
-          <div className={Styles.compact_team_side}>
+        <div className={Styles.compact_teams_stack}>
+          <div className={Styles.compact_team_row}>
             {homeBadge && (
               <img
                 src={homeBadge}
@@ -96,18 +90,7 @@ export const MatchCollapsibleHeader = ({
             </div>
           </div>
 
-          <span className={Styles.compact_vs_anchor}>
-            <span className={Styles.compact_vs_label}>vs</span>
-            <span className={Styles.compact_result}>{resultLabel}</span>
-          </span>
-
-          <div className={Styles.compact_team_side}>
-            <div className={Styles.compact_team_name}>
-              <OverflowText
-                text={match.awayTeam}
-                disableDynamicMinWidth={true}
-              />
-            </div>
+          <div className={Styles.compact_team_row}>
             {awayBadge && (
               <img
                 src={awayBadge}
@@ -115,8 +98,30 @@ export const MatchCollapsibleHeader = ({
                 alt={match.awayTeam}
               />
             )}
+            <div className={Styles.compact_team_name_away}>
+              <OverflowText
+                text={match.awayTeam}
+                disableDynamicMinWidth={true}
+              />
+            </div>
           </div>
         </div>
+
+        {hasScore ? (
+          <div className={Styles.compact_score_box}>
+            <span>
+              {match.homeScore ?? 0}
+              {hasPenalties ? ` (${match.homePenScore})` : ""}
+            </span>
+            <span className={Styles.compact_score_divider} aria-hidden="true" />
+            <span>
+              {match.awayScore ?? 0}
+              {hasPenalties ? ` (${match.awayPenScore})` : ""}
+            </span>
+          </div>
+        ) : (
+          <div className={Styles.compact_scheduled_pill}>Agendado</div>
+        )}
       </div>
     </>
   );

@@ -89,7 +89,7 @@ export function AddSquad_PlayerScreen(props?: Partial<AddSquadPlayerProps>) {
         options={["", activeLabel, ""]}
         activeOption={1}
         onOptionClick={() => {}}
-        stickyTop={48}
+        stickyTop={56}
       />
       <div className={Styles.container}>
         <div className={Styles.form_container}>

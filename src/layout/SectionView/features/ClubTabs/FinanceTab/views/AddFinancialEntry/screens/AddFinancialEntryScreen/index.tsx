@@ -67,7 +67,7 @@ export const AddFinancialEntryScreen: React.FC = () => {
         options={["", isEditing ? "Salvar Alterações" : "Salvar", ""]}
         activeOption={1}
         onOptionClick={() => {}}
-        stickyTop={48}
+        stickyTop={56}
       />
 
       <div className={Styles.container}>
