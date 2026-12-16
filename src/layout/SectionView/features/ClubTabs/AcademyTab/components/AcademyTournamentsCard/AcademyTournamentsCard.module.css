@@ -1,0 +1,265 @@
+.listStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.seasonGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.sectionKicker {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--color-tertiary);
+  margin: 0;
+}
+
+.sectionCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tertiary);
+}
+
+.card {
+  background-color: var(--card-background);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+  color: var(--blackColor);
+}
+
+.tournamentHeader {
+  width: 100%;
+  padding: 12px 14px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tournamentCircle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 20px;
+}
+
+.trophyIconChampion {
+  color: #fbbf24;
+}
+
+.trophyIconRegular {
+  color: #ffffff;
+}
+
+.mainInfo {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mainTextCol {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tournamentTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.subtitleLine {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.subtitleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copyIconButton {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.bottomBar {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.playersBlock {
+  min-width: 0;
+  flex: 1;
+}
+
+.playersList {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-tertiary);
+  word-break: break-word;
+}
+
+.playersList strong {
+  color: var(--blackColor);
+  font-weight: 700;
+}
+
+.playersEmpty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-tertiary);
+  font-style: italic;
+}
+
+.toggleMatchesButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.matchesList {
+  padding: 10px 14px 12px;
+  background-color: var(--card-titles);
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.matchItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.matchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.opponentCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.opponentBadge {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.opponentBadgeFallback {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background-color: var(--background-color-soft);
+  color: var(--color-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.matchOpponent {
+  color: var(--colorSpan);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.matchScore {
+  font-weight: 800;
+  color: var(--blackColor);
+  flex-shrink: 0;
+}
+
+.scorersLine {
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-tertiary);
+}
+
+.scorerIcon {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.emptyMatches {
+  font-size: 12px;
+  color: var(--color-tertiary);
+  font-style: italic;
+}

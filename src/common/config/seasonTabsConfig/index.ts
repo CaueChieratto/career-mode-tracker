@@ -17,6 +17,7 @@ import { TableTab } from "../../../layout/SectionView/features/ClubTabs/TableTab
 import AcademyPlayerTab from "../../../layout/SectionView/features/PlayerTabs/AcademyPlayerTab";
 import PlayerDetailedStatsTab from "../../../layout/SectionView/features/PlayerTabs/PlayerDetailedStatsTab";
 import FinanceTab from "../../../layout/SectionView/features/ClubTabs/FinanceTab";
+import AcademyTab from "../../../layout/SectionView/features/ClubTabs/AcademyTab";
 import { SectionScreen } from "../../../layout/SectionView/config/screens";
 
 export type TabConfig = {
@@ -56,6 +57,23 @@ export const getSeasonTabsConfig = (
     (player?.academyNickname === career.academy?.nickname || isSpecialCareer);
 
   return [
+    !isPlayer && {
+      title: "Base",
+      component: AcademyTab,
+      actionButton: hasAcademySaved
+        ? Buttons.EnterAcademy
+        : Buttons.ChangeClubColors,
+      action: hasAcademySaved
+        ? () =>
+            navigate(`/Career/${careerId}/Academy`, {
+              state: {
+                career,
+                seasonId,
+              },
+            })
+        : undefined,
+    },
+
     !isPlayer && {
       title: "Finanças",
       component: FinanceTab,
@@ -119,21 +137,7 @@ export const getSeasonTabsConfig = (
       title: isPlayer ? "Total" : "Geral",
       component: isPlayer ? TotalPlayerTab : GeneralTab,
       actionButton:
-        isPlayer && !notSeason
-          ? undefined
-          : hasAcademySaved
-            ? Buttons.EnterAcademy
-            : Buttons.ChangeClubColors,
-      action:
-        hasAcademySaved && !(isPlayer && !notSeason)
-          ? () =>
-              navigate(`/Career/${careerId}/Academy`, {
-                state: {
-                  career,
-                  seasonId,
-                },
-              })
-          : undefined,
+        isPlayer && !notSeason ? undefined : Buttons.ChangeClubColors,
     },
 
     !isPlayer && {

@@ -391,7 +391,7 @@ describe("Bloco 1: Arquitetura Financeira e Interface da Aba Finanças", () => {
   });
 
   describe("5. Navegação, Ordem das Abas e Tab Padrão Inicial", () => {
-    it("posiciona a aba Finanças na posição 1 (índice 0) antes de Elenco para clubes", () => {
+    it("posiciona a aba Base à esquerda de Finanças e mantém Elenco na sequência para clubes", () => {
       const fakeNavigate = vi.fn();
       const tabs = getSeasonTabsConfig(
         mockCareer,
@@ -400,10 +400,11 @@ describe("Bloco 1: Arquitetura Financeira e Interface da Aba Finanças", () => {
         false, // isPlayer = false (carreira de clube)
       );
 
-      expect(tabs[0].title).toBe("Finanças");
-      expect(tabs[1].title).toBe("Elenco");
-      expect(tabs[2].title).toBe("Partidas");
-      expect(tabs[3].title).toBe("Classificação");
+      expect(tabs[0].title).toBe("Base");
+      expect(tabs[1].title).toBe("Finanças");
+      expect(tabs[2].title).toBe("Elenco");
+      expect(tabs[3].title).toBe("Partidas");
+      expect(tabs[4].title).toBe("Classificação");
     });
 
     it("no primeiro acesso à temporada (sem savedIndex), useTabView inicializa na aba Elenco (índice 0)", () => {

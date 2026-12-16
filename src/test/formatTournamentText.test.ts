@@ -379,7 +379,7 @@ describe("formatTournamentText — reprodução exata do exemplo do usuário", (
       ],
     };
 
-    const expectedText = `4ª edição da Copa Jorge Griffa {
+    const expectedText = `4ª edição da Copa Jorge Griffa dia 01/08/2024 {
 
 QUARTAS DE FINAL {
 Newell’s Old Boys 2 x 0 Talleres
@@ -495,7 +495,7 @@ Newell’s Old Boys 2 x 0 Gimnasia y Esgrima
       ],
     };
 
-    const expectedText = `4ª edição da Copa Jorge Griffa {
+    const expectedText = `4ª edição da Copa Jorge Griffa dia 01/08/2024 {
 
 FINAL {
 Newell’s Old Boys 0 x 0 Boca Juniors — PEN (2 x 1)

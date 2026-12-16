@@ -62,7 +62,7 @@ export const AcademyConfigs = ({
       afterContent={
         showSuccess ? (
           <div className={Styles.success_message}>
-            Acesse a base pela aba "Geral" da temporada.
+            Acesse a base pela aba "Base" da temporada.
           </div>
         ) : undefined
       }

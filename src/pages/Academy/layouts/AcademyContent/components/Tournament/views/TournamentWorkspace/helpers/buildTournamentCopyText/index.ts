@@ -66,16 +66,30 @@ export const formatPlayerLine = (
   return `• ${name} — nota ${ratingFormatted}; ${statsDescription}`;
 };
 
+export const formatTournamentDate = (dateStr?: string): string => {
+  if (!dateStr || !dateStr.trim()) return "";
+  const trimmed = dateStr.trim();
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
+  return trimmed;
+};
+
 export const buildTournamentCopyText = (
   tournament: AcademyTournaments,
   career: Career,
   allPlayers: AcademyPlayers[],
 ): string => {
   const headerName = formatTournamentHeaderName(tournament.name);
+  const formattedDate = formatTournamentDate(tournament.date);
+  const headerWithDate = formattedDate
+    ? `${headerName} dia ${formattedDate}`
+    : headerName;
   const matches = tournament.matches || [];
 
   if (matches.length === 0) {
-    return `${headerName} {\n}`;
+    return `${headerWithDate} {\n}`;
   }
 
   const formattedMatches = matches.map((match) => {
@@ -105,7 +119,7 @@ export const buildTournamentCopyText = (
     return `${phase} {\n${scoreLine}\n\n${playerLines.join("\n")}\n}`;
   });
 
-  return `${headerName} {\n\n${formattedMatches.join("\n\n")}\n}`;
+  return `${headerWithDate} {\n\n${formattedMatches.join("\n\n")}\n}`;
 };
 
 export const formatTournamentText = buildTournamentCopyText;
