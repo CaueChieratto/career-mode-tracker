@@ -39,9 +39,13 @@ export const useHeaderScrollCollapse = (
       lastOffset = offset;
 
       const p = offset / COLLAPSE_DISTANCE;
+      const expandedOpacity = 1 - smoothstep(p / 0.72);
       const metaOpacity = 1 - smoothstep(p / 0.52);
       const compactOpacity = smoothstep((p - 0.35) / 0.65);
 
+      node.style.setProperty("--scroll-offset", `${offset}px`);
+      node.style.setProperty("--expanded-opacity", `${expandedOpacity}`);
+      node.style.setProperty("--expanded-y", `${-10 * p}px`);
       node.style.setProperty("--meta-opacity", `${metaOpacity}`);
       node.style.setProperty("--meta-y", `${-6 * p}px`);
       node.style.setProperty("--compact-opacity", `${compactOpacity}`);
