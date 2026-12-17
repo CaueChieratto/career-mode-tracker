@@ -1,6 +1,102 @@
 import { Players } from "../../../interfaces/playersInfo/players";
 import { Contract } from "../../../interfaces/playersInfo/contract";
-import { applyInstallmentSettlement } from "../../../interfaces/playersInfo/transferTerms";
+import {
+  TransferBonus,
+  applyInstallmentSettlement,
+} from "../../../interfaces/playersInfo/transferTerms";
+
+const isExpiredBonus = (b: TransferBonus): boolean =>
+  b.status === "expired" || (b.status as string) === "Expirada";
+
+const isPaidBonus = (b: TransferBonus): boolean =>
+  b.status === "paid" ||
+  Boolean(b.paid) ||
+  (b.status as string) === "Liquidada" ||
+  (b.status as string) === "Liquidado";
+
+const isPlayerContractBonus = (
+  bonus: TransferBonus,
+  contract?: Contract,
+  isContractDetailsBonus = false,
+): boolean => {
+  if (isContractDetailsBonus) return true;
+
+  const unified = bonus as unknown as Record<string, unknown>;
+  if (unified.bonusOrigin === "player" || unified.bonusCategory === "player") {
+    return true;
+  }
+
+  const detailsBonuses = contract?.contractDetails?.performanceBonuses || [];
+  if (
+    detailsBonuses.length > 0 &&
+    detailsBonuses.some(
+      (db) =>
+        (Boolean(db.id) && db.id === bonus.id) ||
+        (db.category === bonus.category &&
+          Number(db.value) === Number(bonus.value) &&
+          Number(db.metricTarget ?? 0) === Number(bonus.metricTarget ?? 0) &&
+          (db.targetObjective || db.name || "") ===
+            (bonus.targetObjective || bonus.name || "")),
+    )
+  ) {
+    return true;
+  }
+
+  if (
+    (contract?.isRenewal || contract?.contractDetails?.isRenewal) &&
+    unified.bonusOrigin !== "club"
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+const resetPlayerBonusForNewSeason = (bonus: TransferBonus): TransferBonus => {
+  const {
+    paid: _paid,
+    paidSeasonId: _paidSeasonId,
+    paidSeasonNumber: _paidSeasonNumber,
+    paidAmount: _paidAmount,
+    currentMetricProgress: _progress,
+    achievedInMatchId: _matchId,
+    autoSettlementDisabled: _autoDisabled,
+    autoEvaluated: _autoEval,
+    ...rest
+  } = bonus;
+
+  return {
+    ...rest,
+    status: "pending",
+  };
+};
+
+const processBonusesForNewSeason = (
+  bonuses: TransferBonus[],
+  options: {
+    contract?: Contract;
+    isContractDetailsBonus?: boolean;
+    canCarryOverPlayerBonuses: boolean;
+  },
+): TransferBonus[] => {
+  const result: TransferBonus[] = [];
+
+  for (const b of bonuses) {
+    if (isExpiredBonus(b)) continue;
+
+    if (
+      isPlayerContractBonus(b, options.contract, options.isContractDetailsBonus)
+    ) {
+      if (options.canCarryOverPlayerBonuses) {
+        result.push(resetPlayerBonusForNewSeason(b));
+      }
+    } else if (!isPaidBonus(b)) {
+      result.push(b);
+    }
+  }
+
+  return result;
+};
 import {
   isNextSeasonTiming,
   isNextWindowTiming,
@@ -197,9 +293,24 @@ export function buildNextSeasonPlayers(
         !isExitLoanBackContinuing;
       const isBuy = !isSold && Boolean(scheduledArrivalContract);
 
+      const nextContractTime =
+        player.contractTime !== undefined
+          ? Math.max(0, Math.round(((player.contractTime || 0) - 1) * 10) / 10)
+          : undefined;
+      const isContractActiveInNewSeason =
+        !isSold &&
+        !isExitLoanBackEnding &&
+        !(isIncoming && remainingLoan <= 1 && !isExitLoanBackContinuing) &&
+        (player.contractTime === undefined || (nextContractTime ?? 0) > 0);
+      const latestRenewalIndex = (player.contract || []).reduce(
+        (acc, c, idx) =>
+          c.isRenewal || c.contractDetails?.isRenewal ? idx : acc,
+        -1,
+      );
+
       // Decremento de Loan-Back (Empréstimo de volta)
       let isLoanState = player.loan;
-      const updatedContractsBase = (player.contract || []).map((c) => {
+      const updatedContractsBase = (player.contract || []).map((c, cIdx) => {
         const updatedC = { ...c };
         const isNextSeason = isNextSeasonTiming(updatedC.timing);
         const isNextWindow = isNextWindowTiming(updatedC.timing);
@@ -327,20 +438,42 @@ export function buildNextSeasonPlayers(
           }
         }
 
-        // Higiene de Bônus: expurgar itens quitados da temporada anterior
+        // Higiene de Bônus: bônus do atleta reiniciam por temporada até o contrato acabar ou renovar;
+        // bônus de clube já liquidados são expurgados.
+        const canCarryOverContractPlayerBonuses =
+          isContractActiveInNewSeason && cIdx >= latestRenewalIndex;
+
         if (updatedC.bonuses) {
-          const activeBonuses = updatedC.bonuses.filter(
-            (b) =>
-              b.status !== "paid" &&
-              b.status !== "expired" &&
-              (b.status as string) !== "Liquidada" &&
-              (b.status as string) !== "Liquidado" &&
-              (b.status as string) !== "Expirada",
-          );
+          const activeBonuses = processBonusesForNewSeason(updatedC.bonuses, {
+            contract: updatedC,
+            isContractDetailsBonus: false,
+            canCarryOverPlayerBonuses: canCarryOverContractPlayerBonuses,
+          });
           if (activeBonuses.length > 0) {
             updatedC.bonuses = activeBonuses;
           } else {
             delete updatedC.bonuses;
+          }
+        }
+
+        if (updatedC.contractDetails?.performanceBonuses) {
+          const activePerf = processBonusesForNewSeason(
+            updatedC.contractDetails.performanceBonuses,
+            {
+              contract: updatedC,
+              isContractDetailsBonus: true,
+              canCarryOverPlayerBonuses: canCarryOverContractPlayerBonuses,
+            },
+          );
+          if (activePerf.length > 0) {
+            updatedC.contractDetails = {
+              ...updatedC.contractDetails,
+              performanceBonuses: activePerf,
+            };
+          } else {
+            const nextDetails = { ...updatedC.contractDetails };
+            delete nextDetails.performanceBonuses;
+            updatedC.contractDetails = nextDetails;
           }
         }
 
@@ -380,13 +513,12 @@ export function buildNextSeasonPlayers(
         ? { ...player.contractDetails }
         : undefined;
       if (updatedContractDetails?.performanceBonuses) {
-        const activePerf = updatedContractDetails.performanceBonuses.filter(
-          (b) =>
-            b.status !== "paid" &&
-            b.status !== "expired" &&
-            (b.status as string) !== "Liquidada" &&
-            (b.status as string) !== "Liquidado" &&
-            (b.status as string) !== "Expirada",
+        const activePerf = processBonusesForNewSeason(
+          updatedContractDetails.performanceBonuses,
+          {
+            isContractDetailsBonus: true,
+            canCarryOverPlayerBonuses: isContractActiveInNewSeason,
+          },
         );
         if (activePerf.length > 0) {
           updatedContractDetails.performanceBonuses = activePerf;

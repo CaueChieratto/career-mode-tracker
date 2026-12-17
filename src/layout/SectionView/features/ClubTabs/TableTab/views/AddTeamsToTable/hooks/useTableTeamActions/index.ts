@@ -8,7 +8,10 @@ import { NavigationSessionStore } from "../../../../../../../../../common/servic
 
 import { TableRowData } from "../../../../../../../../../common/interfaces/Table";
 
-export function useTableTeamActions(resolvedTeamToEdit?: TableRowData) {
+export function useTableTeamActions(
+  resolvedTeamToEdit?: TableRowData,
+  userTeamPlayed?: number,
+) {
   const {
     career,
     season,
@@ -84,6 +87,16 @@ export function useTableTeamActions(resolvedTeamToEdit?: TableRowData) {
         teamBadge = teamToEdit.badge;
       }
 
+      const fallbackUserTeamPlayed = (() => {
+        if (userTeamPlayed !== undefined) return userTeamPlayed;
+        const normClub = career?.clubName?.trim().toLowerCase();
+        if (!normClub || !season?.table) return undefined;
+        const userRow = season.table.find(
+          (t) => t.name?.trim().toLowerCase() === normClub,
+        );
+        return userRow ? userRow.played : undefined;
+      })();
+
       const {
         played,
         won,
@@ -96,6 +109,7 @@ export function useTableTeamActions(resolvedTeamToEdit?: TableRowData) {
       } = resolveTableTeamStatValues(
         formValues,
         teamId ? teamToEdit : undefined,
+        fallbackUserTeamPlayed,
       );
 
       const mapFormToZone = (
@@ -179,6 +193,7 @@ export function useTableTeamActions(resolvedTeamToEdit?: TableRowData) {
     seasonId,
     teamId,
     teamToEdit,
+    userTeamPlayed,
     formValues,
     season,
     career,

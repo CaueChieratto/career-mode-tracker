@@ -148,15 +148,6 @@ describe("buildBudgetCopyText e cópia no BudgetOverviewCard", () => {
       "Total - 34,97 Milhões",
       "Salários de atletas - 34,49 Milhões",
       "Instalações da base - 480,00 Mil",
-      "",
-      "Movimentações (5):",
-      "Receitas (3):",
-      "+ 57,00 Milhões | Prêmios em dinheiro",
-      "+ 15,90 Milhões | Transferências",
-      "+ 374,89 Mil | Ingressos",
-      "Despesas (2):",
-      "- 34,49 Milhões | Salários de atletas",
-      "- 480,00 Mil | Instalações da base",
     ].join("\n");
 
     expect(Copy).toHaveBeenCalledTimes(1);

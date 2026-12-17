@@ -186,7 +186,6 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
       totalExpense: totals.totalExpense,
       revenueCategories,
       expenseCategories,
-      entries,
     });
 
     await Copy(text, "Relatório financeiro copiado com sucesso!");

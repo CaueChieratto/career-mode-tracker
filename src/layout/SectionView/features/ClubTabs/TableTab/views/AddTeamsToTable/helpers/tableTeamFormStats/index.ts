@@ -27,11 +27,15 @@ export const getEmptyTableTeamStatFormValues = (): Record<
 
 export const getTableTeamStatPlaceholders = (
   team?: TableRowData,
+  defaultPlayed?: number,
 ): Partial<Record<TableTeamStatField, string>> => {
-  if (!team) return {};
+  if (!team) {
+    return defaultPlayed !== undefined ? { played: String(defaultPlayed) } : {};
+  }
 
   return {
-    played: String(team.played),
+    played:
+      defaultPlayed !== undefined ? String(defaultPlayed) : String(team.played),
     won: String(team.won),
     drawn: String(team.drawn),
     lost: String(team.lost),
@@ -43,11 +47,16 @@ export const getTableTeamStatPlaceholders = (
 export const resolveTableTeamStatValues = (
   formValues: Record<string, string>,
   existingTeam?: TableRowData,
+  defaultPlayed?: number,
 ): TableTeamStatValues => {
   const resolve = (field: TableTeamStatField) => {
     const enteredValue = formValues[field];
     if (enteredValue !== undefined && enteredValue.trim() !== "") {
       return Number(enteredValue);
+    }
+
+    if (field === "played") {
+      return defaultPlayed ?? existingTeam?.played ?? 0;
     }
 
     return existingTeam?.[field] ?? 0;

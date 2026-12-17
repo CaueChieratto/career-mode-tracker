@@ -2,7 +2,10 @@ import { ClubData } from "../../interfaces/club/clubData";
 import { Players } from "../../interfaces/playersInfo/players";
 import { Contract } from "../../interfaces/playersInfo/contract";
 import { Match } from "../../interfaces/Match";
-import { getSeasonDateRange } from "../../utils/GetSeasonDateRange";
+import {
+  getSeasonDateRange,
+  isEuropeanCalendar,
+} from "../../utils/GetSeasonDateRange";
 import { resolveSeasonDate } from "../ServicePlayers/helpers/resolveSeasonDate";
 import { parseFullBrasilDate } from "../../utils/Date";
 import { parseValue } from "../../utils/FormatValue";
@@ -500,6 +503,96 @@ export function getWageChangeDates(
     .map((t) => new Date(t));
 }
 
+const EUROPEAN_SEASON_END_MONTHS = new Set([3, 4, 5]); // Abril, Maio, Junho
+const NON_EUROPEAN_SEASON_END_MONTHS = new Set([9, 10, 11]); // Outubro, Novembro, Dezembro
+
+/**
+ * Verifica se a última partida finalizada representa o encerramento da temporada,
+ * considerando o tipo de calendário (europeu: Abr/Mai/Jun; não europeu: Out/Nov/Dez)
+ * e garantindo que não há partidas agendadas pendentes após ela.
+ */
+export function isLastMatchOfSeason(
+  lastFinishedMatchDate: Date,
+  allMatches: Match[] = [],
+  isEuropean: boolean,
+  seasonStartDate: Date,
+  seasonEndDate: Date,
+): boolean {
+  const endMonths = isEuropean
+    ? EUROPEAN_SEASON_END_MONTHS
+    : NON_EUROPEAN_SEASON_END_MONTHS;
+
+  if (!endMonths.has(lastFinishedMatchDate.getUTCMonth())) {
+    return false;
+  }
+
+  const lastTime = normalizeDateToUTC(lastFinishedMatchDate).getTime();
+
+  for (const m of allMatches) {
+    if (m.status !== "SCHEDULED") continue;
+    if (!m.date) return false;
+
+    const fullDateStr = resolveSeasonDate(
+      m.date,
+      seasonStartDate,
+      seasonEndDate,
+    );
+    const parsed = parseFullBrasilDate(fullDateStr);
+    if (!parsed || normalizeDateToUTC(parsed).getTime() >= lastTime) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function calculateIntervalSalaryExpense(
+  intervalStart: Date,
+  intervalEnd: Date,
+  players: Players[],
+  seasonStartDate: Date,
+  seasonEndDate: Date,
+): { roundedAmount: number; totalDays: number; fromStr: string; toStr: string } {
+  const transitionDates = getWageChangeDates(
+    players,
+    seasonStartDate,
+    seasonEndDate,
+    intervalEnd,
+  ).filter(
+    (d) =>
+      d.getTime() > intervalStart.getTime() &&
+      d.getTime() < intervalEnd.getTime(),
+  );
+
+  const checkPoints = [intervalStart, ...transitionDates, intervalEnd];
+  let totalIntervalExpense = 0;
+  let totalDays = 0;
+
+  for (let j = 0; j < checkPoints.length - 1; j++) {
+    const subStart = checkPoints[j];
+    const subEnd = checkPoints[j + 1];
+    const days = getDaysDifference(subStart, subEnd);
+
+    if (days > 0) {
+      const wage = calculateSquadWeeklyWageAtDate(
+        players,
+        subStart,
+        seasonStartDate,
+        seasonEndDate,
+      );
+      totalIntervalExpense += (wage / 7) * days;
+      totalDays += days;
+    }
+  }
+
+  return {
+    roundedAmount: Math.round(totalIntervalExpense),
+    totalDays,
+    fromStr: formatDayMonthShort(intervalStart),
+    toStr: formatDayMonthShort(intervalEnd),
+  };
+}
+
 /**
  * Calcula todas as despesas salariais acumuladas por marco de partida finalizada
  * de forma proporcional por dias e estritamente idempotente.
@@ -516,14 +609,13 @@ export function calculateSalaryExpenseEntries(
     ? new Date()
     : careerStartDate;
 
+  const nation = career.nation || "ESP";
+  const isEuropean = isEuropeanCalendar(nation);
   const { startDate: seasonStartDate, endDate: seasonEndDate } =
-    getSeasonDateRange(
-      season.seasonNumber || 1,
-      safeCareerStartDate,
-      career.nation || "ESP",
-    );
+    getSeasonDateRange(season.seasonNumber || 1, safeCareerStartDate, nation);
 
   const normalizedSeasonStart = normalizeDateToUTC(seasonStartDate);
+  const normalizedSeasonEnd = normalizeDateToUTC(seasonEndDate);
   const finishedMatches = getSortedFinishedMatches(
     season.matches || [],
     seasonStartDate,
@@ -550,46 +642,14 @@ export function calculateSalaryExpenseEntries(
 
     const intervalStart = new Date(cursorDate);
     const intervalEnd = new Date(matchDate);
-
-    // Identifica quaisquer alterações salariais ocorridas estritamente dentro deste intervalo
-    const transitionDates = getWageChangeDates(
-      players,
-      seasonStartDate,
-      seasonEndDate,
-      intervalEnd,
-    ).filter(
-      (d) =>
-        d.getTime() > intervalStart.getTime() &&
-        d.getTime() < intervalEnd.getTime(),
-    );
-
-    // Constrói os subintervalos: [intervalStart, t1], [t1, t2], ..., [tn, intervalEnd]
-    const checkPoints = [intervalStart, ...transitionDates, intervalEnd];
-    let totalIntervalExpense = 0;
-    let totalDays = 0;
-
-    for (let j = 0; j < checkPoints.length - 1; j++) {
-      const subStart = checkPoints[j];
-      const subEnd = checkPoints[j + 1];
-      const days = getDaysDifference(subStart, subEnd);
-
-      if (days > 0) {
-        // Avalia a folha salarial semanal vigente no início do subintervalo
-        const wage = calculateSquadWeeklyWageAtDate(
-          players,
-          subStart,
-          seasonStartDate,
-          seasonEndDate,
-        );
-        const subExpense = (wage / 7) * days;
-        totalIntervalExpense += subExpense;
-        totalDays += days;
-      }
-    }
-
-    const roundedAmount = Math.round(totalIntervalExpense);
-    const fromStr = formatDayMonthShort(intervalStart);
-    const toStr = formatDayMonthShort(intervalEnd);
+    const { roundedAmount, totalDays, fromStr, toStr } =
+      calculateIntervalSalaryExpense(
+        intervalStart,
+        intervalEnd,
+        players,
+        seasonStartDate,
+        seasonEndDate,
+      );
 
     if (roundedAmount > 0 || totalDays > 0) {
       entries.push({
@@ -606,6 +666,42 @@ export function calculateSalaryExpenseEntries(
 
     // Avança o cursor para a data desta partida
     cursorDate = new Date(intervalEnd);
+  }
+
+  // Após o último jogo da temporada, estende o cálculo até o último dia da temporada
+  const lastFinished = finishedMatches[finishedMatches.length - 1];
+  if (
+    lastFinished &&
+    normalizedSeasonEnd.getTime() > cursorDate.getTime() &&
+    isLastMatchOfSeason(
+      lastFinished.date,
+      season.matches || [],
+      isEuropean,
+      seasonStartDate,
+      seasonEndDate,
+    )
+  ) {
+    const { roundedAmount, totalDays, fromStr, toStr } =
+      calculateIntervalSalaryExpense(
+        new Date(cursorDate),
+        normalizedSeasonEnd,
+        players,
+        seasonStartDate,
+        seasonEndDate,
+      );
+
+    if (roundedAmount > 0 || totalDays > 0) {
+      entries.push({
+        id: `salary_auto_${season.id}_season_end`,
+        matchId: lastFinished.match.matchesId,
+        amount: roundedAmount,
+        date: toStr,
+        description: `Salários de atletas (${fromStr} a ${toStr})`,
+        fromDayMonth: fromStr,
+        toDayMonth: toStr,
+        days: totalDays,
+      });
+    }
   }
 
   return entries;

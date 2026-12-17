@@ -454,4 +454,213 @@ describe("manageClausesExitLoansVisibility - Visibilidade de Empréstimos em Sa�
       );
     });
   });
+
+  it("remove card de Chegadas quando o jogador é vendido sem parcelas a pagar pendentes", () => {
+    const soldWithoutInstallments: Players = {
+      ...ansuFati,
+      id: "p_dani_olmo_sold",
+      name: "Dani Olmo",
+      buy: false,
+      sell: true,
+      loan: false,
+      incomingLoan: false,
+      contract: [
+        {
+          buyValue: 55_000_000,
+          sellValue: 0,
+          fromClub: "RB Leipzig",
+          leftClub: "",
+          dataArrival: new Date("2026-08-01"),
+          dataExit: null,
+          contractClauses: {
+            releaseClause: 150_000_000,
+          },
+        },
+        {
+          buyValue: 0,
+          sellValue: 70_000_000,
+          fromClub: "",
+          leftClub: "Chelsea",
+          dataArrival: null,
+          dataExit: new Date("2026-08-25"),
+          isLoan: false,
+        },
+      ],
+    };
+
+    const { result } = renderHook(() =>
+      useManageClausesTransfers({
+        career: mockCareer,
+        season: { ...mockSeason, players: [soldWithoutInstallments] },
+        initialTab: "arrivals",
+      }),
+    );
+
+    expect(
+      result.current.arrivalTransfers.some(
+        (t) => t.player.id === "p_dani_olmo_sold",
+      ),
+    ).toBe(false);
+    expect(
+      result.current.exitTransfers.some(
+        (t) => t.player.id === "p_dani_olmo_sold",
+      ),
+    ).toBe(true);
+  });
+
+  it("mantém card em Chegadas quando o jogador é vendido mas ainda possui parcelas a pagar pendentes", () => {
+    const soldWithPendingPayableInstallments: Players = {
+      ...ansuFati,
+      id: "p_raphinha_sold_inst",
+      name: "Raphinha",
+      buy: false,
+      sell: true,
+      loan: false,
+      incomingLoan: false,
+      contract: [
+        {
+          buyValue: 58_000_000,
+          sellValue: 0,
+          fromClub: "Leeds United",
+          leftClub: "",
+          dataArrival: new Date("2026-07-15"),
+          dataExit: null,
+          installments: {
+            id: "inst_raphinha",
+            direction: "payable",
+            status: "pending",
+            percentage: 50,
+            totalInstallments: 2,
+            remainingInstallments: 2,
+            annualInstallmentValue: 14_500_000,
+            upfrontValue: 29_000_000,
+            firstPaymentSeasonNumber: 2,
+            partnerClub: "Leeds United",
+          },
+        },
+        {
+          buyValue: 0,
+          sellValue: 80_000_000,
+          fromClub: "",
+          leftClub: "Arsenal",
+          dataArrival: null,
+          dataExit: new Date("2026-08-20"),
+          isLoan: false,
+        },
+      ],
+    };
+
+    const { result } = renderHook(() =>
+      useManageClausesTransfers({
+        career: mockCareer,
+        season: {
+          ...mockSeason,
+          players: [soldWithPendingPayableInstallments],
+        },
+        initialTab: "arrivals",
+      }),
+    );
+
+    expect(
+      result.current.arrivalTransfers.some(
+        (t) => t.player.id === "p_raphinha_sold_inst",
+      ),
+    ).toBe(true);
+  });
+
+  it("empréstimo de chegada na T1 com opção de compra exercida na T2 mantém cards em Saídas e Chegadas na T2, mas remove o card de Saídas na T3", () => {
+    const exercisedLoanContract: Contract = {
+      isLoan: true,
+      fromClub: "Manchester City",
+      leftClub: "Manchester City",
+      buyValue: 0,
+      sellValue: 0,
+      dataArrival: new Date("2026-07-15"),
+      dataExit: new Date("2027-07-01"),
+      loanDuration: 1,
+      buyOptionFinalized: true,
+      loanTerms: {
+        durationYears: 1,
+        ourWagePercentage: 100,
+        theirWagePercentage: 0,
+        hasBuyOption: true,
+        buyOptionFee: 25_000_000,
+        partnerClub: "Manchester City",
+        buyOptionExercised: true,
+        buyOptionFinalized: true,
+      },
+    };
+
+    const permanentBuyFromOptionContract: Contract = {
+      buyValue: 25_000_000,
+      sellValue: 0,
+      fromClub: "Manchester City",
+      leftClub: "",
+      dataArrival: new Date("2027-07-10"),
+      dataExit: null,
+      isLoan: false,
+      fromLoanBuyOption: true,
+      sourceLoanContractIndex: 0,
+    };
+
+    const canceloBoughtPlayer: Players = {
+      ...ansuFati,
+      id: "p_cancelo_t2_t3",
+      name: "João Cancelo",
+      buy: true,
+      sell: false,
+      loan: false,
+      incomingLoan: false,
+      contract: [exercisedLoanContract, permanentBuyFromOptionContract],
+    };
+
+    const season2: ClubData = {
+      ...mockSeason,
+      id: "s_2027",
+      seasonNumber: 2,
+      year: "2027/2028",
+      players: [canceloBoughtPlayer],
+    } as unknown as ClubData;
+
+    const { result: t2Result } = renderHook(() =>
+      useManageClausesTransfers({
+        career: mockCareer,
+        season: season2,
+        initialTab: "exit",
+      }),
+    );
+
+    expect(
+      t2Result.current.exitTransfers.some(
+        (t) => t.player.id === "p_cancelo_t2_t3",
+      ),
+    ).toBe(true);
+    expect(
+      t2Result.current.arrivalTransfers.some(
+        (t) => t.player.id === "p_cancelo_t2_t3",
+      ),
+    ).toBe(true);
+
+    const season3: ClubData = {
+      ...mockSeason,
+      id: "s_2028",
+      seasonNumber: 3,
+      year: "2028/2029",
+      players: [canceloBoughtPlayer],
+    } as unknown as ClubData;
+
+    const { result: t3Result } = renderHook(() =>
+      useManageClausesTransfers({
+        career: mockCareer,
+        season: season3,
+        initialTab: "exit",
+      }),
+    );
+
+    expect(
+      t3Result.current.exitTransfers.some(
+        (t) => t.player.id === "p_cancelo_t2_t3",
+      ),
+    ).toBe(false);
+  });
 });

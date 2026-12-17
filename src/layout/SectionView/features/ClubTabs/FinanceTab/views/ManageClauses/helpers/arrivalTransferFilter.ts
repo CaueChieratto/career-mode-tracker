@@ -152,14 +152,87 @@ export const findOutgoingLoanForReturnArrival = (
   return null;
 };
 
-export const hasArrivalActiveClauses = (contract: Contract): boolean => {
-  const hasPendingPayableInstallments = Boolean(
-    contract.installments &&
-      contract.installments.direction !== "receivable" &&
-      (contract.installments.status === "paid"
-        ? contract.installments.remainingInstallments > 1
-        : contract.installments.remainingInstallments > 0),
+export const hasPendingPayableInstallments = (contract: Contract): boolean => {
+  if (!contract.installments) return false;
+  if (contract.installments.direction === "receivable") return false;
+  if (
+    Array.isArray(contract.installments.installmentsList) ||
+    Boolean(contract.installments.paidSeasonId)
+  ) {
+    return contract.installments.remainingInstallments > 0;
+  }
+  return contract.installments.status === "paid"
+    ? contract.installments.remainingInstallments > 1
+    : contract.installments.remainingInstallments > 0;
+};
+
+const isExecutedPermanentExit = (
+  player: Players,
+  contract: Contract,
+): boolean => {
+  const left = (contract.leftClub || "").trim();
+  if (!left) return false;
+  if (
+    left === "Aposentadoria" ||
+    left === "Fim de Contrato" ||
+    left === "Aposentou"
+  ) {
+    return false;
+  }
+  if (contract.isLoan) return false;
+  if (checkIsIncomingLoanExit(player, contract, "exit")) return false;
+  if (isNextSeasonTiming(contract.timing)) return false;
+  if (isNextWindowTiming(contract.timing) && !player.sell) return false;
+  return true;
+};
+
+export const isArrivalContractSold = (
+  player: Players,
+  contract: Contract,
+  contractIndex: number,
+): boolean => {
+  if (isExecutedPermanentExit(player, contract)) {
+    return true;
+  }
+
+  const contractsList = Array.isArray(player.contract)
+    ? player.contract
+    : player.contract
+      ? [player.contract]
+      : [];
+
+  const hasLaterExecutedSale = contractsList
+    .slice(contractIndex + 1)
+    .some((nextC) => isExecutedPermanentExit(player, nextC));
+
+  if (hasLaterExecutedSale) {
+    return true;
+  }
+
+  return Boolean(player.sell && !player.loan && !player.incomingLoan);
+};
+
+export const isIncomingLoanWithExercisedBuyOption = (
+  contract: Contract,
+): boolean => {
+  if (!contract.isLoan) return false;
+  if ((Number(contract.sellValue) || 0) > 0) return false;
+  const fromClubNorm = (contract.fromClub || "").trim().toLowerCase();
+  if (!fromClubNorm || fromClubNorm === "base") return false;
+  const leftClubNorm = (contract.leftClub || "").trim().toLowerCase();
+  if (!leftClubNorm) return false;
+  if (leftClubNorm !== fromClubNorm && leftClubNorm !== "fim de empréstimo") {
+    return false;
+  }
+  return Boolean(
+    contract.buyOptionFinalized ||
+      contract.loanTerms?.buyOptionExercised ||
+      contract.loanTerms?.buyOptionFinalized,
   );
+};
+
+export const hasArrivalActiveClauses = (contract: Contract): boolean => {
+  const hasPayableInstallments = hasPendingPayableInstallments(contract);
 
   const hasPendingPayableBonuses = Boolean(
     (contract.bonuses || []).some(
@@ -213,7 +286,7 @@ export const hasArrivalActiveClauses = (contract: Contract): boolean => {
   );
 
   return (
-    hasPendingPayableInstallments ||
+    hasPayableInstallments ||
     hasPendingPayableBonuses ||
     hasArrivalSpecialClauses ||
     hasPendingIncomingLoanBuyOption ||

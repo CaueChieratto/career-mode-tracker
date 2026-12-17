@@ -1,5 +1,3 @@
-import { FinancialEntry } from "../../../../../../../../../common/interfaces/finance";
-
 export interface BudgetCategoryCopyItem {
   category: string;
   amount: number;
@@ -10,7 +8,6 @@ export interface BuildBudgetCopyTextParams {
   totalExpense: number;
   revenueCategories: BudgetCategoryCopyItem[];
   expenseCategories: BudgetCategoryCopyItem[];
-  entries?: FinancialEntry[];
 }
 
 const truncateToTwoDecimals = (value: number, divisor: number): number => {
@@ -51,22 +48,11 @@ export const formatFinanceCopyValue = (value: number): string => {
     : (Math.trunc(value * 100) / 100).toFixed(2).replace(".", ",");
 };
 
-const formatMovementCopyLine = (entry: FinancialEntry): string => {
-  const sign = entry.type === "revenue" ? "+" : "-";
-  const value = formatFinanceCopyValue(Math.abs(entry.amount || 0));
-  const category = entry.category?.trim() || "Outros";
-  const desc = entry.description?.trim();
-  const datePart = entry.date?.trim() ? ` (${entry.date.trim()})` : "";
-  const detailPart = desc && desc !== category ? ` - ${desc}` : "";
-  return `${sign} ${value} | ${category}${detailPart}${datePart}`;
-};
-
 export const buildBudgetCopyText = ({
   totalRevenue,
   totalExpense,
   revenueCategories,
   expenseCategories,
-  entries,
 }: BuildBudgetCopyTextParams): string => {
   const lines: string[] = [
     "Receitas:",
@@ -80,21 +66,6 @@ export const buildBudgetCopyText = ({
       (item) => `${item.category} - ${formatFinanceCopyValue(item.amount)}`,
     ),
   ];
-
-  if (entries && entries.length > 0) {
-    const revenues = entries.filter((e) => e.type === "revenue");
-    const expenses = entries.filter((e) => e.type === "expense");
-
-    lines.push("", `Movimentações (${entries.length}):`);
-    if (revenues.length > 0) {
-      lines.push(`Receitas (${revenues.length}):`);
-      lines.push(...revenues.map(formatMovementCopyLine));
-    }
-    if (expenses.length > 0) {
-      lines.push(`Despesas (${expenses.length}):`);
-      lines.push(...expenses.map(formatMovementCopyLine));
-    }
-  }
 
   return lines.join("\n");
 };

@@ -129,12 +129,25 @@ export const AddTeamsToTableScreen = () => {
     }
   }, [effectiveTeamToEdit, setFormValues]);
 
+  const userTeamPlayed = useMemo(() => {
+    const normClub = career?.clubName?.trim().toLowerCase();
+    if (!normClub) return undefined;
+    const sourceRows = tableRows.length > 0 ? tableRows : season?.table || [];
+    const userRow = sourceRows.find(
+      (r) => r.name?.trim().toLowerCase() === normClub,
+    );
+    return userRow ? userRow.played : undefined;
+  }, [career?.clubName, tableRows, season?.table]);
+
   const { formFields } = useTableTeamForm({
     addedTeamNames,
     resolvedTeamToEdit: fetchedTeamToEdit,
+    userTeamPlayed,
   });
-  const { isSaving, saveTableTeam, deleteTableTeam } =
-    useTableTeamActions(fetchedTeamToEdit);
+  const { isSaving, saveTableTeam, deleteTableTeam } = useTableTeamActions(
+    fetchedTeamToEdit,
+    userTeamPlayed,
+  );
   const { confirm } = useToast();
 
   const actionClick = async (action: string) => {
@@ -155,6 +168,7 @@ export const AddTeamsToTableScreen = () => {
     const liveStats = resolveTableTeamStatValues(
       formValues,
       effectiveTeamToEdit,
+      userTeamPlayed,
     );
     const liveName =
       formValues.teamName?.trim() || effectiveTeamToEdit.name || "";

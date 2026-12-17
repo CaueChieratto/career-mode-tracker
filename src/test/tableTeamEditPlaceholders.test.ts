@@ -204,4 +204,87 @@ describe("campos numericos da edicao da tabela", () => {
       team: payload,
     });
   });
+
+  it("usa o numero de jogos do time do usuario como placeholder e default ao adicionar novo time", async () => {
+    expect(getTableTeamStatPlaceholders(undefined, 14)).toEqual({
+      played: "14",
+    });
+
+    expect(
+      resolveTableTeamStatValues(getEmptyTableTeamStatFormValues(), undefined, 14),
+    ).toMatchObject({
+      played: 14,
+      won: 0,
+      drawn: 0,
+      lost: 0,
+    });
+
+    expect(
+      resolveTableTeamStatValues(
+        { ...getEmptyTableTeamStatFormValues(), played: "16" },
+        undefined,
+        14,
+      ),
+    ).toMatchObject({
+      played: 16,
+    });
+
+    const onClose = vi.fn();
+    mocks.context = {
+      career: {
+        id: "career-1",
+        clubName: "FC Barcelona",
+      } as Career,
+      season: {
+        id: "season-1",
+        teams: [{ name: "Real Madrid", badge: "rm.png" }],
+        table: [{ id: "barca-row", name: "FC Barcelona", played: 14 }],
+      } as unknown as ClubData,
+      formValues: {
+        teamName: "Real Madrid",
+        ...getEmptyTableTeamStatFormValues(),
+      },
+      onClose,
+    };
+    mocks.addTeamToTable.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useTableTeamActions(undefined, 14));
+    await act(async () => result.current.saveTableTeam());
+
+    expect(mocks.addTeamToTable).toHaveBeenCalledTimes(1);
+    const payload = mocks.addTeamToTable.mock.calls[0]?.[2];
+    expect(payload).toMatchObject({
+      name: "Real Madrid",
+      played: 14,
+    });
+  });
+
+  it("usa o numero de jogos do time do usuario como placeholder e default tambem ao editar outro time", async () => {
+    expect(getTableTeamStatPlaceholders(existingTeam, 14)).toMatchObject({
+      played: "14",
+      won: "1",
+    });
+
+    expect(
+      resolveTableTeamStatValues(
+        getEmptyTableTeamStatFormValues(),
+        existingTeam,
+        14,
+      ),
+    ).toMatchObject({
+      played: 14,
+      won: 1,
+    });
+
+    expect(
+      resolveTableTeamStatValues(
+        { ...getEmptyTableTeamStatFormValues(), played: "15" },
+        existingTeam,
+        14,
+      ),
+    ).toMatchObject({
+      played: 15,
+      won: 1,
+    });
+  });
 });

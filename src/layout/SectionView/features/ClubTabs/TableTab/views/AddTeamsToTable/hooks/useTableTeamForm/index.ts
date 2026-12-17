@@ -8,6 +8,7 @@ import { TableRowData } from "../../../../../../../../../common/interfaces/Table
 interface UseTableTeamFormParams {
   addedTeamNames?: string[];
   resolvedTeamToEdit?: TableRowData;
+  userTeamPlayed?: number;
 }
 
 const normalizeTeamName = (name?: string): string =>
@@ -24,6 +25,7 @@ const normalizeLeagueKey = (name?: string): string =>
 export function useTableTeamForm({
   addedTeamNames = [],
   resolvedTeamToEdit,
+  userTeamPlayed,
 }: UseTableTeamFormParams = {}) {
   const { career, season, formValues, teamId, teamToEdit } =
     useAddTeamsToTableContext();
@@ -159,9 +161,15 @@ export function useTableTeamForm({
         teamOptions,
         hasSelectedTeam,
         isEditing,
-        getTableTeamStatPlaceholders(effectiveTeamToEdit),
+        getTableTeamStatPlaceholders(effectiveTeamToEdit, userTeamPlayed),
       ),
-    [teamOptions, hasSelectedTeam, isEditing, effectiveTeamToEdit],
+    [
+      teamOptions,
+      hasSelectedTeam,
+      isEditing,
+      effectiveTeamToEdit,
+      userTeamPlayed,
+    ],
   );
 
   return { formFields };

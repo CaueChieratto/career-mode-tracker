@@ -13,14 +13,18 @@ const ISO_EUROPEAN_CODES = [
   "SCO",
 ];
 
+export const isEuropeanCalendar = (nation?: string | null): boolean =>
+  Boolean(
+    isEuropeanSeason(nation || undefined) ||
+      (nation && ISO_EUROPEAN_CODES.includes(nation.toUpperCase())),
+  );
+
 export const getSeasonDateRange = (
   seasonNumber: number,
   careerCreatedAt: unknown,
   nation: string,
 ): { startDate: Date; endDate: Date } => {
-  const isEuropean =
-    isEuropeanSeason(nation) ||
-    ISO_EUROPEAN_CODES.includes(nation?.toUpperCase?.());
+  const isEuropean = isEuropeanCalendar(nation);
 
   const startYear = getSeasonStartYear(careerCreatedAt, seasonNumber);
 

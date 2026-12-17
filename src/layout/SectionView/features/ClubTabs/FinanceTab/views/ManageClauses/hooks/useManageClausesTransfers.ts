@@ -20,6 +20,9 @@ import { Contract } from "../../../../../../../../common/interfaces/playersInfo/
 import {
   isContractedArrivalTransfer,
   hasArrivalActiveClauses,
+  hasPendingPayableInstallments,
+  isArrivalContractSold,
+  isIncomingLoanWithExercisedBuyOption,
   hasIncomingLoanEnded,
   hasOutgoingLoanEnded,
   findOutgoingLoanForReturnArrival,
@@ -287,12 +290,15 @@ export const useManageClausesTransfers = ({
           const isNextSeasonAgreement = isNextSeasonTiming(c.timing);
           const isNextWindowAgreement = isNextWindowTiming(c.timing);
           const hasClauses = hasTransferActiveClauses(c);
+          const isIncomingLoanBought = isIncomingLoanWithExercisedBuyOption(c);
           const isExplicitlyNotLoan =
             Boolean(c.fromLoanBuyOption) ||
             c.isLoan === false ||
-            Number(c.sellValue) > 0;
+            Number(c.sellValue) > 0 ||
+            isIncomingLoanBought;
           const isOutgoingLoan = Boolean(
-            c.isLoan || (p.loan && !isExplicitlyNotLoan),
+            (c.isLoan && !isIncomingLoanBought) ||
+              (p.loan && !isExplicitlyNotLoan),
           );
 
           if (
@@ -432,6 +438,18 @@ export const useManageClausesTransfers = ({
         if (
           !isContractedArrivalTransfer(p, c, idx, career, season.seasonNumber)
         ) {
+          return;
+        }
+
+        if (isArrivalContractSold(p, c, idx)) {
+          if (hasPendingPayableInstallments(c)) {
+            list.push({
+              player: p,
+              contract: c,
+              contractIndex: idx,
+              direction: "arrivals",
+            });
+          }
           return;
         }
 

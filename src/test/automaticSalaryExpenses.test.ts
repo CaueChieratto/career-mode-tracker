@@ -2127,5 +2127,99 @@ describe("Despesas Automáticas com Salários Semanais (Padrão FC Barcelona - 3
         expect(resCubarsi!.amount).toBe(4400000);
       });
     });
+
+    describe("Fechamento salarial até o último dia da temporada após último jogo", () => {
+      it("calendário europeu: último jogo em Maio estende o cálculo salarial até 30/06", () => {
+        const yamals = [
+          createPlayer({ id: "yamal_19", name: "Lamine Yamal", salary: 70000 }),
+        ];
+        const mayMatch = createMatch({
+          matchesId: "m_may_final",
+          date: "25/05/2027",
+          status: "FINISHED",
+        });
+        const season: ClubData = {
+          id: "s_eu_may",
+          seasonNumber: 1,
+          players: yamals,
+          matches: [mayMatch],
+        };
+
+        const res = calculateConsolidatedSeasonSalaryExpense({
+          career: { createdAt: "2026-07-01T12:00:00Z", nation: "ESP" },
+          season,
+        });
+
+        expect(res).not.toBeNull();
+        // 01/07/2026 até 30/06/2027 = 364 dias (328 até 25/05 + 36 até 30/06)
+        expect(res!.toDayMonth).toBe("30/06");
+        expect(res!.totalDays).toBe(364);
+        expect(res!.intervals).toHaveLength(2);
+        expect(res!.intervals[1].id).toBe("salary_auto_s_eu_may_season_end");
+        expect(res!.intervals[1].toDayMonth).toBe("30/06");
+        expect(res!.amount).toBe(3640000);
+      });
+
+      it("calendário europeu: não estende até 30/06 se houver partida agendada após o último jogo finalizado", () => {
+        const players = [
+          createPlayer({ id: "pedri_8", name: "Pedri", salary: 70000 }),
+        ];
+        const aprilMatch = createMatch({
+          matchesId: "m_apr_1",
+          date: "20/04/2027",
+          status: "FINISHED",
+        });
+        const mayScheduled = createMatch({
+          matchesId: "m_may_sched",
+          date: "18/05/2027",
+          status: "SCHEDULED",
+        });
+        const season: ClubData = {
+          id: "s_eu_sched",
+          seasonNumber: 1,
+          players,
+          matches: [aprilMatch, mayScheduled],
+        };
+
+        const res = calculateConsolidatedSeasonSalaryExpense({
+          career: { createdAt: "2026-07-01T12:00:00Z", nation: "ESP" },
+          season,
+        });
+
+        expect(res).not.toBeNull();
+        expect(res!.toDayMonth).toBe("20/04");
+        expect(res!.intervals).toHaveLength(1);
+      });
+
+      it("calendário não europeu: último jogo em Dezembro/Novembro estende o cálculo salarial até 31/12", () => {
+        const players = [
+          createPlayer({ id: "raphinha_11", name: "Raphinha", salary: 70000 }),
+        ];
+        const decMatch = createMatch({
+          matchesId: "m_dec_final",
+          date: "08/12/2026",
+          status: "FINISHED",
+        });
+        const season: ClubData = {
+          id: "s_br_dec",
+          seasonNumber: 1,
+          players,
+          matches: [decMatch],
+        };
+
+        const res = calculateConsolidatedSeasonSalaryExpense({
+          career: { createdAt: "2026-01-01T12:00:00Z", nation: "Brasil" },
+          season,
+        });
+
+        expect(res).not.toBeNull();
+        // 01/01/2026 até 31/12/2026 = 364 dias (341 até 08/12 + 23 até 31/12)
+        expect(res!.toDayMonth).toBe("31/12");
+        expect(res!.totalDays).toBe(364);
+        expect(res!.intervals).toHaveLength(2);
+        expect(res!.intervals[1].toDayMonth).toBe("31/12");
+        expect(res!.amount).toBe(3640000);
+      });
+    });
   });
 });
