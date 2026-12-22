@@ -27,8 +27,8 @@ export const AddFinancialEntryProvider: React.FC<
 }) => {
   const formRef = useRef<HTMLFormElement>(null);
   const [editingEntry, setEditingEntry] = useState<FinancialEntry | null>(null);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [highlightedCategory, setHighlightedCategory] = useState<string | null>(null);
+  const [searchCategory, setSearchCategory] = useState<string>("");
 
   const form = useFinancialEntryForm({
     career,
@@ -67,41 +67,9 @@ export const AddFinancialEntryProvider: React.FC<
 
   const handleSelectCategoryOption = useCallback(
     (option: string, field: Field) => {
-      const trimmed = option.trim().toLowerCase();
-      const hasMatchingEntry = entriesList.entries.some(
-        (e) => e.type === form.type && e.category?.trim().toLowerCase() === trimmed,
-      );
-
-      if (hasMatchingEntry) {
-        // Usado como busca: limpa o select após selecionar e rola até onde o dado está
-        form.setCategory("");
-        setHighlightedCategory(option);
-
-        setTimeout(() => {
-          try {
-            const allCategoryElements = Array.from(
-              document.querySelectorAll<HTMLElement>("[data-category]"),
-            );
-            const target = allCategoryElements.find(
-              (el) => el.getAttribute("data-category")?.trim().toLowerCase() === trimmed,
-            );
-
-            if (target && typeof target.scrollIntoView === "function") {
-              target.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
-          } catch {
-            // Silencioso em ambientes headless/JSDOM
-          }
-        }, 50);
-
-        setTimeout(() => {
-          setHighlightedCategory(null);
-        }, 2000);
-      } else {
-        form.handleInputChange({ target: { name: field.id, value: option } }, field);
-      }
+      form.handleInputChange({ target: { name: field.id, value: option } }, field);
     },
-    [form, entriesList.entries],
+    [form],
   );
 
   const actions = useFinancialEntryActions({
@@ -144,6 +112,9 @@ export const AddFinancialEntryProvider: React.FC<
     handleAddNewCategory: form.handleAddNewCategory,
     parsedAmount: form.parsedAmount,
     formValues: form.formValues,
+    activePlaceholderValues: form.activePlaceholderValues,
+    searchCategory,
+    setSearchCategory,
     formSections: form.formSections,
     handleInputChange: form.handleInputChange,
     handleInputBlur: form.handleInputBlur,
@@ -157,8 +128,6 @@ export const AddFinancialEntryProvider: React.FC<
     handleCancelEdit,
     handleDeleteEntry: actions.handleDeleteEntry,
     handleRedirectToSource: actions.handleRedirectToSource,
-    deleteConfirmId,
-    setDeleteConfirmId,
     highlightedCategory,
     setHighlightedCategory,
     handleSelectCategoryOption,

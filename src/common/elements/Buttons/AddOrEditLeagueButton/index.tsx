@@ -8,6 +8,7 @@ export type AddOrEditLeagueButtonProps = {
   onClick: () => void;
   addLabel?: string;
   editLabel?: string;
+  variant?: "default" | "grouped-footer";
 };
 
 export const AddOrEditLeagueButton = ({
@@ -15,8 +16,22 @@ export const AddOrEditLeagueButton = ({
   onClick,
   addLabel = "Adicionar Liga",
   editLabel = "Salvar Alterações",
+  variant = "default",
 }: AddOrEditLeagueButtonProps) => {
   const { clubColor } = useSeasonTheme();
+
+  if (variant === "grouped-footer") {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={Styles.grouped_footer_button}
+        style={{ backgroundColor: clubColor, borderColor: clubColor }}
+      >
+        {isEditing ? editLabel : addLabel}
+      </button>
+    );
+  }
 
   return (
     <ContainerButton className={Styles.container_button}>

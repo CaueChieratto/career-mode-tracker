@@ -31,6 +31,7 @@ export const AddMatchStatsPlayerScreen = ({
     isGoalkeeper,
     formFields,
     formValues,
+    activePlaceholderValues,
     isPlayerInLineup,
     handleLocalBooleanChange,
     handleKeyDown,
@@ -60,10 +61,12 @@ export const AddMatchStatsPlayerScreen = ({
     >
       {formFields.map((section, index) => (
         <FormSection
+          variant="grouped"
           key={index}
           title={section.title}
           rows={section.fields}
           formValues={formValues}
+          activePlaceholderValues={activePlaceholderValues}
           isEditing={true}
           isGoalkeeper={isGoalkeeper}
           onBooleanChange={handleLocalBooleanChange}

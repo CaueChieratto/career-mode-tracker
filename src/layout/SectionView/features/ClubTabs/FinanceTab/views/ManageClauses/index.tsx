@@ -14,6 +14,7 @@ export interface ManageClausesProps {
   initialTab?: "renewals" | "arrivals" | "exit";
   selectedPlayerName?: string;
   selectedProposalId?: string;
+  autoOpenPlayerTerms?: boolean;
 }
 
 export const ManageClauses: React.FC<ManageClausesProps> = (props) => (

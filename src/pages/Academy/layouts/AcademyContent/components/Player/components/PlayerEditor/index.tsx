@@ -11,7 +11,8 @@ import { TEXTS } from "../../containers/CreateAcademyPlayerForm/constants/TEXTS"
 import ReturnLoanConfirmModal from "../../../../../../../../ui/modals/ReturnLoanConfirmModal";
 import { useAcademyContext } from "../../../../../contexts/AcademyContext/hooks/useAcademyContext";
 import { getSeasonStartYear } from "../../../../utils/getSeasonStartYear";
-import { FormInput } from "../../../FormInput";
+import MaskedNumberInput from "../../../../../../../../components/MaskedNumberInput";
+import FormInputStyles from "../../../FormInput/FormInput.module.css";
 import { isEuropeanSeason } from "../../../../utils/isEuropeanSeason";
 
 export const PlayerEditor = () => {
@@ -88,23 +89,24 @@ export const PlayerEditor = () => {
             className={Styles.contentBox}
             style={{ display: "flex", flexDirection: "column", gap: "16px" }}
           >
-            <FormInput
-              label={
-                selectedPlayer.status === "promoted"
+            <div className={FormInputStyles.inputGroup}>
+              <label htmlFor="exitDate">
+                {selectedPlayer.status === "promoted"
                   ? "Data da Promoção"
-                  : "Data da Dispensa"
-              }
-              placeholder="DD/MM"
-              value={exitDate}
-              maxLength={5}
-              onChange={(e) => {
-                let val = e.target.value.replace(/\D/g, "");
-                if (val.length > 2) {
-                  val = val.substring(0, 2) + "/" + val.substring(2, 4);
-                }
-                setExitDate(val);
-              }}
-            />
+                  : "Data da Dispensa"}
+              </label>
+              <MaskedNumberInput
+                id="exitDate"
+                name="exitDate"
+                mode="date-short"
+                maxDigits={4}
+                placeholder="DD/MM"
+                value={exitDate}
+                maxLength={5}
+                className={FormInputStyles.maskedInput}
+                onChange={(e) => setExitDate(e.target.value)}
+              />
+            </div>
             <Button
               className={Styles.saveBtn}
               type="submit"

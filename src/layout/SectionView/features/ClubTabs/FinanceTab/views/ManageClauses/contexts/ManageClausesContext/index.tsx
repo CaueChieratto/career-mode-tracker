@@ -21,6 +21,8 @@ export interface ManageClausesProviderProps extends ManageClausesProps {
   children: React.ReactNode;
 }
 
+const consumedAutoOpenProposalIds = new Set<string>();
+
 export const ManageClausesProvider: React.FC<ManageClausesProviderProps> = ({
   career,
   season,
@@ -30,6 +32,7 @@ export const ManageClausesProvider: React.FC<ManageClausesProviderProps> = ({
   initialTab,
   selectedPlayerName,
   selectedProposalId,
+  autoOpenPlayerTerms,
   children,
 }) => {
   const { clubColor } = useSeasonTheme();
@@ -87,6 +90,32 @@ export const ManageClausesProvider: React.FC<ManageClausesProviderProps> = ({
       .filter((p) => !p.sell && !p.incomingLoan)
       .map((p) => p.name);
   }, [season.players]);
+
+  useEffect(() => {
+    if (
+      !autoOpenPlayerTerms ||
+      !selectedProposalId ||
+      !onOpenScreen ||
+      consumedAutoOpenProposalIds.has(selectedProposalId)
+    ) {
+      return;
+    }
+    const found = transfers.proposals.find((p) => p.id === selectedProposalId);
+    if (found) {
+      consumedAutoOpenProposalIds.add(selectedProposalId);
+      onOpenScreen({
+        key: "proposalPlayerTerms",
+        proposalId: selectedProposalId,
+        seasonId: season.id,
+      });
+    }
+  }, [
+    autoOpenPlayerTerms,
+    selectedProposalId,
+    onOpenScreen,
+    transfers.proposals,
+    season.id,
+  ]);
 
   const { setLocalVersion } = transfers;
 
@@ -254,6 +283,7 @@ export const ManageClausesProvider: React.FC<ManageClausesProviderProps> = ({
 
     editingValues: actions.editingValues,
     setEditingValues: actions.setEditingValues,
+    activePlaceholderValues: actions.activePlaceholderValues,
     editingBooleans: actions.editingBooleans,
     setEditingBooleans: actions.setEditingBooleans,
     editingBonuses: actions.editingBonuses,

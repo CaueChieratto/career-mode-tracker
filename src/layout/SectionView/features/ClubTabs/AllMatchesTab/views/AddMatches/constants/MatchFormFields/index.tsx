@@ -26,10 +26,12 @@ export const getMatchFormFields = (
       {
         id: "date",
         name: isSpecificMonth ? `Dia de ${selectedMonth}` : "Data",
-        inputType: "text",
+        numberMode: isSpecificMonth ? "day-only" : "date-short",
+        maxDigits: isSpecificMonth ? 2 : 4,
         placeholder: isSpecificMonth ? "DD" : "DD/MM",
         icon: <LuCalendarClock />,
         maxLength: isSpecificMonth ? 2 : 5,
+        colSpan: 5,
       },
       {
         id: "league",
@@ -38,6 +40,7 @@ export const getMatchFormFields = (
         placeholder: "Selecione...",
         icon: <IoMdTrophy />,
         options: leagueOptions,
+        colSpan: 7,
       },
     ],
     [
@@ -89,6 +92,7 @@ export const getMatchFormFields = (
       name: "É eliminatório?",
       icon: <IoShieldHalfOutline />,
       checkbox: true,
+      compactRow: true,
     },
   ]);
 
@@ -111,6 +115,7 @@ export const getMatchFormFields = (
           name: "É jogo de volta?",
           icon: <IoShieldHalfOutline />,
           checkbox: true,
+          compactRow: true,
         },
       ]);
     }

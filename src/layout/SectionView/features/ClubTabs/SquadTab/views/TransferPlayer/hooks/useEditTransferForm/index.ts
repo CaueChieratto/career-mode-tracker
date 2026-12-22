@@ -60,8 +60,12 @@ export const useEditTransferForm = ({
     return {
       isRetirement:
         contract.leftClub === "Aposentou" ||
-        contract.leftClub === "Aposentadoria",
-      isEndContract: contract.leftClub === "Fim de Contrato",
+        contract.leftClub === "Aposentadoria" ||
+        contract.leftClub === "Encerrou a Carreira",
+      isEndContract:
+        contract.leftClub === "Fim de Contrato" ||
+        contract.leftClub === "Passes Livres",
+      isContractTermination: contract.leftClub === "Rescisão de Contrato",
       isReturnLoan: false,
       hasInstallments: Boolean(contract.installments),
       hasPlayerSwap: Boolean(
@@ -483,6 +487,7 @@ export const useEditTransferForm = ({
 
       if (id === "isRetirement" && value) {
         next.isEndContract = false;
+        next.isContractTermination = false;
         next.hasInstallments = false;
         next.hasPlayerSwap = false;
         next.hasBonus = false;
@@ -490,6 +495,15 @@ export const useEditTransferForm = ({
         setBonuses([]);
       } else if (id === "isEndContract" && value) {
         next.isRetirement = false;
+        next.isContractTermination = false;
+        next.hasInstallments = false;
+        next.hasPlayerSwap = false;
+        next.hasBonus = false;
+        next.hasOtherClauses = false;
+        setBonuses([]);
+      } else if (id === "isContractTermination" && value) {
+        next.isRetirement = false;
+        next.isEndContract = false;
         next.hasInstallments = false;
         next.hasPlayerSwap = false;
         next.hasBonus = false;

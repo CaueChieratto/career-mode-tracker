@@ -388,10 +388,7 @@ export const mapFormDataToPlayerData = (
     loan: player ? player.loan : false,
     incomingLoan: player ? player.incomingLoan : isIncomingLoan,
     ballonDor: player?.ballonDor ?? 0,
-    statsLeagues: player?.statsLeagues ?? [],
-    ...(player?.manualStatsLeagues
-      ? { manualStatsLeagues: player.manualStatsLeagues }
-      : {}),
+    statsLeagues: player?.manualStatsLeagues ?? player?.statsLeagues ?? [],
     ...(player
       ? { playedWithUs }
       : (playedWithUs ? { playedWithUs } : {})),

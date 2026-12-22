@@ -35,10 +35,7 @@ export function AddSquad_PlayerScreen(props?: Partial<AddSquadPlayerProps>) {
       if (!player) return;
       setDraftPlayerFields({
         name: values.playerName || values.name || player.name,
-        shirtNumber:
-          values.shirtNumber !== undefined
-            ? values.shirtNumber
-            : player.shirtNumber,
+        shirtNumber: values.shirtNumber || player.shirtNumber,
         nation: values.nation || player.nation,
         position: values.position || player.position,
       });

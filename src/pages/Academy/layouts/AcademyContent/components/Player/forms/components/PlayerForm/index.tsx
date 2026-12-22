@@ -17,6 +17,7 @@ export const PlayerForm = (props: PlayerFormProps) => {
 
   return (
     <AcademyFormRenderer
+      variant="grouped"
       formRows={formRows}
       onSubmit={submit}
       submitText={props.texts.submitText}

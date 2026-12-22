@@ -43,6 +43,7 @@ export const AddStatsMatchScreen = ({
     >
       {fields.map((section, index) => (
         <FormSection
+          variant="grouped"
           isMatch
           key={index}
           title={section.title}

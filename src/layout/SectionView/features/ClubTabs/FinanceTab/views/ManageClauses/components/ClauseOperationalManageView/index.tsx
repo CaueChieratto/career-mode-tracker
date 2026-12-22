@@ -5,11 +5,11 @@ import { TransferItem } from "../../types";
 import { TransferBonus } from "../../../../../../../../../common/interfaces/playersInfo/transferTerms";
 import { TransferProposal } from "../../../../../../../../../common/interfaces/proposals/transferProposal";
 import { ClauseSectionDrawer } from "../../../../../../../../../components/ClauseSectionDrawer";
+import MaskedNumberInput from "../../../../../../../../../components/MaskedNumberInput";
 import {
   formatDisplayValue,
   parseValue,
 } from "../../../../../../../../../common/utils/FormatValue";
-import { formatDateInputShort } from "../../../../../../../../../common/utils/Date";
 import { isValidShortDate } from "../../helpers/manageClausesFormatters";
 import { resolveContractPlayerClauses } from "../../../../../../../../../common/helpers/contractPlayerClauses";
 import {
@@ -721,11 +721,17 @@ export const ClauseOperationalManageView: React.FC<
                 (s) => s.id === activeTransferItem.contract.seasonId,
               ) ||
               career.clubData?.[career.clubData.length - 1];
+            const renewalSinceDate =
+              activeTransferItem.contract.isRenewal ||
+              activeTransferItem.contract.contractDetails?.isRenewal
+                ? activeTransferItem.contract.dataArrival
+                : undefined;
             const playerSeasonStats = isPerOccurrence
               ? calculatePlayerSeasonStats(
                   activeTransferItem.player.id,
                   activeSeasonForPlayer?.matches || [],
                   career.clubName,
+                  renewalSinceDate,
                 )
               : undefined;
             const perOccurrenceProgress =
@@ -1143,13 +1149,14 @@ export const ClauseOperationalManageView: React.FC<
                       <label className={Styles.sellOnLabel}>
                         Valor Total da Venda Futura
                       </label>
-                      <input
-                        type="text"
+                      <MaskedNumberInput
+                        mode="currency-compact"
+                        maxDigits={12}
                         className={Styles.sellOnInput}
                         placeholder="Ex: 0.5k, 5k, 5m, 5b"
                         value={sellOnTotalInput}
                         onChange={(e) => setSellOnTotalInput(e.target.value)}
-                        data-testid="sellon-total-input"
+                        dataTestId="sellon-total-input"
                       />
                     </div>
 
@@ -1157,18 +1164,15 @@ export const ClauseOperationalManageView: React.FC<
                       <label className={Styles.sellOnLabel}>
                         Data da Venda (DD/MM)
                       </label>
-                      <input
-                        type="text"
+                      <MaskedNumberInput
+                        mode="date-short"
+                        maxDigits={4}
                         className={Styles.sellOnInput}
                         placeholder="01/07"
                         maxLength={5}
                         value={sellOnDateInput}
-                        onChange={(e) =>
-                          setSellOnDateInput(
-                            formatDateInputShort(e.target.value),
-                          )
-                        }
-                        data-testid="sellon-date-input"
+                        onChange={(e) => setSellOnDateInput(e.target.value)}
+                        dataTestId="sellon-date-input"
                       />
                     </div>
                   </div>
@@ -1249,18 +1253,17 @@ export const ClauseOperationalManageView: React.FC<
                     <label className={Styles.sellOnLabel}>
                       Data em que exerceu a opção (DD/MM)
                     </label>
-                    <input
-                      type="text"
+                    <MaskedNumberInput
+                      mode="date-short"
+                      maxDigits={4}
                       className={Styles.sellOnInput}
                       placeholder="Ex: 15/01"
                       maxLength={5}
                       value={loanBuyOptionDateInput}
                       onChange={(e) =>
-                        setLoanBuyOptionDateInput(
-                          formatDateInputShort(e.target.value),
-                        )
+                        setLoanBuyOptionDateInput(e.target.value)
                       }
-                      data-testid="loan-buy-option-date-input"
+                      dataTestId="loan-buy-option-date-input"
                     />
                   </div>
                 </div>

@@ -187,6 +187,7 @@ export const useTransferForm = ({
   const [booleanValues, setBooleanValues] = useState<BooleanValues>({
     isRetirement: false,
     isEndContract: false,
+    isContractTermination: false,
     isReturnLoan: false,
     hasInstallments: false,
     hasPlayerSwap: false,
@@ -332,8 +333,12 @@ export const useTransferForm = ({
     setBooleanValues({
       isRetirement:
         contract.leftClub === "Aposentou" ||
-        contract.leftClub === "Aposentadoria",
-      isEndContract: contract.leftClub === "Fim de Contrato",
+        contract.leftClub === "Aposentadoria" ||
+        contract.leftClub === "Encerrou a Carreira",
+      isEndContract:
+        contract.leftClub === "Fim de Contrato" ||
+        contract.leftClub === "Passes Livres",
+      isContractTermination: contract.leftClub === "Rescisão de Contrato",
       isReturnLoan: false,
       hasInstallments: Boolean(contract.installments),
       hasPlayerSwap: Boolean(
@@ -572,8 +577,18 @@ export const useTransferForm = ({
   const handleBooleanChangeWrapper = (id: string, value: boolean) => {
     setBooleanValues((prev) => {
       const newVals = { ...prev, [id]: value };
-      if (id === "isRetirement" && value) newVals.isEndContract = false;
-      if (id === "isEndContract" && value) newVals.isRetirement = false;
+      if (id === "isRetirement" && value) {
+        newVals.isEndContract = false;
+        newVals.isContractTermination = false;
+      }
+      if (id === "isEndContract" && value) {
+        newVals.isRetirement = false;
+        newVals.isContractTermination = false;
+      }
+      if (id === "isContractTermination" && value) {
+        newVals.isRetirement = false;
+        newVals.isEndContract = false;
+      }
       return newVals;
     });
     if (id === "hasBuyOption" && !value) {
@@ -774,7 +789,9 @@ export const useTransferForm = ({
             ? "Aposentadoria registrada com sucesso!"
             : booleanValues.isEndContract
               ? "Término de contrato registrado com sucesso!"
-              : activeTab === 1
+              : booleanValues.isContractTermination
+                ? "Rescisão de contrato registrada com sucesso!"
+                : activeTab === 1
                 ? "Venda registrada com sucesso!"
                 : booleanValues.isReturnLoan
                   ? "Jogador retornado com sucesso!"
@@ -1034,13 +1051,7 @@ export const useTransferForm = ({
       return null;
     }
 
-    if (activeTab === 1) {
-      const rawSellValue = parseValue(formValues.sellValue || "0");
-      if (!formValues.sellValue || rawSellValue <= 0) {
-        toast.warning("Por favor, informe o valor da venda do jogador.");
-        return null;
-      }
-    } else if (activeTab === 2) {
+    if (activeTab === 2) {
       if (!formValues.loanDuration) {
         toast.warning("Por favor, selecione a duração do empréstimo.");
         return null;
@@ -1182,7 +1193,9 @@ export const useTransferForm = ({
             ? "Aposentadoria registrada com sucesso!"
             : booleanValues.isEndContract
               ? "Término de contrato registrado com sucesso!"
-              : activeTab === 1
+              : booleanValues.isContractTermination
+                ? "Rescisão de contrato registrada com sucesso!"
+                : activeTab === 1
                 ? "Venda registrada com sucesso!"
                 : booleanValues.isReturnLoan
                   ? "Jogador retornado com sucesso!"
@@ -1213,7 +1226,9 @@ export const useTransferForm = ({
     Boolean(editTransfer) ||
     (!proposalId &&
       ((activeTab === 1 &&
-        (booleanValues.isRetirement || booleanValues.isEndContract)) ||
+        (booleanValues.isRetirement ||
+          booleanValues.isEndContract ||
+          booleanValues.isContractTermination)) ||
         (activeTab === 2 &&
           (booleanValues.isReturnLoan || Boolean(player.loan)))));
 
@@ -1221,7 +1236,7 @@ export const useTransferForm = ({
     ? "Salvar Alterações"
     : isDirectExit
       ? activeTab === 1
-      ? "Confirmar Venda"
+      ? "Confirmar Saída"
       : booleanValues.isReturnLoan
         ? "Retornar Jogador"
         : player.loan

@@ -4,7 +4,6 @@ import { PlayerDataPayload } from "../../types/PlayerDataPayload";
 import { getFormattedArrivalDate } from "../getFormattedArrivalDate";
 import { FIFA_COUNTRY_CODES } from "../../../../../../../../../common/constants/FIFA_COUNTRY_CODES";
 import { FIFA_NATIONALITIES } from "../../../../../../../../../common/constants/FIFA_NATIONALITIES";
-import { formatDateInput } from "../../../../../../../../../common/utils/Date";
 
 type GetFormRowsParams = {
   texts: PlayerFormTexts;
@@ -37,6 +36,9 @@ export const getFormRows = ({
   editingAttribute,
   seasonStartYear,
 }: GetFormRowsParams): FieldConfig[][] => {
+  const isPlaceholderMode = Boolean(
+    initialData || isEvolution || editingAttribute,
+  );
   const allCountries = Object.keys(FIFA_COUNTRY_CODES);
   const filteredCountries = nationality
     ? allCountries.filter((code) => code.includes(nationality))
@@ -45,40 +47,49 @@ export const getFormRows = ({
   const ageField: FieldConfig = {
     name: "age",
     label: texts.ageLabel,
-    placeholder: texts.agePlaceholder,
+    placeholder:
+      isPlaceholderMode && initialData?.age !== undefined
+        ? String(initialData.age)
+        : texts.agePlaceholder,
     type: "number",
-    required: true,
+    required: !isPlaceholderMode,
     min: 13,
     max: 99,
-    defaultValue: initialData?.age,
+    defaultValue: isPlaceholderMode ? undefined : initialData?.age,
     onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
   };
+
+  const birthDateDefault =
+    initialData?.birthDate ||
+    (initialData?.age && seasonStartYear
+      ? `01/01/${seasonStartYear - initialData.age}`
+      : "");
 
   const birthDateField: FieldConfig = {
     name: "birthDate",
     label: texts.birthDateLabel || "Data de Nascimento",
-    placeholder: texts.birthDatePlaceholder || "DD/MM/AAAA",
-    type: "text",
+    placeholder:
+      isPlaceholderMode && birthDateDefault
+        ? birthDateDefault
+        : texts.birthDatePlaceholder || "DD/MM/AAAA",
+    numberMode: "date-full",
+    maxDigits: 8,
     maxLength: 10,
-    defaultValue:
-      initialData?.birthDate ||
-      (initialData?.age && seasonStartYear
-        ? `01/01/${seasonStartYear - initialData.age}`
-        : ""),
+    defaultValue: isPlaceholderMode ? undefined : birthDateDefault,
     hideOnEvolution: true,
-    onInput: (e) => {
-      e.currentTarget.value = formatDateInput(e.currentTarget.value);
-    },
   };
 
   const shirtNumberField: FieldConfig = {
     name: "shirtNumber",
     label: texts.shirtNumberLabel || "Numeração",
-    placeholder: texts.shirtNumberPlaceholder || "Ex: 10",
+    placeholder:
+      isPlaceholderMode && initialData?.shirtNumber !== undefined
+        ? String(initialData.shirtNumber)
+        : texts.shirtNumberPlaceholder || "Ex: 10",
     type: "number",
     min: 1,
     max: 99,
-    defaultValue: initialData?.shirtNumber,
+    defaultValue: isPlaceholderMode ? undefined : initialData?.shirtNumber,
     onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
     hideOnEvolution: true,
   };
@@ -86,10 +97,13 @@ export const getFormRows = ({
   const nameField: FieldConfig = {
     name: "name",
     label: texts.nameLabel,
-    placeholder: texts.namePlaceholder,
+    placeholder:
+      isPlaceholderMode && initialData?.name
+        ? initialData.name
+        : texts.namePlaceholder,
     type: "text",
-    required: true,
-    defaultValue: initialData?.name,
+    required: !isPlaceholderMode,
+    defaultValue: isPlaceholderMode ? undefined : initialData?.name,
     hideOnEvolution: true,
   };
 
@@ -134,90 +148,95 @@ export const getFormRows = ({
   const overallField: FieldConfig = {
     name: "overall",
     label: texts.overallLabel,
-    placeholder: texts.overallPlaceholder,
+    placeholder:
+      isPlaceholderMode && initialData?.overall !== undefined
+        ? String(initialData.overall)
+        : texts.overallPlaceholder,
     type: "number",
-    required: true,
+    required: !isPlaceholderMode,
     min: 30,
     max: 99,
-    defaultValue: initialData?.overall,
+    defaultValue: isPlaceholderMode ? undefined : initialData?.overall,
     onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
   };
 
   const potentialField: FieldConfig = {
     name: "potential",
     label: texts.potentialLabel,
-    placeholder: texts.potentialPlaceholder,
-    type: "text",
-    required: true,
+    placeholder:
+      isPlaceholderMode && initialData?.potential
+        ? String(initialData.potential)
+        : texts.potentialPlaceholder,
+    numberMode: "range-pair",
+    maxDigits: 4,
+    required: !isPlaceholderMode,
     maxLength: 5,
     pattern: "\\d{2}-\\d{2}",
-    defaultValue: initialData?.potential,
-    onInput: (e) => {
-      let val = e.currentTarget.value.replace(/\D/g, "");
-      if (val.length > 2) {
-        val = val.substring(0, 2) + "-" + val.substring(2, 4);
-      }
-      e.currentTarget.value = val;
-    },
+    defaultValue: isPlaceholderMode ? undefined : initialData?.potential,
   };
 
   const heightField: FieldConfig = {
     name: "height",
     label: texts.heightLabel,
-    placeholder: texts.heightPlaceholder,
+    placeholder:
+      isPlaceholderMode && initialData?.height !== undefined
+        ? String(initialData.height)
+        : texts.heightPlaceholder,
     type: "number",
-    required: true,
+    required: !isPlaceholderMode,
     min: 100,
     max: 999,
-    defaultValue: initialData?.height,
+    defaultValue: isPlaceholderMode ? undefined : initialData?.height,
     onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 3)),
   };
 
   const weightField: FieldConfig = {
     name: "weight",
     label: texts.weightLabel,
-    placeholder: texts.weightPlaceholder,
+    placeholder:
+      isPlaceholderMode && initialData?.weight !== undefined
+        ? String(initialData.weight)
+        : texts.weightPlaceholder,
     type: "number",
-    required: true,
+    required: !isPlaceholderMode,
     min: 1,
     max: 99,
-    defaultValue: initialData?.weight,
+    defaultValue: isPlaceholderMode ? undefined : initialData?.weight,
     onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
   };
 
+  const arrivalDefault = getFormattedArrivalDate(initialData?.arrivalDate);
   const arrivalDateField: FieldConfig = {
     name: "arrivalDate",
     label: texts.arrivalDateLabel,
-    placeholder: texts.arrivalDatePlaceholder,
-    type: "text",
-    required: true,
+    placeholder:
+      isPlaceholderMode && arrivalDefault
+        ? arrivalDefault
+        : texts.arrivalDatePlaceholder,
+    numberMode: "date-short",
+    maxDigits: 4,
+    required: !isPlaceholderMode,
     maxLength: 5,
-    defaultValue: getFormattedArrivalDate(initialData?.arrivalDate),
+    defaultValue: isPlaceholderMode ? undefined : arrivalDefault,
     hideOnEvolution: true,
-    onInput: (e) => {
-      let val = e.currentTarget.value.replace(/\D/g, "");
-      if (val.length > 2) {
-        val = val.substring(0, 2) + "/" + val.substring(2, 4);
-      }
-      e.currentTarget.value = val;
-    },
   };
 
+  const hasInitialEvolutionDate = Boolean(
+    isPlaceholderMode && initialData?.evolutionDate,
+  );
   const evolutionDateField: FieldConfig = {
     name: "evolutionDate",
     label: texts.evolutionDateLabel,
-    placeholder: texts.evolutionDatePlaceholder,
-    type: "text",
-    required: true,
+    placeholder: hasInitialEvolutionDate
+      ? String(initialData?.evolutionDate)
+      : texts.evolutionDatePlaceholder,
+    numberMode: "date-short",
+    maxDigits: 4,
+    required: !hasInitialEvolutionDate,
     maxLength: 5,
-    defaultValue: initialData?.evolutionDate,
-    onInput: (e) => {
-      let val = e.currentTarget.value.replace(/\D/g, "");
-      if (val.length > 2) {
-        val = val.substring(0, 2) + "/" + val.substring(2, 4);
-      }
-      e.currentTarget.value = val;
-    },
+    defaultValue: hasInitialEvolutionDate
+      ? undefined
+      : initialData?.evolutionDate,
   };
 
   if (editingAttribute) {

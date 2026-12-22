@@ -10,6 +10,14 @@
   box-sizing: border-box;
 }
 
+.cardGrouped {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  padding: 12px 14px;
+}
+
 .cardRevenue {
   border-left: 4px solid #0bb32a;
 }

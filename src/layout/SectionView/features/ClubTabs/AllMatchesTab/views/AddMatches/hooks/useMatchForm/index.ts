@@ -55,13 +55,8 @@ export function useMatchForm() {
     const isKnockout = !!matchToEdit.isKnockout || !!matchToEdit.stage;
     const isReturnMatch = !!matchToEdit.isReturnMatch;
 
-    let initialDate = matchToEdit.date.substring(0, 5);
-    if (savedMonth !== "Tudo") {
-      initialDate = initialDate.substring(0, 2);
-    }
-
     setFormValues({
-      date: initialDate,
+      date: "",
       league: matchToEdit.league,
       opponentTeam,
       matchVenue: initialVenue,
@@ -340,5 +335,16 @@ export function useMatchForm() {
     ],
   );
 
-  return { formFields };
+  const activePlaceholderValues = useMemo<Record<string, string>>(() => {
+    if (!matchesId || !season) return {} as Record<string, string>;
+    const matchToEdit = season.matches?.find((m) => m.matchesId === matchesId);
+    if (!matchToEdit?.date) return {} as Record<string, string>;
+    let initialDate = matchToEdit.date.substring(0, 5);
+    if (savedMonth !== "Tudo") {
+      initialDate = initialDate.substring(0, 2);
+    }
+    return { date: initialDate };
+  }, [matchesId, season, savedMonth]);
+
+  return { formFields, activePlaceholderValues };
 }

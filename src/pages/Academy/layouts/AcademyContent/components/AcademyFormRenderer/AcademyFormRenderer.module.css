@@ -57,6 +57,54 @@
   opacity: 0.7;
 }
 
+.formContainerGrouped {
+  gap: 0;
+}
+
+.grouped_card_wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.grouped_input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--blackColor);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+
+.grouped_input::placeholder {
+  color: var(--text-placeholder);
+  font-weight: 500;
+}
+
+.grouped_input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.grouped_input[type="number"]::-webkit-outer-spin-button,
+.grouped_input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+  display: none;
+}
+
+.submitBtnGrouped {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+}
+
 .wrapper {
   display: flex;
   flex-direction: column;

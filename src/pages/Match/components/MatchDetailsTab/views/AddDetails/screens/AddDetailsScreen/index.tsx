@@ -25,6 +25,7 @@ export const AddDetailsScreen = ({
     isSaving,
     fields,
     formValues,
+    activePlaceholderValues,
     handleInputChange,
     handleBooleanChange,
     handleSelectOption,
@@ -50,11 +51,13 @@ export const AddDetailsScreen = ({
     >
       {fields.map((section, index) => (
         <FormSection
+          variant="grouped"
           isMatch
           key={index}
           title={section.title}
           rows={section.fields}
           formValues={formValues}
+          activePlaceholderValues={activePlaceholderValues}
           isEditing={true}
           onInputChange={handleInputChange}
           onBooleanChange={handleBooleanChange}

@@ -84,6 +84,9 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
   });
 
   const [bonuses, setBonuses] = useState<TransferBonus[]>([]);
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const [editingBonusIndex, setEditingBonusIndex] = useState<number | null>(
     null,
   );
@@ -150,10 +153,14 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
         if (isRenewal) {
           if (fState?.contractTime !== undefined && fState.contractTime !== "") {
             durationYears = fState.contractTime;
-          } else if (pNeg?.durationYears !== undefined && origYears > 0) {
+          } else if (
+            pNeg?.durationYears !== undefined &&
+            pNeg.durationYears > 0 &&
+            origYears > 0
+          ) {
             durationYears = String(Math.max(0, pNeg.durationYears - origYears));
           } else {
-            durationYears = "0";
+            durationYears = "";
           }
         } else {
           durationYears =
@@ -166,39 +173,72 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
           ? Math.max(1, origYears + (isNaN(extNum) ? 0 : Math.max(0, extNum)))
           : Math.max(1, isNaN(extNum) ? 1 : extNum);
 
-        const calculatedContractUntil =
-          fState?.contractUntil ||
-          pNeg?.contractUntil ||
-          calculateContractUntilFromYears(
-            totalDuration,
-            career.createdAt,
-            season.seasonNumber,
-            career.nation,
-          );
+        const isEmptyFreshRenewal =
+          isRenewal &&
+          !fState?.contractUntil &&
+          !pNeg?.contractUntil &&
+          !durationYears &&
+          !pNeg?.weeklyWage;
+
+        const calculatedContractUntil = isEmptyFreshRenewal
+          ? ""
+          : fState?.contractUntil ||
+            pNeg?.contractUntil ||
+            calculateContractUntilFromYears(
+              totalDuration,
+              career.createdAt,
+              season.seasonNumber,
+              career.nation,
+            );
+
+        const loadedSalary =
+          fState?.salary ||
+          (pNeg?.weeklyWage
+            ? formatDisplayValue(pNeg.weeklyWage, career.currency)
+            : "");
+        const loadedSigningBonus =
+          fState?.signingBonus ||
+          (pNeg?.signingBonus
+            ? formatDisplayValue(pNeg.signingBonus, career.currency)
+            : "");
+        const loadedAgentFee =
+          fState?.agentFee ||
+          (pNeg?.agentFee
+            ? formatDisplayValue(pNeg.agentFee, career.currency)
+            : "");
+        const loadedReleaseClause =
+          fState?.releaseClause ||
+          (pNeg?.releaseClause
+            ? formatDisplayValue(pNeg.releaseClause, career.currency)
+            : "");
+
+        const hasSavedContractTime = Boolean(
+          fState?.contractTime !== undefined && fState.contractTime !== ""
+            ? true
+            : isRenewal
+              ? pNeg?.durationYears !== undefined &&
+                pNeg.durationYears > 0 &&
+                origYears > 0
+              : Boolean(pNeg?.durationYears),
+        );
+
+        const nextPlaceholders: Record<string, string> = {};
+        if (loadedSalary) nextPlaceholders.salary = loadedSalary;
+        if (hasSavedContractTime && durationYears) {
+          nextPlaceholders.contractTime = durationYears;
+        }
+        if (loadedSigningBonus) nextPlaceholders.signingBonus = loadedSigningBonus;
+        if (loadedAgentFee) nextPlaceholders.agentFee = loadedAgentFee;
+        if (loadedReleaseClause) nextPlaceholders.releaseClause = loadedReleaseClause;
+        setActivePlaceholderValues(nextPlaceholders);
 
         setFormValues({
-          salary:
-            fState?.salary ||
-            (pNeg?.weeklyWage
-              ? formatDisplayValue(pNeg.weeklyWage, career.currency)
-              : ""),
-          contractTime: durationYears,
+          salary: "",
+          contractTime: hasSavedContractTime ? "" : durationYears,
           contractUntil: calculatedContractUntil,
-          signingBonus:
-            fState?.signingBonus ||
-            (pNeg?.signingBonus
-              ? formatDisplayValue(pNeg.signingBonus, career.currency)
-              : ""),
-          agentFee:
-            fState?.agentFee ||
-            (pNeg?.agentFee
-              ? formatDisplayValue(pNeg.agentFee, career.currency)
-              : ""),
-          releaseClause:
-            fState?.releaseClause ||
-            (pNeg?.releaseClause
-              ? formatDisplayValue(pNeg.releaseClause, career.currency)
-              : ""),
+          signingBonus: "",
+          agentFee: "",
+          releaseClause: "",
           wageAdjustmentType:
             fState?.wageAdjustmentType ||
             pNeg?.wageAdjustment?.direction ||
@@ -319,6 +359,11 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
         bonusValue: "",
       });
     }
+    setActivePlaceholderValues((prev) => {
+      const next = { ...prev };
+      delete next.bonusValue;
+      return next;
+    });
     setActiveDrawerKey(null);
     setEditingBonusIndex(null);
     setDrawerSnapshot(null);
@@ -328,7 +373,11 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
     const category = formValues.bonusCategory || "Objetivo atingido";
     const objective = (formValues.bonusObjective || "").trim();
     const targetLeague = (formValues.bonusLeague || "").trim();
-    const bonusVal = (formValues.bonusValue || "").trim();
+    const bonusVal = (
+      formValues.bonusValue ||
+      activePlaceholderValues.bonusValue ||
+      ""
+    ).trim();
 
     if (!objective) {
       toast.warning("Por favor, selecione ou informe o objetivo do bônus.");
@@ -337,16 +386,6 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
 
     if (!bonusVal) {
       toast.warning("Por favor, informe o valor do bônus.");
-      return false;
-    }
-
-    const cleanBonus = bonusVal.toLowerCase();
-    if (
-      !cleanBonus.endsWith("k") &&
-      !cleanBonus.endsWith("m") &&
-      !cleanBonus.endsWith("b")
-    ) {
-      toast.warning("O valor do bônus deve terminar com 'k', 'm' ou 'b'.");
       return false;
     }
 
@@ -428,6 +467,11 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
     const nextHasObjective = nextBonuses.some(isObjectiveAtingidoBonus);
     const nextDefaultCategory = nextHasObjective ? "Desempenho" : "Objetivo atingido";
 
+    setActivePlaceholderValues((prev) => {
+      const next = { ...prev };
+      delete next.bonusValue;
+      return next;
+    });
     setFormValues((prev) => ({
       ...prev,
       bonusCategory: nextDefaultCategory,
@@ -436,13 +480,17 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
       bonusValue: "",
     }));
     return true;
-  }, [formValues, bonuses, editingBonusIndex]);
+  }, [formValues, bonuses, editingBonusIndex, activePlaceholderValues]);
 
   const handleSaveBonusDrawer = useCallback(() => {
     const category = formValues.bonusCategory || "Objetivo atingido";
     const objective = (formValues.bonusObjective || "").trim();
     const targetLeague = (formValues.bonusLeague || "").trim();
-    const bonusVal = (formValues.bonusValue || "").trim();
+    const bonusVal = (
+      formValues.bonusValue ||
+      activePlaceholderValues.bonusValue ||
+      ""
+    ).trim();
     const finalBonuses = [...bonuses];
 
     if (objective || bonusVal || editingBonusIndex !== null) {
@@ -453,16 +501,6 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
 
       if (!bonusVal) {
         toast.warning("Por favor, informe o valor do bônus.");
-        return;
-      }
-
-      const cleanBonus = bonusVal.toLowerCase();
-      if (
-        !cleanBonus.endsWith("k") &&
-        !cleanBonus.endsWith("m") &&
-        !cleanBonus.endsWith("b")
-      ) {
-        toast.warning("O valor do bônus deve terminar com 'k', 'm' ou 'b'.");
         return;
       }
 
@@ -521,6 +559,11 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
     const nextHasObjective = finalBonuses.some(isObjectiveAtingidoBonus);
     const nextDefaultCategory = nextHasObjective ? "Desempenho" : "Objetivo atingido";
 
+    setActivePlaceholderValues((prev) => {
+      const next = { ...prev };
+      delete next.bonusValue;
+      return next;
+    });
     setActiveDrawerKey(null);
     setEditingBonusIndex(null);
     setDrawerSnapshot(null);
@@ -531,7 +574,7 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
       bonusLeague: "",
       bonusValue: "",
     }));
-  }, [bonuses, editingBonusIndex, formValues]);
+  }, [bonuses, editingBonusIndex, formValues, activePlaceholderValues]);
 
   const handleSaveSpecialClausesDrawer = useCallback(() => {
     const isWageAdjActive =
@@ -554,6 +597,10 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
       const b = bonuses[index];
       if (!b) return;
       setEditingBonusIndex(index);
+      setActivePlaceholderValues((prev) => ({
+        ...prev,
+        bonusValue: formatDisplayValue(b.value, career.currency),
+      }));
       setFormValues((prev) => ({
         ...prev,
         bonusCategory:
@@ -562,7 +609,7 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
             : "Objetivo atingido",
         bonusObjective: b.bonusTarget || b.name || "",
         bonusLeague: b.targetLeague || "",
-        bonusValue: formatDisplayValue(b.value, career.currency),
+        bonusValue: "",
       }));
     },
     [bonuses, career.currency],
@@ -575,8 +622,19 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
   const handleSaveTerms = async () => {
     if (!proposal) return;
 
-    const rawSalary = parseValue(formValues.salary || "0");
-    if (!formValues.salary || rawSalary <= 0) {
+    const effectiveSalary =
+      formValues.salary || activePlaceholderValues.salary || "";
+    const effectiveContractTime =
+      formValues.contractTime || activePlaceholderValues.contractTime || "";
+    const effectiveSigningBonus =
+      formValues.signingBonus || activePlaceholderValues.signingBonus || "";
+    const effectiveAgentFee =
+      formValues.agentFee || activePlaceholderValues.agentFee || "";
+    const effectiveReleaseClause =
+      formValues.releaseClause || activePlaceholderValues.releaseClause || "";
+
+    const rawSalary = parseValue(effectiveSalary || "0");
+    if (!effectiveSalary || rawSalary <= 0) {
       toast.warning("Por favor, informe o salário semanal do atleta.");
       return;
     }
@@ -584,13 +642,13 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
     setIsSaving(true);
     try {
       const isRenewal = proposal.type === "renovacao";
-      const rawExt = formValues.contractTime;
+      const rawExt = effectiveContractTime;
       const parsedNum =
         rawExt !== undefined && rawExt !== "" ? parseInt(rawExt, 10) : NaN;
       const extensionNum = !isNaN(parsedNum) && parsedNum >= 0 ? parsedNum : 0;
       const calculatedDuration = isRenewal
         ? Math.max(1, originalYears + extensionNum)
-        : Math.max(1, parseInt(formValues.contractTime || "1", 10) || 1);
+        : Math.max(1, parseInt(effectiveContractTime || "1", 10) || 1);
 
       const calculatedContractUntil =
         calculateContractUntilFromYears(
@@ -600,14 +658,14 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
           career.nation,
         ) || formValues.contractUntil;
 
-      const rawSigningBonus = formValues.signingBonus
-        ? parseValue(formValues.signingBonus)
+      const rawSigningBonus = effectiveSigningBonus
+        ? parseValue(effectiveSigningBonus)
         : undefined;
-      const rawAgentFee = formValues.agentFee
-        ? parseValue(formValues.agentFee)
+      const rawAgentFee = effectiveAgentFee
+        ? parseValue(effectiveAgentFee)
         : undefined;
-      const rawReleaseClause = formValues.releaseClause
-        ? parseValue(formValues.releaseClause)
+      const rawReleaseClause = effectiveReleaseClause
+        ? parseValue(effectiveReleaseClause)
         : undefined;
 
       let wageAdjustment: WageAdjustmentClause | undefined = undefined;
@@ -662,16 +720,16 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
 
       const updatedFormValues: Record<string, string> = {
         ...(proposal.formState?.formValues || {}),
-        salary: formValues.salary || "",
-        contractTime: formValues.contractTime || (isRenewal ? "0" : "1"),
+        salary: effectiveSalary,
+        contractTime: effectiveContractTime || (isRenewal ? "0" : "1"),
         contractUntil:
           calculatedContractUntil || formValues.contractUntil || "",
-        signingBonus: formValues.signingBonus || "",
+        signingBonus: effectiveSigningBonus,
         agentFee:
           proposal.originLoanBuyOption || isRenewal
             ? ""
-            : formValues.agentFee || "",
-        releaseClause: formValues.releaseClause || "",
+            : effectiveAgentFee,
+        releaseClause: effectiveReleaseClause,
         wageAdjustmentType: formValues.wageAdjustmentType || "N/D",
         wageAdjustmentObjective: formValues.wageAdjustmentObjective || "",
         wageAdjustmentLeague: formValues.wageAdjustmentLeague || "",
@@ -787,6 +845,7 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
       isSaving={isSaving}
       clubColor={clubColor}
       formValues={formValues}
+      activePlaceholderValues={activePlaceholderValues}
       bonuses={bonuses}
       editingBonusIndex={editingBonusIndex}
       activeDrawerKey={activeDrawerKey}
@@ -801,6 +860,9 @@ export const ProposalPlayerTerms: React.FC<ProposalPlayerTermsProps> = ({
         setDrawerSnapshot(null);
       }}
       onCancelContractDrawer={() => {
+        if (drawerSnapshot) {
+          setFormValues(drawerSnapshot.formValues);
+        }
         setActiveDrawerKey(null);
         setDrawerSnapshot(null);
       }}

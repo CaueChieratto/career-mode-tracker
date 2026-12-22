@@ -410,8 +410,8 @@ export const useEditTransferActions = ({
             toast.warning("Por favor, preencha a taxa de transferência da opção de compra.");
             return;
           }
-          if (!/[kmb]$/i.test(buyOptRaw) || parseValue(buyOptRaw) <= 0) {
-            toast.warning("A taxa de transferência deve terminar com 'k', 'm' ou 'b'. Ex: 150k, 50M, 1.2B");
+          if (parseValue(buyOptRaw) <= 0) {
+            toast.warning("Por favor, informe um valor válido para a taxa de transferência da opção de compra.");
             return;
           }
           buyOptNum = parseValue(buyOptRaw);

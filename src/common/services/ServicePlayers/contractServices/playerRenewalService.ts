@@ -7,7 +7,12 @@ import { db } from "../../Firebase";
 import { requireAuth } from "../helpers/authHelpers";
 import { parseValue, formatTransferValue } from "../../../utils/FormatValue";
 import { calculateContractYears } from "../../../utils/calculateContractYears";
-import { brasilDatePlaceholderShort } from "../../../utils/Date";
+import {
+  brasilDatePlaceholderShort,
+  getValidDate,
+  parseBrasilDate,
+  parseFullBrasilDate,
+} from "../../../utils/Date";
 import { ServiceFinance } from "../../ServiceFinance";
 import { ServiceProposals } from "../../ServiceProposals";
 import { Players } from "../../../interfaces/playersInfo/players";
@@ -32,6 +37,7 @@ export const playerRenewalService = {
       salary,
       contractUntil,
       contractTime,
+      agreementDate,
       signingBonus,
       releaseClause,
       wageAdjustment,
@@ -121,12 +127,34 @@ export const playerRenewalService = {
 
     player.contractDetails = contractDetails;
 
-    const { startDate } = getSeasonDateRange(
+    const { startDate, endDate } = getSeasonDateRange(
       seasonToUpdate.seasonNumber,
       new Date(career.createdAt),
       career.nation || "",
     );
-    const renewalDateShort = brasilDatePlaceholderShort(startDate);
+    let resolvedRenewalDate = startDate;
+    if (agreementDate && agreementDate.trim()) {
+      const trimmedDate = agreementDate.trim();
+      const parsedFull = parseFullBrasilDate(trimmedDate);
+      if (parsedFull) {
+        resolvedRenewalDate = parsedFull;
+      } else if (trimmedDate.includes("/")) {
+        const [, monthStr] = trimmedDate.split("/");
+        const month = Number(monthStr);
+        if (!isNaN(month) && month >= 1 && month <= 12) {
+          const agreementMonth = month - 1;
+          const agreementYear =
+            agreementMonth < startDate.getMonth()
+              ? endDate.getFullYear()
+              : startDate.getFullYear();
+          const parsedShort = parseBrasilDate(trimmedDate, agreementYear);
+          if (parsedShort) {
+            resolvedRenewalDate = parsedShort;
+          }
+        }
+      }
+    }
+    const renewalDateShort = brasilDatePlaceholderShort(resolvedRenewalDate);
 
     const wageAdjObj = contractDetails.wageAdjustment
       ? { ...contractDetails.wageAdjustment }
@@ -147,7 +175,7 @@ export const playerRenewalService = {
       sellValue: 0,
       fromClub: "",
       leftClub: "",
-      dataArrival: startDate,
+      dataArrival: resolvedRenewalDate,
       contractUntil: player.contractUntil,
       salary: player.salary,
       contractTime: player.contractTime,
@@ -553,7 +581,14 @@ export const playerRenewalService = {
       new Date(career.createdAt),
       career.nation || "",
     );
-    const renewalDateShort = brasilDatePlaceholderShort(startDate);
+    const existingRenewalDate = contract.dataArrival
+      ? getValidDate(contract.dataArrival)
+      : null;
+    const renewalDateShort = brasilDatePlaceholderShort(
+      existingRenewalDate && existingRenewalDate.getTime() !== 0
+        ? existingRenewalDate
+        : startDate,
+    );
 
     await clauseSettlementService.syncSigningBonusTransaction(
       careerId,

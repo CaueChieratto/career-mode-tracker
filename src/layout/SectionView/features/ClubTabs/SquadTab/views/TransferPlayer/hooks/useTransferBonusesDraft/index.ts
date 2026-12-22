@@ -44,6 +44,10 @@ export interface UseTransferBonusesDraftOptions<
 > {
   formValues: TFormValues;
   setFormValues: React.Dispatch<React.SetStateAction<TFormValues>>;
+  activePlaceholderValues?: Record<string, string>;
+  setActivePlaceholderValues?: React.Dispatch<
+    React.SetStateAction<Record<string, string>>
+  >;
   initialBonuses?: TransferBonus[];
   getDirection?: () => "receivable" | "payable";
   getPartnerClub?: () => string;
@@ -64,6 +68,8 @@ export const useTransferBonusesDraft = <
 >({
   formValues,
   setFormValues,
+  activePlaceholderValues,
+  setActivePlaceholderValues,
   initialBonuses = [],
   getDirection,
   getPartnerClub,
@@ -123,7 +129,11 @@ export const useTransferBonusesDraft = <
       ).trim();
       const objective = (formValues.bonusObjective || "").trim();
       const targetLeague = (formValues.bonusLeague || "").trim();
-      const bonusVal = (formValues.bonusValue || "").trim();
+      const bonusVal = (
+        formValues.bonusValue ||
+        activePlaceholderValues?.bonusValue ||
+        ""
+      ).trim();
       const bonusCountRaw = (formValues.bonusCount || "").trim();
 
       if (requireValueSuffix) {
@@ -135,10 +145,6 @@ export const useTransferBonusesDraft = <
         }
         if (!bonusVal) {
           notifyWarning("Por favor, informe o valor do bônus.");
-          return false;
-        }
-        if (!/[kmb]$/i.test(bonusVal) && bonusVal !== "0") {
-          notifyWarning("O valor do bônus deve terminar com 'k', 'm' ou 'b'.");
           return false;
         }
       } else if (!objective || !bonusVal) {
@@ -307,10 +313,19 @@ export const useTransferBonusesDraft = <
         bonusValue: "",
         ...(includeBonusStatus ? { bonusStatus: "Pendente" } : {}),
       }));
+      if (setActivePlaceholderValues) {
+        setActivePlaceholderValues((prev) => {
+          if (!("bonusValue" in prev)) return prev;
+          const next = { ...prev };
+          delete next.bonusValue;
+          return next;
+        });
+      }
       setEditingBonusIndex(null);
       return true;
     },
     [
+      activePlaceholderValues,
       bonuses,
       editingBonusIndex,
       formValues,
@@ -321,6 +336,7 @@ export const useTransferBonusesDraft = <
       includeBonusStatus,
       notifyWarning,
       requireValueSuffix,
+      setActivePlaceholderValues,
       setFormValues,
       validateSingleObjective,
     ],
@@ -338,13 +354,22 @@ export const useTransferBonusesDraft = <
             ? item.metricTarget
             : undefined;
 
+      const formattedBonusVal = formatTransferValue(item.value).toLowerCase();
+
+      if (setActivePlaceholderValues) {
+        setActivePlaceholderValues((prev) => ({
+          ...prev,
+          bonusValue: formattedBonusVal,
+        }));
+      }
+
       setFormValues((prev) => ({
         ...prev,
         bonusCategory: item.bonusCategory || "Objetivo atingido",
         bonusObjective: item.bonusTarget || item.name || item.description || "",
         bonusLeague: item.targetLeague || "",
         bonusCount: countVal !== undefined ? String(countVal) : "",
-        bonusValue: formatTransferValue(item.value).toLowerCase(),
+        bonusValue: setActivePlaceholderValues ? "" : formattedBonusVal,
         ...(includeBonusStatus
           ? {
               bonusStatus:
@@ -355,7 +380,12 @@ export const useTransferBonusesDraft = <
       setEditingBonusIndex(index);
       scrollBonusDrawerToTop();
     },
-    [bonuses, includeBonusStatus, setFormValues],
+    [
+      bonuses,
+      includeBonusStatus,
+      setActivePlaceholderValues,
+      setFormValues,
+    ],
   );
 
   const handleDeleteBonus = useCallback(
@@ -363,6 +393,14 @@ export const useTransferBonusesDraft = <
       setBonuses((prev) => prev.filter((_, idx) => idx !== index));
       if (editingBonusIndex === index) {
         setEditingBonusIndex(null);
+        if (setActivePlaceholderValues) {
+          setActivePlaceholderValues((prev) => {
+            if (!("bonusValue" in prev)) return prev;
+            const next = { ...prev };
+            delete next.bonusValue;
+            return next;
+          });
+        }
         if (clearFormOnDeleteEditing) {
           setFormValues((prev) => ({
             ...prev,
@@ -375,7 +413,12 @@ export const useTransferBonusesDraft = <
         }
       }
     },
-    [clearFormOnDeleteEditing, editingBonusIndex, setFormValues],
+    [
+      clearFormOnDeleteEditing,
+      editingBonusIndex,
+      setActivePlaceholderValues,
+      setFormValues,
+    ],
   );
 
   return {

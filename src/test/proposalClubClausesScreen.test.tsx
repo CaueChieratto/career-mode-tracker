@@ -401,11 +401,15 @@ describe("Frente 5: Tela Dedicada 'Cláusulas do Clube' (Padrão FC Barcelona)",
       ).not.toBeNull();
     });
 
-    // Seleciona "20% do total" no CustomSelect de Porcentagem
+    // Seleciona "20% do total" no CustomSelect de Porcentagem e "2 Parcelas" explicitamente (sem autopreenchimento)
     const triggers = screen.getAllByRole("combobox");
     fireEvent.mouseDown(triggers[0]);
     const opt20 = screen.getByRole("option", { name: "20% do total" });
     fireEvent.mouseDown(opt20);
+
+    fireEvent.mouseDown(triggers[1]);
+    const opt2Parcelas = screen.getByRole("option", { name: "2 Parcelas" });
+    fireEvent.mouseDown(opt2Parcelas);
 
     // Clica em Concluir
     const concludeBtn = screen.getAllByText("Concluir")[0];
@@ -703,7 +707,7 @@ describe("Frente 5: Tela Dedicada 'Cláusulas do Clube' (Padrão FC Barcelona)",
 
     // Preenche Valor: 1M
     const valInput = screen.getByPlaceholderText("Ex: 285k, 1.2M");
-    fireEvent.change(valInput, { target: { value: "1M" } });
+    fireEvent.change(valInput, { target: { value: "1000000" } });
 
     // Clica em "Salvar Bônus"
     const addBtn = screen.getByText("Salvar Bônus");
@@ -899,12 +903,13 @@ describe("Frente 5: Tela Dedicada 'Cláusulas do Clube' (Padrão FC Barcelona)",
     fireEvent.click(adjustBtn);
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText("Ex: 150k, 50M")).not.toBeNull();
+      expect(screen.getByPlaceholderText("60M")).not.toBeNull();
     });
 
     // Altera a taxa de transferência para 75M
-    const feeInput = screen.getByPlaceholderText("Ex: 150k, 50M");
-    fireEvent.change(feeInput, { target: { value: "75M" } });
+    const feeInput = screen.getByPlaceholderText("60M") as HTMLInputElement;
+    expect(feeInput.value).toBe("");
+    fireEvent.change(feeInput, { target: { value: "75000000" } });
 
     // Clica em "Concluir" no drawer
     const concludeBtn = screen.getByRole("button", { name: "Concluir" });

@@ -26,6 +26,7 @@ const getBonusEffectiveAmount = (
   playerId: string,
   season?: ClubData,
   clubName?: string,
+  sinceDate?: Contract["dataArrival"],
 ): number => {
   if (!isPerOccurrencePerformanceBonus(b)) {
     return Number(b.value) || 0;
@@ -39,6 +40,7 @@ const getBonusEffectiveAmount = (
     playerId,
     season?.matches || [],
     clubName,
+    sinceDate,
   );
   const progress =
     b.currentMetricProgress ?? getPerformanceMetricProgress(metric, stats);
@@ -61,6 +63,7 @@ const getPaidBonusesForSeason = (
   playerId: string,
   season?: ClubData,
   clubName?: string,
+  sinceDate?: Contract["dataArrival"],
 ): number => {
   if (!bonuses?.length) return 0;
   const seenBonusIds = new Set<string>();
@@ -92,7 +95,7 @@ const getPaidBonusesForSeason = (
       }
     }
 
-    return acc + getBonusEffectiveAmount(b, playerId, season, clubName);
+    return acc + getBonusEffectiveAmount(b, playerId, season, clubName, sinceDate);
   }, 0);
 };
 
@@ -149,9 +152,21 @@ export const calculateFinancialProjection = (
     player.contractDetails?.performanceBonuses ||
     [];
 
+  const renewalSinceDate =
+    latestContract?.isRenewal || latestContract?.contractDetails?.isRenewal
+      ? latestContract.dataArrival
+      : undefined;
+
   const bonusTotal = bonuses.reduce(
     (sum, b) =>
-      sum + getBonusEffectiveAmount(b, player.id, activeSeason, career?.clubName),
+      sum +
+      getBonusEffectiveAmount(
+        b,
+        player.id,
+        activeSeason,
+        career?.clubName,
+        renewalSinceDate,
+      ),
     0,
   );
   const currentSeasonPaidBonuses = getPaidBonusesForSeason(
@@ -159,6 +174,7 @@ export const calculateFinancialProjection = (
     player.id,
     activeSeason,
     career?.clubName,
+    renewalSinceDate,
   );
 
   const guaranteedWages = weeklySalary * 52 * contractYears;

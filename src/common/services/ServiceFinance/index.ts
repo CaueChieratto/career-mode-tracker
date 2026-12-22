@@ -10,6 +10,8 @@ import {
 } from "../../interfaces/finance";
 import { sanitizeFirestoreData } from "../../utils/sanitizeFirestore";
 import { reconcileSeasonFinancialEntries } from "./reconciliation";
+import { ServiceProposals } from "../ServiceProposals";
+import { TransferProposal } from "../../interfaces/proposals/transferProposal";
 
 const getStorageKeyReport = (careerId: string, seasonId: string) =>
   `finance_report_${careerId}_${seasonId}`;
@@ -448,10 +450,26 @@ export const ServiceFinance = {
 
     // Se a temporada for fornecida com jogadores ou partidas, reconcilia deterministicamente
     if (season && (Array.isArray(season.players) || Array.isArray(season.matches))) {
+      let seasonProposals: TransferProposal[] = [];
+      const hasRenewalContracts = (season.players || []).some((p) =>
+        (p.contract || []).some(
+          (c) => Boolean(c.isRenewal || c.contractDetails?.isRenewal),
+        ),
+      );
+      if (hasRenewalContracts && auth.currentUser) {
+        try {
+          seasonProposals =
+            (await ServiceProposals.getProposalsBySeason(careerId, seasonId)) ||
+            [];
+        } catch {
+          seasonProposals = [];
+        }
+      }
       const reconciledEntries = reconcileSeasonFinancialEntries(
         season,
         baseReport.entries || [],
         career,
+        seasonProposals,
       );
       baseReport = {
         ...baseReport,

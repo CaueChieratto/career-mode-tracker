@@ -53,37 +53,45 @@ export const buildFormFields = (
   const stoppageFields: Field[] = [
     {
       id: "stoppage1T",
-      name: "Acrés. 1º Tempo",
+      name: "Acréscimos",
+      subLabel: "1º Tempo",
       inputType: "number",
       placeholder: "Ex: 2",
       icon: <IoMdTime />,
+      showIcon: true,
+      colSpan: 6,
     },
     {
       id: "stoppage2T",
-      name: "Acrés. 2º Tempo",
+      name: "Acréscimos",
+      subLabel: "2º Tempo",
       inputType: "number",
       placeholder: "Ex: 4",
       icon: <IoMdTime />,
+      showIcon: true,
+      colSpan: 6,
     },
   ];
 
   const opponentControlFields: Field[] = [
     {
       id: "opponentCardCount",
-      name: "Qtd. Jogadores Advertidos",
+      name: "Qtd. Jogadores Adv.",
       inputType: "number",
       placeholder: "Ex: 2",
       icon: <RefereeCard type="yellow" />,
+      colSpan: userScore > 0 ? 6 : 12,
     },
   ];
 
   if (userScore > 0) {
     opponentControlFields.push({
       id: "opponentOwnGoalCount",
-      name: "Qtd. Gols Contra do Adv.",
+      name: "Qtd. Gols Contra",
       inputType: "number",
       placeholder: "Ex: 1",
       icon: <GiSoccerBall />,
+      colSpan: 6,
     });
   }
 
@@ -94,17 +102,23 @@ export const buildFormFields = (
         [
           {
             id: "homeScore",
-            name: `Gols ${homeTeam}`,
+            name: "Gols",
+            subLabel: homeTeam,
             inputType: "number",
             placeholder: "Ex: 2",
             icon: <GiSoccerBall />,
+            showIcon: true,
+            colSpan: 6,
           },
           {
             id: "awayScore",
-            name: `Gols ${awayTeam}`,
+            name: "Gols",
+            subLabel: awayTeam,
             inputType: "number",
             placeholder: "Ex: 1",
             icon: <GiSoccerBall />,
+            showIcon: true,
+            colSpan: 6,
           },
         ],
         stoppageFields,
@@ -116,6 +130,7 @@ export const buildFormFields = (
             options: getFilteredOpponentOptions(formValues.opponentMvpName),
             placeholder: "Ex: J. Jogador",
             icon: <IoIosPerson />,
+            colSpan: 8,
           },
           {
             id: "opponentMvpRating",
@@ -123,69 +138,9 @@ export const buildFormFields = (
             inputType: "number",
             placeholder: "Ex: 9.5",
             icon: <TbTargetArrow />,
+            colSpan: 4,
           },
         ],
-      ],
-    },
-    {
-      title: "Tempo Extra",
-      fields: [
-        [
-          {
-            id: "hasExtraTime",
-            name: "Teve Prorrogação?",
-            checkbox: true,
-            icon: <IoMdTime />,
-          },
-        ],
-        ...(hasExtraTime
-          ? [
-              [
-                {
-                  id: "stoppageET1",
-                  name: "Acrés. 1T (Prorrogação)",
-                  inputType: "number",
-                  placeholder: "Ex: 1",
-                  icon: <IoMdTime />,
-                },
-                {
-                  id: "stoppageET2",
-                  name: "Acrés. 2T (Prorrogação)",
-                  inputType: "number",
-                  placeholder: "Ex: 3",
-                  icon: <IoMdTime />,
-                },
-              ],
-            ]
-          : []),
-        [
-          {
-            id: "hasPenalties",
-            name: "Teve Disputa de Pênaltis?",
-            checkbox: true,
-            icon: <GiSoccerBall />,
-          },
-        ],
-        ...(hasPenalties
-          ? [
-              [
-                {
-                  id: "homePenScore",
-                  name: `Pênaltis ${homeTeam}`,
-                  inputType: "number",
-                  placeholder: "Ex: 5",
-                  icon: <GiSoccerBall />,
-                },
-                {
-                  id: "awayPenScore",
-                  name: `Pênaltis ${awayTeam}`,
-                  inputType: "number",
-                  placeholder: "Ex: 3",
-                  icon: <GiSoccerBall />,
-                },
-              ],
-            ]
-          : []),
       ],
     },
     {
@@ -195,9 +150,6 @@ export const buildFormFields = (
   ];
 
   if (opponentScore > 0) {
-    const goalFields: Field[] = [];
-    const assistFields: Field[] = [];
-
     for (let i = 0; i < opponentScore; i++) {
       const availableGoalOptions = goalOptions.filter((option) => {
         for (let j = 0; j < opponentScore; j++) {
@@ -208,63 +160,60 @@ export const buildFormFields = (
         return true;
       });
 
-      goalFields.push(
-        {
-          id: `opponentGoalPlayer_${i}`,
-          name: `Autor do Gol ${i + 1}`,
-          inputType: "searchable-select",
-          options: getFilteredOpponentOptions(
-            formValues[`opponentGoalPlayer_${i}`],
-          ),
-          placeholder: "Ex: J. Jogador",
-          icon: <IoIosPerson />,
-        },
-        {
-          id: `opponentGoalMinute_${i}`,
-          name: `Minuto do Gol ${i + 1}`,
-          inputType: "number",
-          placeholder: "Ex: 39",
-          icon: <IoMdTime />,
-        },
-      );
-
-      assistFields.push(
-        {
-          id: `opponentAssistPlayer_${i}`,
-          name: `Autor da Assist. ${i + 1}`,
-          inputType: "searchable-select",
-          options: getFilteredOpponentOptions(
-            formValues[`opponentAssistPlayer_${i}`],
-          ),
-          placeholder: "Ex: J. Jogador 2",
-          icon: <IoIosPerson />,
-        },
-        {
-          id: `opponentAssistTo_${i}`,
-          name: `Referente ao:`,
-          inputType: "custom-select",
-          options: availableGoalOptions,
-          placeholder: "Selecione o gol...",
-          icon: <TbTargetArrow />,
-        },
-      );
+      formSections.push({
+        title: `Eventos do Adversário - Gol ${i + 1} & Assistência`,
+        fields: [
+          [
+            {
+              id: `opponentGoalPlayer_${i}`,
+              name: `Autor do Gol ${i + 1}`,
+              inputType: "searchable-select",
+              options: getFilteredOpponentOptions(
+                formValues[`opponentGoalPlayer_${i}`],
+              ),
+              placeholder: "Ex: J. Jogador",
+              icon: <IoIosPerson />,
+              colSpan: 6,
+            },
+            {
+              id: `opponentGoalMinute_${i}`,
+              name: `Minuto do Gol ${i + 1}`,
+              inputType: "number",
+              placeholder: "Ex: 39",
+              icon: <IoMdTime />,
+              colSpan: 6,
+            },
+          ],
+          [
+            {
+              id: `opponentAssistPlayer_${i}`,
+              name: `Autor da Assist. ${i + 1}`,
+              inputType: "searchable-select",
+              options: getFilteredOpponentOptions(
+                formValues[`opponentAssistPlayer_${i}`],
+              ),
+              placeholder: "Ex: J. Jogador 2",
+              icon: <IoIosPerson />,
+              colSpan: 6,
+            },
+            {
+              id: `opponentAssistTo_${i}`,
+              name: `Referente ao:`,
+              inputType: "custom-select",
+              options: availableGoalOptions,
+              placeholder: "Selecione o gol...",
+              icon: <TbTargetArrow />,
+              colSpan: 6,
+            },
+          ],
+        ],
+      });
     }
-
-    formSections.push({
-      title: "Eventos do Adversário - Gols",
-      fields: chunkArray(goalFields, 2),
-    });
-
-    formSections.push({
-      title: "Eventos do Adversário - Assistências",
-      fields: chunkArray(assistFields, 2),
-    });
   }
 
   if (opponentCardCount > 0) {
-    const disciplineFields: Field[][] = [];
-
     for (let i = 0; i < opponentCardCount; i++) {
+      const disciplineFields: Field[][] = [];
       const hasYellow = booleanValues[`opponentYellow_${i}`];
       const hasSecondYellow = booleanValues[`opponentSecondYellow_${i}`];
       const hasRed = booleanValues[`opponentRed_${i}`];
@@ -304,52 +253,65 @@ export const buildFormFields = (
         icon: <RefereeCard type="red" />,
       };
 
+      const cardColSpan = hasYellow ? 4 : 6;
       const cardsRow: Field[] = [
         {
           id: `opponentYellow_${i}`,
-          name: "Cartão Amarelo",
+          name: "Amarelo",
           checkbox: true,
+          showIcon: true,
           icon: <RefereeCard type="yellow" />,
+          colSpan: cardColSpan,
         },
       ];
 
       if (hasYellow) {
         cardsRow.push({
           id: `opponentSecondYellow_${i}`,
-          name: "2º Cartão Amarelo",
+          name: "2º Amarelo",
           checkbox: true,
+          showIcon: true,
           icon: <RefereeCard type="yellow" />,
+          colSpan: cardColSpan,
         });
       }
 
       cardsRow.push({
         id: `opponentRed_${i}`,
-        name: "Cartão Vermelho",
+        name: "Vermelho",
         checkbox: true,
+        showIcon: true,
         icon: <RefereeCard type="red" />,
+        colSpan: cardColSpan,
       });
 
-      const playerRow: Field[] = [playerField];
+      const hasFirstMin = hasYellow || hasRed;
+      const playerRow: Field[] = [
+        { ...playerField, colSpan: hasFirstMin ? 6 : 12 },
+      ];
       if (hasYellow) {
-        playerRow.push(yellowMinField);
+        playerRow.push({ ...yellowMinField, colSpan: 6 });
       } else if (hasRed) {
-        playerRow.push(redMinField);
+        playerRow.push({ ...redMinField, colSpan: 6 });
       }
       disciplineFields.push(playerRow);
 
       if (hasYellow && hasSecondYellow) {
-        disciplineFields.push([secondYellowMinField]);
+        disciplineFields.push([{ ...secondYellowMinField, colSpan: 12 }]);
       } else if (hasYellow && hasRed) {
-        disciplineFields.push([redMinField]);
+        disciplineFields.push([{ ...redMinField, colSpan: 12 }]);
       }
 
       disciplineFields.push(cardsRow);
-    }
 
-    formSections.push({
-      title: "Eventos do Adversário - Disciplina",
-      fields: disciplineFields,
-    });
+      formSections.push({
+        title:
+          opponentCardCount === 1
+            ? "Eventos do Adversário - Disciplina"
+            : `Eventos do Adversário - Disciplina ${i + 1}`,
+        fields: disciplineFields,
+      });
+    }
   }
 
   if (opponentOwnGoalCount > 0 && userScore > 0) {
@@ -366,6 +328,7 @@ export const buildFormFields = (
           ),
           placeholder: "Ex: J. Jogador",
           icon: <IoIosPerson />,
+          colSpan: 6,
         },
         {
           id: `opponentOwnGoalMinute_${i}`,
@@ -373,6 +336,7 @@ export const buildFormFields = (
           inputType: "number",
           placeholder: "Ex: 39",
           icon: <IoMdTime />,
+          colSpan: 6,
         },
       );
     }
@@ -382,6 +346,93 @@ export const buildFormFields = (
       fields: chunkArray(ownGoalFields, 2),
     });
   }
+
+  formSections.push(
+    {
+      title: "Tempo Extra",
+      fields: [
+        [
+          {
+            id: "hasExtraTime",
+            name: "Teve Prorrogação?",
+            checkbox: true,
+            compactRow: true,
+            showIcon: true,
+            icon: <IoMdTime />,
+            colSpan: 12,
+          },
+        ],
+        ...(hasExtraTime
+          ? [
+              [
+                {
+                  id: "stoppageET1",
+                  name: "Acréscimos",
+                  subLabel: "1º Tempo Extra",
+                  inputType: "number",
+                  placeholder: "Ex: 1",
+                  icon: <IoMdTime />,
+                  showIcon: true,
+                  colSpan: 6,
+                },
+                {
+                  id: "stoppageET2",
+                  name: "Acréscimos",
+                  subLabel: "2º Tempo Extra",
+                  inputType: "number",
+                  placeholder: "Ex: 3",
+                  icon: <IoMdTime />,
+                  showIcon: true,
+                  colSpan: 6,
+                },
+              ],
+            ]
+          : []),
+      ],
+    },
+    {
+      title: "",
+      fields: [
+        [
+          {
+            id: "hasPenalties",
+            name: "Teve Disputa de Pênaltis?",
+            checkbox: true,
+            compactRow: true,
+            showIcon: true,
+            icon: <GiSoccerBall />,
+            colSpan: 12,
+          },
+        ],
+        ...(hasPenalties
+          ? [
+              [
+                {
+                  id: "homePenScore",
+                  name: "Pênaltis",
+                  subLabel: homeTeam,
+                  inputType: "number",
+                  placeholder: "Ex: 5",
+                  icon: <GiSoccerBall />,
+                  showIcon: true,
+                  colSpan: 6,
+                },
+                {
+                  id: "awayPenScore",
+                  name: "Pênaltis",
+                  subLabel: awayTeam,
+                  inputType: "number",
+                  placeholder: "Ex: 3",
+                  icon: <GiSoccerBall />,
+                  showIcon: true,
+                  colSpan: 6,
+                },
+              ],
+            ]
+          : []),
+      ],
+    },
+  );
 
   return formSections;
 };

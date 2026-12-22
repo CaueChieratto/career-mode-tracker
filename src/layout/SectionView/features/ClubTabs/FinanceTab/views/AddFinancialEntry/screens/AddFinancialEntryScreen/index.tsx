@@ -1,11 +1,9 @@
-import React, { useEffect } from "react";
+import React from "react";
 import HeaderSeason from "../../../../../../../../../components/HeaderSeason";
 import Navbar from "../../../../../../../../../ui/Navbar";
 import Form from "../../../../../../../../../components/Form";
 import FormSection from "../../../../../../../../../components/FormSection";
-import Modal from "../../../../../../../../../components/Modal";
 import Load from "../../../../../../../../../components/Load";
-import DeleteConfirmModal from "../../../../../../../../../ui/modals/DeleteConfirmModal";
 import { FinancialEntriesList } from "../../components/FinancialEntriesList";
 import { useAddFinancialEntryContext } from "../../contexts/context";
 import Styles from "../../AddFinancialEntry.module.css";
@@ -17,6 +15,9 @@ export const AddFinancialEntryScreen: React.FC = () => {
     errorMessage,
     formSections,
     formValues,
+    activePlaceholderValues,
+    searchCategory,
+    setSearchCategory,
     handleInputChange,
     handleSave,
     isSaving,
@@ -28,25 +29,11 @@ export const AddFinancialEntryScreen: React.FC = () => {
     entries,
     currency,
     loadEntryForEdit,
-    deleteConfirmId,
-    setDeleteConfirmId,
     handleDeleteEntry,
     handleRedirectToSource,
     highlightedCategory,
     handleSelectCategoryOption,
   } = useAddFinancialEntryContext();
-
-  useEffect(() => {
-    const receitas = entries.filter((entry) => entry.type === "revenue");
-    const despesas = entries.filter((entry) => entry.type === "expense");
-
-    console.log("[Novo Lançamento Financeiro - Movimentações]", {
-      total: entries.length,
-      receitas,
-      despesas,
-      todasMovimentacoes: entries,
-    });
-  }, [entries]);
 
   return (
     <>
@@ -81,9 +68,11 @@ export const AddFinancialEntryScreen: React.FC = () => {
           {formSections.map((section, index) => (
             <FormSection
               key={index}
+              variant="grouped"
               title={section.title}
               rows={section.fields}
               formValues={formValues}
+              activePlaceholderValues={activePlaceholderValues}
               onInputChange={handleInputChange}
               onSelectOption={handleSelectCategoryOption}
               isEditing={isEditing}
@@ -102,30 +91,15 @@ export const AddFinancialEntryScreen: React.FC = () => {
           currentType={type}
           editingEntryId={editingEntry?.id}
           highlightedCategory={highlightedCategory}
+          searchCategory={searchCategory}
+          onSearchCategoryChange={setSearchCategory}
           onEdit={loadEntryForEdit}
-          onDelete={(id) => setDeleteConfirmId(id)}
+          onDelete={handleDeleteEntry}
           onRedirect={handleRedirectToSource}
         />
       </div>
 
       {isSaving && <Load />}
-
-      <Modal
-        isOpen={Boolean(deleteConfirmId)}
-        closeModal={() => setDeleteConfirmId(null)}
-        animationContainer="grow"
-        text="Excluir Lançamento Financeiro?"
-      >
-        <DeleteConfirmModal
-          onConfirm={async () => {
-            if (deleteConfirmId) {
-              await handleDeleteEntry(deleteConfirmId);
-              setDeleteConfirmId(null);
-            }
-          }}
-          closeModal={() => setDeleteConfirmId(null)}
-        />
-      </Modal>
     </>
   );
 };

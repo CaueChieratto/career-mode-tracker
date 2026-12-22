@@ -336,16 +336,6 @@ export const useRenewPlayerForm = ({
       return false;
     }
 
-    const cleanBonus = bonusVal.toLowerCase();
-    if (
-      !cleanBonus.endsWith("k") &&
-      !cleanBonus.endsWith("m") &&
-      !cleanBonus.endsWith("b")
-    ) {
-      toast.warning("O valor do bônus deve terminar com 'k', 'm' ou 'b'.");
-      return false;
-    }
-
     if (category === "Objetivo atingido") {
       const alreadyHas = bonuses.some(
         (b, idx) =>
@@ -445,16 +435,6 @@ export const useRenewPlayerForm = ({
 
       if (!bonusVal) {
         toast.warning("Por favor, informe o valor do bônus.");
-        return;
-      }
-
-      const cleanBonus = bonusVal.toLowerCase();
-      if (
-        !cleanBonus.endsWith("k") &&
-        !cleanBonus.endsWith("m") &&
-        !cleanBonus.endsWith("b")
-      ) {
-        toast.warning("O valor do bônus deve terminar com 'k', 'm' ou 'b'.");
         return;
       }
 

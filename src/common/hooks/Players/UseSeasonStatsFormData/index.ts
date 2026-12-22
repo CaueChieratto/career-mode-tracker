@@ -10,6 +10,7 @@ type UseSeasonStatsFormDataProps = {
   player?: Players;
   leagues: LeagueStats[];
   originalLeagueNameToEdit: string | null;
+  selectedPlayerName?: string;
 };
 
 export const useSeasonStatsFormData = ({
@@ -17,6 +18,7 @@ export const useSeasonStatsFormData = ({
   player,
   leagues,
   originalLeagueNameToEdit,
+  selectedPlayerName,
 }: UseSeasonStatsFormDataProps) => {
   const isEditing = !!player;
 
@@ -31,12 +33,10 @@ export const useSeasonStatsFormData = ({
       return [player.name];
     }
 
-    const availablePlayers = players.filter(
-      (p) =>
-        !p.sell &&
-        p.shirtNumber &&
-        (!p.statsLeagues || p.statsLeagues.length === 0),
-    );
+    const availablePlayers = players.filter((p) => {
+      const manualLeagues = p.manualStatsLeagues ?? p.statsLeagues ?? [];
+      return !p.sell && Boolean(p.shirtNumber) && manualLeagues.length === 0;
+    });
 
     const sorted = sortPlayersByPosition(availablePlayers);
     return sorted.map((p) => p.name);
@@ -52,23 +52,62 @@ export const useSeasonStatsFormData = ({
     );
   }, [leagueNames, leagues, originalLeagueNameToEdit]);
 
+  const isPlayerLocked = isEditing || leagues.length > 0;
+
+  const existingBallonDorWinner = useMemo(() => {
+    return (season?.players ?? []).find(
+      (p) =>
+        (p.ballonDor || 0) > 0 &&
+        p.id !== player?.id &&
+        p.name !== selectedPlayerName,
+    );
+  }, [season?.players, player?.id, selectedPlayerName]);
+
   const finalFormItems = useMemo(() => {
     const items = seasonsFormFields(
       filteredLeagueNames,
       playerNames as readonly string[],
     );
 
-    if (!isEditing) return items;
+    return items.map((section) => {
+      if (section.title === "Selecione o Jogador") {
+        const flat = section.fields
+          .flat()
+          .filter(
+            (field) =>
+              !(field.id === "ballonDor" && Boolean(existingBallonDorWinner)),
+          )
+          .map((field) => {
+            if (field.id === "playerName") {
+              return isPlayerLocked ? { ...field, disabled: true } : field;
+            }
+            if (field.id === "ballonDor") {
+              return {
+                ...field,
+                compactRow: true,
+                showIcon: true,
+              };
+            }
+            return field;
+          });
 
-    return items.map((section) => ({
-      ...section,
-      fields: section.fields.map((row) =>
-        row.map((field) =>
-          field.id === "playerName" ? { ...field, disabled: true } : field,
-        ),
-      ),
-    }));
-  }, [filteredLeagueNames, playerNames, isEditing]);
+        return {
+          ...section,
+          fields: flat.map((f) => [f]),
+        };
+      }
+
+      return {
+        ...section,
+        fields: section.fields.map((row) => row.map((field) => field)),
+      };
+    });
+  }, [
+    filteredLeagueNames,
+    playerNames,
+    isPlayerLocked,
+    existingBallonDorWinner,
+  ]);
 
   return { finalFormItems };
 };

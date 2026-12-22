@@ -1,6 +1,7 @@
 export type BooleanValues = {
   isRetirement: boolean;
   isEndContract: boolean;
+  isContractTermination?: boolean;
   isReturnLoan: boolean;
   hasInstallments: boolean;
   hasPlayerSwap: boolean;

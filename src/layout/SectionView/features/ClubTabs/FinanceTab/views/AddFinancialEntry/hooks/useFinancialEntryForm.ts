@@ -23,6 +23,9 @@ export const useFinancialEntryForm = ({
   const [type, setType] = useState<"revenue" | "expense">("revenue");
   const [category, setCategory] = useState<string>("");
   const [amountStr, setAmountStr] = useState<string>("");
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const [customCategories, setCustomCategories] = useState<{
     revenues: string[];
     expenses: string[];
@@ -83,7 +86,9 @@ export const useFinancialEntryForm = ({
     });
   };
 
-  const parsedAmount = parseValue(amountStr);
+  const parsedAmount = parseValue(
+    amountStr || activePlaceholderValues.amount || "",
+  );
 
   const formValues = useMemo<Record<string, string>>(
     () => ({
@@ -112,16 +117,17 @@ export const useFinancialEntryForm = ({
           icon: React.createElement(FaTag),
           inputType: "searchable-select",
           options: allAvailableCategories,
-          placeholder: "Pesquise ou digite uma categoria...",
+          placeholder: "Digite ou selecione...",
+          colSpan: 7,
         },
-      ],
-      [
         {
           id: "amount",
           name: `Valor (${currency})`,
           icon: React.createElement(FaMoneyBillWave),
-          inputType: "text",
+          numberMode: "currency-compact",
+          maxDigits: 12,
           placeholder: "Ex: 150k, 2.5M, 1B",
+          colSpan: 5,
         },
       ],
     ];
@@ -181,7 +187,10 @@ export const useFinancialEntryForm = ({
   const loadEntryForEdit = useCallback((entry: FinancialEntry) => {
     setType(entry.type);
     setCategory(entry.category);
-    setAmountStr(entry.amount ? formatCompactNumber(entry.amount) : "");
+    setAmountStr("");
+    setActivePlaceholderValues({
+      amount: entry.amount ? formatCompactNumber(entry.amount) : "",
+    });
   }, []);
 
   const resetForm = useCallback((preserveType = true) => {
@@ -190,6 +199,7 @@ export const useFinancialEntryForm = ({
     }
     setCategory("");
     setAmountStr("");
+    setActivePlaceholderValues({});
   }, []);
 
   return {
@@ -199,6 +209,7 @@ export const useFinancialEntryForm = ({
     setCategory,
     amountStr,
     setAmountStr,
+    activePlaceholderValues,
     customCategories,
     setCustomCategories,
     refreshCustomCategories,

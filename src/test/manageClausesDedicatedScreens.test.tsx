@@ -286,8 +286,9 @@ describe("Telas Dedicadas de Cláusulas e Fluxo de Chegadas (Padrão FC Barcelon
     const drawer = screen.getByRole("dialog", {
       name: "Data de Saída & Taxa de Transferência",
     });
-    const feeInput = within(drawer).getByPlaceholderText("Ex: 150k, 50M");
-    fireEvent.change(feeInput, { target: { value: "42M" } });
+    const feeInput = within(drawer).getByPlaceholderText("35m") as HTMLInputElement;
+    expect(feeInput.value).toBe("");
+    fireEvent.change(feeInput, { target: { value: "42000000" } });
 
     // Concluir aplica localmente sem salvar no Firestore
     fireEvent.click(within(drawer).getByRole("button", { name: /^Concluir$/i }));
@@ -391,10 +392,12 @@ describe("Telas Dedicadas de Cláusulas e Fluxo de Chegadas (Padrão FC Barcelon
     expect(within(drawer).getByText("Duração do contrato")).toBeTruthy();
     expect(within(drawer).getByText("Taxa da agência")).toBeTruthy();
 
-    const salaryInput = within(drawer).getByPlaceholderText("Ex: 500k, 1.2M");
-    const agentFeeInput = within(drawer).getByPlaceholderText("Ex: 2M, 500k");
-    fireEvent.change(salaryInput, { target: { value: "250k" } });
-    fireEvent.change(agentFeeInput, { target: { value: "4M" } });
+    const salaryInput = within(drawer).getByPlaceholderText("200k") as HTMLInputElement;
+    const agentFeeInput = within(drawer).getByPlaceholderText("3m") as HTMLInputElement;
+    expect(salaryInput.value).toBe("");
+    expect(agentFeeInput.value).toBe("");
+    fireEvent.change(salaryInput, { target: { value: "250000" } });
+    fireEvent.change(agentFeeInput, { target: { value: "4000000" } });
 
     fireEvent.click(within(drawer).getByRole("button", { name: /^Concluir$/i }));
     fireEvent.click(screen.getByText("Salvar Termos"));

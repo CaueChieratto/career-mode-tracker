@@ -16,6 +16,7 @@ export const ProposalClubClausesScreen: React.FC = () => {
     isSaving,
     clubColor,
     formValues,
+    activePlaceholderValues,
     booleanValues,
     bonuses,
     editingBonusIndex,
@@ -120,6 +121,7 @@ export const ProposalClubClausesScreen: React.FC = () => {
       clubColor={clubColor}
       formValues={formValues}
       mergedFormValues={mergedFormValues}
+      activePlaceholderValues={activePlaceholderValues}
       booleanValues={booleanValues}
       bonuses={bonuses}
       editingBonusIndex={editingBonusIndex}

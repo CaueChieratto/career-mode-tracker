@@ -39,10 +39,13 @@ export const validateTransfer = (
   let sellValue = formValues.sellValue || "";
 
   if (booleanValues.isRetirement) {
-    toClub = "Aposentadoria";
+    toClub = "Encerrou a Carreira";
     sellValue = "0";
-  } else if (booleanValues.isEndContract) {
-    toClub = "Fim de Contrato";
+  } else if (
+    booleanValues.isEndContract ||
+    booleanValues.isContractTermination
+  ) {
+    toClub = "Passes Livres";
     sellValue = "0";
   }
 
@@ -50,17 +53,13 @@ export const validateTransfer = (
     return { isValid: false, error: "Por favor, preencha a data do acordo." };
   }
 
-  if (!booleanValues.isRetirement && !booleanValues.isEndContract) {
+  if (
+    !booleanValues.isRetirement &&
+    !booleanValues.isEndContract &&
+    !booleanValues.isContractTermination
+  ) {
     if (!sellValue || !toClub) {
       return { isValid: false, error: "Por favor, preencha todos os campos." };
-    }
-
-    if (sellValue && !/[kmb]$/i.test(sellValue.trim()) && sellValue !== "0") {
-      return {
-        isValid: false,
-        error:
-          "A taxa de transferência deve terminar com 'k', 'm' ou 'b'. Ex: 150k, 50M, 1.2B",
-      };
     }
 
     const timing = (formValues.timing as TransferTiming) || "Imediato";
@@ -128,13 +127,6 @@ export const validateTransfer = (
       }
 
       const swapVal = (formValues.swapPlayerValue || "").trim();
-      if (swapVal && !/[kmb]$/i.test(swapVal) && swapVal !== "0") {
-        return {
-          isValid: false,
-          error:
-            "O valor de mercado do atleta para troca deve terminar com 'k', 'm' ou 'b'.",
-        };
-      }
 
       swapPlayer = {
         playerName: swapName,
@@ -200,12 +192,6 @@ export const validateTransfer = (
           error: "Por favor, informe o valor do bônus.",
         };
       }
-      if (!/[kmb]$/i.test(bonusVal) && bonusVal !== "0") {
-        return {
-          isValid: false,
-          error: "O valor do bônus deve terminar com 'k', 'm' ou 'b'.",
-        };
-      }
 
       const bonusCatType: "objective" | "award" | "performance" =
         category === "Prêmio"
@@ -252,13 +238,6 @@ export const validateTransfer = (
     let transferClauses: TransferClauses | undefined;
     if (booleanValues.hasOtherClauses) {
       const buybackVal = (formValues.buybackValue || "").trim();
-      if (buybackVal && !/[kmb]$/i.test(buybackVal) && buybackVal !== "0") {
-        return {
-          isValid: false,
-          error:
-            "O valor da cláusula de recompra deve terminar com 'k', 'm' ou 'b'.",
-        };
-      }
 
       let loanBackDuration: 1 | 2 | undefined;
       if (formValues.loanBackDuration === "1 temporada") loanBackDuration = 1;

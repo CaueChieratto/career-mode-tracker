@@ -173,6 +173,7 @@ export function ActiveSectionScreen({
             initialTab={screen.initialTab}
             selectedPlayerName={screen.selectedPlayerName}
             selectedProposalId={screen.selectedProposalId}
+            autoOpenPlayerTerms={screen.autoOpenPlayerTerms}
             onClose={onClose}
             onOpenScreen={onOpenScreen}
           />

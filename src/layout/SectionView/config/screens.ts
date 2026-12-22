@@ -85,6 +85,7 @@ export type SectionScreen =
       initialTab?: "renewals" | "arrivals" | "exit";
       selectedPlayerName?: string;
       selectedProposalId?: string;
+      autoOpenPlayerTerms?: boolean;
     }
   | {
       key: "proposalPlayerTerms";

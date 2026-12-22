@@ -1,9 +1,15 @@
+import { NumberInputMode } from "../../../../../../../../../components/MaskedNumberInput/types";
+
 export type FieldConfig = {
   name: string;
   label: string;
   placeholder: string;
   fieldType?: "input" | "select" | "searchable-select";
   type?: string;
+  numberMode?: NumberInputMode;
+  maxDigits?: number;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  step?: string | number;
   required?: boolean;
   min?: string | number;
   max?: string | number;

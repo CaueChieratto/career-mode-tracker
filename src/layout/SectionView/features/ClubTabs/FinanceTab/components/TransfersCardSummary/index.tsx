@@ -1,5 +1,4 @@
 import { ClubData } from "../../../../../../../common/interfaces/club/clubData";
-import Load from "../../../../../../../components/Load";
 import { Career } from "../../../../../../../common/interfaces/Career";
 import TransferInfo from "./components/TransferInfo";
 import { useTransferData } from "./hooks/UseTransferData";
@@ -22,7 +21,7 @@ const TransfersCardSummary = ({
   const { arrivals, departures } = useTransferData(career, season);
 
   if (!career) {
-    return <Load />;
+    return null;
   }
 
   const content = [

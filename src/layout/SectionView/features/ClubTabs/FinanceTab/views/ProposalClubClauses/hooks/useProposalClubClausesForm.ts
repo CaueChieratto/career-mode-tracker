@@ -26,6 +26,9 @@ export const useProposalClubClausesForm = ({
 }: UseProposalClubClausesFormParams) => {
   void career;
   const [formValues, setFormValues] = useState<FormValues>({});
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const [booleanValues, setBooleanValues] = useState<BooleanValues>({
     isRetirement: false,
     isEndContract: false,
@@ -131,22 +134,33 @@ export const useProposalClubClausesForm = ({
       cNeg?.firstRefusal ?? bState.firstRefusal,
     );
 
+    const resolvedSellVal = isExit ? formattedFee || fState.sellValue || "" : "";
+    const resolvedBuyVal = !isExit ? formattedFee || fState.buyValue || "" : "";
+
+    const nextPlaceholders: Record<string, string> = {};
+    if (resolvedSellVal) nextPlaceholders.sellValue = resolvedSellVal;
+    if (resolvedBuyVal) nextPlaceholders.buyValue = resolvedBuyVal;
+    if (isExit && swapName) nextPlaceholders.swapPlayerName = swapName;
+    if (swapVal) nextPlaceholders.swapPlayerValue = swapVal;
+    if (buybackStr) nextPlaceholders.buybackValue = buybackStr;
+    setActivePlaceholderValues(nextPlaceholders);
+
     setFormValues({
       ...fState,
       timing: proposal.timing || fState.timing || "Imediata",
-      sellValue: isExit ? formattedFee || fState.sellValue || "" : "",
-      buyValue: !isExit ? formattedFee || fState.buyValue || "" : "",
-      transferFee: formattedFee || fState.transferFee || "",
+      sellValue: "",
+      buyValue: "",
+      transferFee: "",
       toClub: cNeg?.partnerClub || fState.toClub || "",
       fromClub: cNeg?.partnerClub || fState.fromClub || "",
       sellOnPercentage: sellOnStr,
-      buybackValue: buybackStr,
+      buybackValue: "",
       loanBackDuration: loanBackStr,
       installmentsPercentage: instPct,
       installmentsYears: instYears,
       paidInstallments: instPaid,
-      swapPlayerName: swapName,
-      swapPlayerValue: swapVal,
+      swapPlayerName: isExit ? "" : swapName,
+      swapPlayerValue: "",
       swapPlayerPosition: swapPos,
       swapPlayerSector: swapSec,
       buyOption: loanBuyOpt,
@@ -222,16 +236,28 @@ export const useProposalClubClausesForm = ({
             next.installmentsYears = "Nenhum";
             setBooleanValues((bPrev) => ({ ...bPrev, hasInstallments: false }));
           } else if (val) {
-            if (next.installmentsYears === "Nenhum" || !next.installmentsYears) {
-              next.installmentsYears = "2 Parcelas";
-            }
-            setBooleanValues((bPrev) => ({ ...bPrev, hasInstallments: true }));
+            const hasYears = Boolean(
+              next.installmentsYears && next.installmentsYears !== "Nenhum",
+            );
+            setBooleanValues((bPrev) => ({
+              ...bPrev,
+              hasInstallments: hasYears,
+            }));
           }
         }
         if (fieldId === "installmentsYears") {
           if (val === "Nenhum") {
-            next.installmentsPercentage = "Nenhum";
             setBooleanValues((bPrev) => ({ ...bPrev, hasInstallments: false }));
+          } else if (val) {
+            const hasPct = Boolean(
+              next.installmentsPercentage &&
+                next.installmentsPercentage !== "Nenhum" &&
+                next.installmentsPercentage !== "Sem parcelas",
+            );
+            setBooleanValues((bPrev) => ({
+              ...bPrev,
+              hasInstallments: hasPct,
+            }));
           }
         }
         if (fieldId === "swapPlayerName") {
@@ -277,22 +303,11 @@ export const useProposalClubClausesForm = ({
         bonuses: [...bonuses],
       });
       if (key === "installments") {
-        setFormValues((prev) => {
-          const hasInst = booleanValues.hasInstallments;
-          const currentPct = prev.installmentsPercentage;
-          const currentYears = prev.installmentsYears;
-          const isPctNone =
-            !hasInst ||
-            !currentPct ||
-            currentPct === "Nenhum" ||
-            currentPct === "Sem parcelas";
-
-          return {
-            ...prev,
-            installmentsPercentage: isPctNone ? "Nenhum" : currentPct,
-            installmentsYears: isPctNone ? "Nenhum" : (currentYears || "Nenhum"),
-          };
-        });
+        setFormValues((prev) => ({
+          ...prev,
+          installmentsPercentage: prev.installmentsPercentage || "Nenhum",
+          installmentsYears: prev.installmentsYears || "Nenhum",
+        }));
       }
       setActiveDrawerKey(key);
     },
@@ -313,6 +328,12 @@ export const useProposalClubClausesForm = ({
       setBooleanValues(drawerSnapshot.booleanValues);
       setBonuses(drawerSnapshot.bonuses);
     }
+    setActivePlaceholderValues((prev) => {
+      if (!("bonusValue" in prev)) return prev;
+      const next = { ...prev };
+      delete next.bonusValue;
+      return next;
+    });
     setActiveDrawerKey(null);
     setEditingBonusIndex(null);
     setDrawerSnapshot(null);
@@ -325,11 +346,15 @@ export const useProposalClubClausesForm = ({
       if (targetKey === "transferDetails") {
         const isExit =
           proposal?.type === "venda" || proposal?.type === "emprestimo_saida";
-        const fee = isExit ? formValues.sellValue : formValues.buyValue;
+        const fee = isExit
+          ? formValues.sellValue || activePlaceholderValues.sellValue
+          : formValues.buyValue || activePlaceholderValues.buyValue;
         const timing = formValues.timing;
         setFormValues((prev) => ({
           ...prev,
-          ...(fee ? { transferFee: fee, [isExit ? "sellValue" : "buyValue"]: fee } : {}),
+          ...(fee && (isExit ? formValues.sellValue : formValues.buyValue)
+            ? { transferFee: fee, [isExit ? "sellValue" : "buyValue"]: fee }
+            : {}),
           ...(timing ? { timing } : {}),
         }));
       } else if (targetKey === "installments") {
@@ -352,7 +377,12 @@ export const useProposalClubClausesForm = ({
           }));
         }
       } else if (targetKey === "swap") {
-        const hasSwap = Boolean(formValues.swapPlayerName?.trim());
+        const hasSwap = Boolean(
+          (
+            formValues.swapPlayerName ||
+            activePlaceholderValues.swapPlayerName
+          )?.trim(),
+        );
         setBooleanValues((prev) => ({
           ...prev,
           hasPlayerSwap: hasSwap,
@@ -369,7 +399,10 @@ export const useProposalClubClausesForm = ({
         const hasOther = Boolean(
           (formValues.sellOnPercentage &&
             formValues.sellOnPercentage !== "Nenhum") ||
-            Boolean(formValues.buybackValue?.trim()) ||
+            Boolean(
+              formValues.buybackValue?.trim() ||
+                activePlaceholderValues.buybackValue?.trim(),
+            ) ||
             isRefusal ||
             (formValues.loanBackDuration &&
               formValues.loanBackDuration !== "Nenhum"),
@@ -391,6 +424,7 @@ export const useProposalClubClausesForm = ({
     },
     [
       activeDrawerKey,
+      activePlaceholderValues,
       formValues,
       booleanValues.firstRefusal,
       bonuses.length,
@@ -404,7 +438,11 @@ export const useProposalClubClausesForm = ({
     const category = formValues.bonusCategory || "Objetivo atingido";
     const objective = (formValues.bonusObjective || "").trim();
     const targetLeague = (formValues.bonusLeague || "").trim();
-    const bonusVal = (formValues.bonusValue || "").trim();
+    const bonusVal = (
+      formValues.bonusValue ||
+      activePlaceholderValues.bonusValue ||
+      ""
+    ).trim();
     const bonusCountStr = (formValues.bonusCount || "").trim();
 
     if (!objective) {
@@ -425,16 +463,6 @@ export const useProposalClubClausesForm = ({
 
     if (!bonusVal) {
       toast.warning("Por favor, informe o valor do bônus.");
-      return false;
-    }
-
-    const cleanBonus = bonusVal.toLowerCase();
-    if (
-      !cleanBonus.endsWith("k") &&
-      !cleanBonus.endsWith("m") &&
-      !cleanBonus.endsWith("b")
-    ) {
-      toast.warning("O valor do bônus deve terminar com 'k', 'm' ou 'b'.");
       return false;
     }
 
@@ -534,6 +562,12 @@ export const useProposalClubClausesForm = ({
     const nextHasObjective = nextBonuses.some(isObjectiveAtingidoBonus);
     const nextDefaultCategory = nextHasObjective ? "Prêmio" : "Objetivo atingido";
 
+    setActivePlaceholderValues((prev) => {
+      if (!("bonusValue" in prev)) return prev;
+      const next = { ...prev };
+      delete next.bonusValue;
+      return next;
+    });
     setFormValues((prev: FormValues) => ({
       ...prev,
       bonusCategory: nextDefaultCategory,
@@ -543,7 +577,13 @@ export const useProposalClubClausesForm = ({
       bonusCount: "",
     }));
     return true;
-  }, [formValues, bonuses, editingBonusIndex, proposal]);
+  }, [
+    activePlaceholderValues.bonusValue,
+    formValues,
+    bonuses,
+    editingBonusIndex,
+    proposal,
+  ]);
 
   const handleEditBonus = useCallback(
     (index: number) => {
@@ -551,6 +591,10 @@ export const useProposalClubClausesForm = ({
       if (!b) return;
       setEditingBonusIndex(index);
       const countVal = b.targetCount ?? b.metricTarget;
+      setActivePlaceholderValues((prev) => ({
+        ...prev,
+        bonusValue: formatTransferValue(b.value),
+      }));
       setFormValues((prev: FormValues) => ({
         ...prev,
         bonusCategory:
@@ -561,7 +605,7 @@ export const useProposalClubClausesForm = ({
               : "Objetivo atingido",
         bonusObjective: b.bonusTarget || b.name || "",
         bonusLeague: b.targetLeague || "",
-        bonusValue: formatTransferValue(b.value),
+        bonusValue: "",
         bonusCount: countVal !== undefined ? String(countVal) : "",
       }));
     },
@@ -572,12 +616,19 @@ export const useProposalClubClausesForm = ({
     setBonuses((prev) => prev.filter((_, idx) => idx !== index));
     if (editingBonusIndex === index) {
       setEditingBonusIndex(null);
+      setActivePlaceholderValues((prev) => {
+        if (!("bonusValue" in prev)) return prev;
+        const next = { ...prev };
+        delete next.bonusValue;
+        return next;
+      });
     }
   }, [editingBonusIndex]);
 
   return {
     formValues,
     setFormValues,
+    activePlaceholderValues,
     booleanValues,
     setBooleanValues,
     bonuses,

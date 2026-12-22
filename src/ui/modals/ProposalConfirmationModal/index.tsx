@@ -5,15 +5,13 @@ import { TransferProposal } from "../../../common/interfaces/proposals/transferP
 import { Career } from "../../../common/interfaces/Career";
 import { ClubData } from "../../../common/interfaces/club/clubData";
 import { PlayerCircle } from "../../../components/PlayerCircle";
+import MaskedNumberInput from "../../../components/MaskedNumberInput";
 import {
   formatCompactNumber,
   getCurrencySymbol,
   parseValue,
 } from "../../../common/utils/FormatValue";
-import {
-  formatDateInputShort,
-  parseFullBrasilDate,
-} from "../../../common/utils/Date";
+import { parseFullBrasilDate } from "../../../common/utils/Date";
 import { getSeasonDateRange } from "../../../common/utils/GetSeasonDateRange";
 import { resolveSeasonDate } from "../../../common/services/ServicePlayers/helpers/resolveSeasonDate";
 import { leaguesByContinent } from "../../../common/utils/league";
@@ -118,8 +116,7 @@ export const ProposalConfirmationModal: React.FC<
   }, [isOpen]);
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = formatDateInputShort(e.target.value);
-    setAgreementDateInput(val);
+    setAgreementDateInput(e.target.value);
   };
 
   const resolvedPreviewDate = useMemo(() => {
@@ -630,9 +627,10 @@ export const ProposalConfirmationModal: React.FC<
           </div>
 
           <div className={Styles.dateInputWrapper}>
-            <input
+            <MaskedNumberInput
               id="agreementDateInput"
-              type="text"
+              mode="date-short"
+              maxDigits={4}
               placeholder="DD/MM (Ex: 15/08)"
               maxLength={5}
               value={agreementDateInput}

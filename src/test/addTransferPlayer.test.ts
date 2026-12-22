@@ -43,14 +43,14 @@ describe("getAddTransferPlayerFields", () => {
     expect(fields.find((f) => f.id === "weight")).toBeUndefined();
   });
 
-  it("seção Status tem 'Já treinou o jogador' e capitão", () => {
+  it("seção Status tem 'Já treinou o jogador' e não inclui capitão", () => {
     const sections = getAddTransferPlayerFields("ARG", "Compra", [], {}, ["Ex-Messi"]);
     const statusSection = sections.find((s) => s.title === "Status");
     expect(statusSection).toBeDefined();
 
     const statusFields = statusSection!.fields.flat();
     expect(statusFields.map((f) => f.id)).toContain("isKnownPlayer");
-    expect(statusFields.map((f) => f.id)).toContain("isCaptain");
+    expect(statusFields.map((f) => f.id)).not.toContain("isCaptain");
   });
 
   it("exibe Buscar Jogador apenas quando isKnownPlayer é true", () => {
@@ -63,13 +63,13 @@ describe("getAddTransferPlayerFields", () => {
     expect(buscarSection!.fields.flat()[0].id).toBe("selectedPastPlayer");
   });
 
-  it("possui campo playerValue (valor de mercado estimado) na 2ª fileira e timing na 3ª fileira de Detalhes Contratuais da Compra", () => {
+  it("possui campo playerValue (valor de mercado estimado) na 2ª fileira sem buyValue nem timing em Detalhes Contratuais da Compra", () => {
     const compraSections = getAddTransferPlayerStep1Fields("ARG", "Compra", []);
     const contractDetails = compraSections.find((s) => s.title === "Detalhes Contratuais");
     expect(contractDetails).toBeDefined();
     expect(contractDetails!.fields[0][0].id).toBe("fromClub");
-    expect(contractDetails!.fields[1].map((f) => f.id)).toEqual(["playerValue", "buyValue"]);
-    expect(contractDetails!.fields[2][0].id).toBe("timing");
+    expect(contractDetails!.fields[1].map((f) => f.id)).toEqual(["playerValue"]);
+    expect(contractDetails!.fields[2]).toBeUndefined();
 
     const loanSections = getAddTransferPlayerStep1Fields("ARG", "Empréstimo", []);
     const loanDetails = loanSections.find((s) => s.title === "Detalhes Contratuais");

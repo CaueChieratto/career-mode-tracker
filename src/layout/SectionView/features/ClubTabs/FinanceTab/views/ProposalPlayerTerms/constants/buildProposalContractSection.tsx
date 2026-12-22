@@ -13,7 +13,10 @@ export const buildProposalContractSection = (options?: {
       name: "Taxa da contratação",
       icon: <FaMoneyBillWave />,
       placeholder: "Ex: 5M, 500k",
+      numberMode: "currency-compact",
+      maxDigits: 12,
       maxLength: 15,
+      colSpan: options?.hideAgentFee ? 12 : 6,
     },
   ];
 
@@ -23,7 +26,10 @@ export const buildProposalContractSection = (options?: {
       name: "Taxa da agência",
       icon: <MdAttachMoney />,
       placeholder: "Ex: 2M, 500k",
+      numberMode: "currency-compact",
+      maxDigits: 12,
       maxLength: 15,
+      colSpan: 6,
     });
   }
 
@@ -34,14 +40,21 @@ export const buildProposalContractSection = (options?: {
         name: "Salário semanal",
         icon: <MdAttachMoney />,
         placeholder: "Ex: 500k, 1.2M",
+        numberMode: "currency-compact",
+        maxDigits: 12,
         maxLength: 15,
+        colSpan: 6,
       },
       {
         id: "contractTime",
         name: options?.isRenewal ? "Extensão de contrato" : "Duração do contrato",
         icon: <BsCalendar2Event />,
         placeholder: options?.isRenewal ? "Ex: 0, 1, 2 anos" : "Ex: 1, 2, 3 anos",
+        numberMode: "integer",
+        maxDigits: 2,
+        min: options?.isRenewal ? 0 : 1,
         maxLength: 2,
+        colSpan: 6,
       },
     ],
     secondRow,

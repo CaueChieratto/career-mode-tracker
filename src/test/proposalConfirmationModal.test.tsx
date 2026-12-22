@@ -242,7 +242,7 @@ describe("ProposalConfirmationModal (Opção C - Painel Tático de Mercado)", ()
     );
 
     const dateInput = screen.getByPlaceholderText("DD/MM (Ex: 15/08)");
-    fireEvent.change(dateInput, { target: { value: "15/08" } });
+    fireEvent.change(dateInput, { target: { value: "1508" } });
 
     // Em calendário europeu (ESP, temporada 1 iniciada em 01/08/2026), 15/08 é 15/08/2026
     const finalizeButton = screen.getByRole("button", {
@@ -272,7 +272,7 @@ describe("ProposalConfirmationModal (Opção C - Painel Tático de Mercado)", ()
     );
 
     const dateInput = screen.getByPlaceholderText("DD/MM (Ex: 15/08)");
-    fireEvent.change(dateInput, { target: { value: "10/01" } });
+    fireEvent.change(dateInput, { target: { value: "1001" } });
 
     // Na temporada europeia 2026/2027, janeiro é no ano 2027!
     const finalizeButton = screen.getByRole("button", {
@@ -365,7 +365,7 @@ describe("ProposalConfirmationModal (Opção C - Painel Tático de Mercado)", ()
     expect(finalizeButton).toBeDefined();
 
     const dateInput = screen.getByPlaceholderText("DD/MM (Ex: 15/08)");
-    fireEvent.change(dateInput, { target: { value: "15/08" } });
+    fireEvent.change(dateInput, { target: { value: "1508" } });
     fireEvent.click(finalizeButton);
 
     expect(handleConfirm).toHaveBeenCalledWith(
@@ -486,7 +486,7 @@ describe("ProposalConfirmationModal (Opção C - Painel Tático de Mercado)", ()
     expect(finalizeButton).toBeDefined();
 
     const dateInput = screen.getByPlaceholderText("DD/MM (Ex: 15/08)");
-    fireEvent.change(dateInput, { target: { value: "15/08" } });
+    fireEvent.change(dateInput, { target: { value: "1508" } });
     fireEvent.click(finalizeButton);
 
     expect(handleConfirm).toHaveBeenCalledWith(
@@ -570,7 +570,7 @@ describe("ProposalConfirmationModal (Opção C - Painel Tático de Mercado)", ()
       name: /Finalizar Renovação/i,
     });
     const dateInput = screen.getByPlaceholderText("DD/MM (Ex: 15/08)");
-    fireEvent.change(dateInput, { target: { value: "15/08" } });
+    fireEvent.change(dateInput, { target: { value: "1508" } });
     fireEvent.click(finalizeButton);
 
     // onConfirm recebe a proposta com durationYears corrigido para 2

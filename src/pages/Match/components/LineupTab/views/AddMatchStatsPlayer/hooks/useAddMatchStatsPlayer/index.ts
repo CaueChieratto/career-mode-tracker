@@ -55,6 +55,8 @@ export const useAddMatchStatsPlayer = ({
 
   const {
     formValues,
+    effectiveFormValues,
+    activePlaceholderValues,
     booleanValues,
     formFields,
     handleLocalBooleanChange,
@@ -65,6 +67,7 @@ export const useAddMatchStatsPlayer = ({
     match,
     season,
     playerId,
+    isGoalkeeper,
     playerIsInLineup,
     substitutionData,
     availableGoalsForAssist,
@@ -75,7 +78,7 @@ export const useAddMatchStatsPlayer = ({
     season,
     match,
     player,
-    formValues,
+    formValues: effectiveFormValues,
     booleanValues,
     onSaved,
     onClose,
@@ -87,6 +90,7 @@ export const useAddMatchStatsPlayer = ({
     isGoalkeeper,
     formFields,
     formValues,
+    activePlaceholderValues,
     isPlayerInLineup: playerIsInLineup,
     handleLocalBooleanChange,
     handleKeyDown,

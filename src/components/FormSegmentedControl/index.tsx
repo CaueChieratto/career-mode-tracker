@@ -7,6 +7,7 @@ type FormSegmentedControlProps = {
   options?: readonly string[];
   value?: boolean | string;
   orientation?: "horizontal" | "vertical";
+  disabled?: boolean;
   onChange?: (value: boolean) => void;
   onOptionChange?: (value: string) => void;
   action?: () => void;
@@ -18,6 +19,7 @@ const FormSegmentedControl = ({
   clubColor,
   options,
   orientation,
+  disabled = false,
   onChange,
   onOptionChange,
   action,
@@ -76,17 +78,25 @@ const FormSegmentedControl = ({
       <input type="hidden" name={name} value={String(isChecked)} />
       <Button
         type="button"
+        disabled={disabled}
         className={!isChecked ? Styles.active : ""}
-        style={!isChecked ? { backgroundColor: clubColor } : {}}
-        onClick={() => onChange?.(false)}
+        style={{
+          ...(!isChecked ? { backgroundColor: clubColor } : {}),
+          ...(disabled ? { opacity: 0.6, cursor: "not-allowed" } : {}),
+        }}
+        onClick={() => !disabled && onChange?.(false)}
       >
         Não
       </Button>
       <Button
         type="button"
+        disabled={disabled}
         className={isChecked ? Styles.active : ""}
-        style={isChecked ? { backgroundColor: clubColor } : {}}
-        onClick={() => onChange?.(true)}
+        style={{
+          ...(isChecked ? { backgroundColor: clubColor } : {}),
+          ...(disabled ? { opacity: 0.6, cursor: "not-allowed" } : {}),
+        }}
+        onClick={() => !disabled && onChange?.(true)}
       >
         Sim
       </Button>

@@ -42,8 +42,11 @@ export const buildTransferSections = (
   isEditTransfer: boolean = false,
 ) => {
   void formValues;
+  void isSellValueLocked;
   const isSpecialExit =
-    booleanValues.isRetirement || booleanValues.isEndContract;
+    booleanValues.isRetirement ||
+    booleanValues.isEndContract ||
+    booleanValues.isContractTermination;
 
   return [
     {
@@ -55,34 +58,30 @@ export const buildTransferSections = (
             name: "Aposentou?",
             icon: <FaUserClock />,
             checkbox: true,
+            compactRow: true,
             disabled: isTransferTypeLocked,
           },
+        ],
+        [
           {
             id: "isEndContract",
             name: "Fim de Contrato?",
             icon: <FaFileInvoice />,
             checkbox: true,
+            compactRow: true,
             disabled: isTransferTypeLocked,
           },
         ],
-        ...(!isSpecialExit
-          ? [
-              [
-                {
-                  id: "timing",
-                  name: "Data de saída",
-                  icon: <BsCalendar2Event />,
-                  inputType: "custom-select" as const,
-                  options: [
-                    "Imediata",
-                    "Proxima Janela",
-                    "Proxima Temporada",
-                  ] as const,
-                  placeholder: "Selecione a data de saída",
-                },
-              ],
-            ]
-          : []),
+        [
+          {
+            id: "isContractTermination",
+            name: "Rescisão de Contrato?",
+            icon: <FaFileInvoice />,
+            checkbox: true,
+            compactRow: true,
+            disabled: isTransferTypeLocked,
+          },
+        ],
       ],
     },
     {
@@ -102,42 +101,23 @@ export const buildTransferSections = (
                 },
               ],
             ]
-          : []),
-        [
-          ...(!isSpecialExit
-            ? [
-                {
-                  id: "sellValue",
-                  name: "Taxa de transferência",
-                  icon: <FaMoneyBillTransfer />,
-                  placeholder: "Ex: 150k, 50M",
-                  maxLength: 15,
-                  disabled: isSellValueLocked,
-                },
-                ...(isEditTransfer
-                  ? [
-                      {
-                        id: "dateExit",
-                        name: "Data da saída",
-                        icon: <BsCalendar2Event />,
-                        placeholder: "Ex: 11/07",
-                        maxLength: 5,
-                      },
-                    ]
-                  : []),
-              ]
-            : [
+          : [
+              [
                 {
                   id: "dateExit",
                   name: booleanValues.isRetirement
                     ? "Data da aposentadoria"
-                    : "Data da saída",
+                    : booleanValues.isContractTermination
+                      ? "Data da rescisão"
+                      : "Data da saída",
                   icon: <BsCalendar2Event />,
                   placeholder: "Ex: 11/07",
+                  numberMode: "date-short" as const,
+                  maxDigits: 4,
                   maxLength: 5,
                 },
-              ]),
-        ],
+              ],
+            ]),
       ].filter((row) => row.length > 0),
     },
     ...(isEditTransfer
@@ -286,6 +266,7 @@ export const buildSaleClausesSections = (
               "Proxima Temporada",
             ] as const,
             placeholder: "Selecione o momento",
+            colSpan: 12,
           },
         ],
         [
@@ -294,7 +275,10 @@ export const buildSaleClausesSections = (
             name: "Taxa de transferência",
             icon: <FaMoneyBillTransfer />,
             placeholder: "Ex: 150k, 50M",
+            numberMode: "currency-compact" as const,
+            maxDigits: 12,
             maxLength: 15,
+            colSpan: 12,
           },
         ],
       ],
@@ -305,21 +289,21 @@ export const buildSaleClausesSections = (
         [
           {
             id: "installmentsPercentage",
-            name: "Porcentagem da taxa de transferência",
+            name: "% da taxa",
             icon: <FaPercentage />,
             inputType: "custom-select" as const,
             options: percentageOptions,
             placeholder: "Selecione a porcentagem",
+            colSpan: 6,
           },
-        ],
-        [
           {
             id: "installmentsYears",
-            name: "Temporadas para parcelamento",
+            name: "Parcelas",
             icon: <BsCalendar2Event />,
             inputType: "custom-select" as const,
             options: seasonsOptions,
             placeholder: "Selecione as temporadas",
+            colSpan: 6,
           },
         ],
         ...(!isArrivals && !isProposal
@@ -332,6 +316,7 @@ export const buildSaleClausesSections = (
                   inputType: "custom-select" as const,
                   options: paidInstallmentsOptions,
                   placeholder: "Selecione as parcelas pagas",
+                  colSpan: 12,
                 },
               ],
             ]
@@ -350,6 +335,7 @@ export const buildSaleClausesSections = (
                 inputType: "searchable-select" as const,
                 options: clubPlayerOptions || [],
                 placeholder: "Selecione um atleta do elenco...",
+                colSpan: 12,
               },
             ],
           ]
@@ -360,13 +346,17 @@ export const buildSaleClausesSections = (
                 name: "Nome do jogador",
                 icon: <FaUser />,
                 placeholder: "Ex: Gabriel Silva",
+                colSpan: 7,
               },
               {
                 id: "swapPlayerValue",
                 name: "Valor de mercado",
                 icon: <FaMoneyBillTransfer />,
                 placeholder: "Ex: 20M, 500k",
+                numberMode: "currency-compact" as const,
+                maxDigits: 12,
                 maxLength: 7,
+                colSpan: 5,
               },
             ],
             [
@@ -377,9 +367,8 @@ export const buildSaleClausesSections = (
                 inputType: "custom-select" as const,
                 options: SECTOR_OPTIONS,
                 placeholder: "Selecione o setor",
+                colSpan: 5,
               },
-            ],
-            [
               {
                 id: "swapPlayerPosition",
                 name: "Posição",
@@ -391,6 +380,7 @@ export const buildSaleClausesSections = (
                     ] || []
                   : [],
                 placeholder: "Selecione...",
+                colSpan: 7,
               },
             ],
           ],
@@ -398,16 +388,38 @@ export const buildSaleClausesSections = (
     bonusSection: {
       title: "Bônus de conquistas",
       fields: [
-        [
-          {
-            id: "bonusCategory",
-            name: "Opção de bônus",
-            icon: <FaTrophy />,
-            inputType: "custom-select" as const,
-            options: bonusCategoryOptions,
-            placeholder: "Selecione o tipo de bônus",
-          },
-        ],
+        (!isArrivals || isManageMode) && !isProposal
+          ? [
+              {
+                id: "bonusCategory",
+                name: "Opção de bônus",
+                icon: <FaTrophy />,
+                inputType: "custom-select" as const,
+                options: bonusCategoryOptions,
+                placeholder: "Selecione o tipo de bônus",
+                colSpan: 7,
+              },
+              {
+                id: "bonusStatus",
+                name: "Status do bônus",
+                icon: <FaCheck />,
+                inputType: "custom-select" as const,
+                options: ["Pendente", "Liquidado"],
+                placeholder: "Selecione o status",
+                colSpan: 5,
+              },
+            ]
+          : [
+              {
+                id: "bonusCategory",
+                name: "Opção de bônus",
+                icon: <FaTrophy />,
+                inputType: "custom-select" as const,
+                options: bonusCategoryOptions,
+                placeholder: "Selecione o tipo de bônus",
+                colSpan: 12,
+              },
+            ],
         [
           {
             id: "bonusObjective",
@@ -418,34 +430,9 @@ export const buildSaleClausesSections = (
             placeholder: bonusCat
               ? "Selecione ou digite o objetivo"
               : "Selecione primeiro a opção de bônus",
+            colSpan: 12,
           },
-          ...(bonusCat === "Objetivo atingido"
-            ? [
-                {
-                  id: "bonusLeague",
-                  name: "Liga do objetivo",
-                  icon: <FaGlobe />,
-                  inputType: "custom-select" as const,
-                  options: availableLeagueOptions,
-                  placeholder: "Selecione a liga",
-                },
-              ]
-            : []),
         ],
-        ...((!isArrivals || isManageMode) && !isProposal
-          ? [
-              [
-                {
-                  id: "bonusStatus",
-                  name: "Status do bônus",
-                  icon: <FaCheck />,
-                  inputType: "custom-select" as const,
-                  options: ["Pendente", "Liquidado"],
-                  placeholder: "Selecione o status",
-                },
-              ],
-            ]
-          : []),
         bonusCat === "Desempenho"
           ? [
               {
@@ -453,23 +440,47 @@ export const buildSaleClausesSections = (
                 name: "Contagem",
                 icon: <FaHashtag />,
                 placeholder: "Ex: 10, 25",
+                numberMode: "integer" as const,
+                maxDigits: 3,
+                min: 1,
+                max: 100,
                 maxLength: 3,
+                colSpan: 5,
               },
               {
                 id: "bonusValue",
                 name: "Valor do bônus",
                 icon: <FaMoneyBillTransfer />,
                 placeholder: "Ex: 285k, 1.2M",
+                numberMode: "currency-compact" as const,
+                maxDigits: 12,
                 maxLength: 7,
+                colSpan: 7,
               },
             ]
           : [
+              ...(bonusCat === "Objetivo atingido"
+                ? [
+                    {
+                      id: "bonusLeague",
+                      name: "Liga do objetivo",
+                      icon: <FaGlobe />,
+                      inputType: "custom-select" as const,
+                      options: availableLeagueOptions,
+                      placeholder: "Selecione a liga",
+                      colSpan: 7,
+                    },
+                  ]
+                : []),
               {
                 id: "bonusValue",
                 name: "Valor do bônus",
                 icon: <FaMoneyBillTransfer />,
                 placeholder: "Ex: 285k, 1.2M",
+                numberMode: "currency-compact" as const,
+                maxDigits: 12,
                 maxLength: 7,
+                colSpan: bonusCat === "Objetivo atingido" ? 5 : 12,
               },
             ],
       ],
@@ -485,6 +496,7 @@ export const buildSaleClausesSections = (
             inputType: "custom-select" as const,
             options: ["Nenhum", "1 temporada", "2 temporadas"],
             placeholder: "Duração",
+            colSpan: 6,
           },
           {
             id: "sellOnPercentage",
@@ -493,6 +505,7 @@ export const buildSaleClausesSections = (
             inputType: "custom-select" as const,
             options: ["Nenhum", "5%", "10%", "15%", "20%", "25%", "30%"],
             placeholder: "% de venda",
+            colSpan: 6,
           },
         ],
         [
@@ -501,15 +514,17 @@ export const buildSaleClausesSections = (
             name: "Cláusula de recompra",
             icon: <FaMoneyBillTransfer />,
             placeholder: "Ex: 40M, 15M",
+            numberMode: "currency-compact" as const,
+            maxDigits: 12,
             maxLength: 7,
+            colSpan: 6,
           },
-        ],
-        [
           {
             id: "firstRefusal",
             name: "Direito de preferência",
             icon: <FaHandshake />,
             checkbox: true,
+            colSpan: 6,
           },
         ],
       ],

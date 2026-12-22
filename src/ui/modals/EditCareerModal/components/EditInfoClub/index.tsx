@@ -4,8 +4,7 @@ import { MdEditCalendar, MdKeyboardArrowRight } from "react-icons/md";
 import { FaShieldAlt } from "react-icons/fa";
 import { BiWorld } from "react-icons/bi";
 import { Inputs } from "../../../../../common/elements/Inputs";
-import { formatDateInput } from "../../../../../common/utils/Date";
-import Input from "../../../../../components/Input";
+import MaskedNumberInput from "../../../../../components/MaskedNumberInput";
 import Label from "../../../../../components/Label";
 import SearchableSelect from "../../../../../components/SearchableSelect";
 import { CareerModalMode } from "../../hooks/useClubImgAndColor";
@@ -124,16 +123,16 @@ const EditInfoClub = ({
           </div>
           <div className={Styles.text_wrapper}>
             <span className={Styles.label_text}>Data</span>
-            <Input
+            <MaskedNumberInput
               id="createdAt"
               name="createdAt"
+              mode="date-full"
+              maxDigits={8}
               className={Styles.input}
-              type="text"
               placeholder="DD/MM/AAAA"
               value={createdAt || ""}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                const value = formatDateInput(e.target.value);
-                setCreatedAt(value);
+                setCreatedAt(e.target.value);
               }}
               onFocus={() => setActiveInput("createdAt")}
               onBlur={() => setActiveInput(null)}

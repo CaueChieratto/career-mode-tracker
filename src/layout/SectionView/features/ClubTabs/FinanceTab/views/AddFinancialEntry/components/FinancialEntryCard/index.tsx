@@ -8,6 +8,7 @@ export interface FinancialEntryCardProps {
   entry: FinancialEntry;
   currency: string;
   isHighlighted?: boolean;
+  grouped?: boolean;
   onEdit: (entry: FinancialEntry) => void;
   onDelete: (entryId: string) => void;
   onRedirect: (entry: FinancialEntry) => void;
@@ -17,6 +18,7 @@ export const FinancialEntryCard: React.FC<FinancialEntryCardProps> = ({
   entry,
   currency,
   isHighlighted,
+  grouped = false,
   onEdit,
   onDelete,
   onRedirect,
@@ -62,7 +64,7 @@ export const FinancialEntryCard: React.FC<FinancialEntryCardProps> = ({
 
   return (
     <div
-      className={`${Styles.card} ${isRevenue ? Styles.cardRevenue : Styles.cardExpense} ${
+      className={`${Styles.card} ${grouped ? Styles.cardGrouped : ""} ${isRevenue ? Styles.cardRevenue : Styles.cardExpense} ${
         isHighlighted ? Styles.cardHighlighted : ""
       }`}
       data-testid={`financial-entry-card-${entry.id}`}

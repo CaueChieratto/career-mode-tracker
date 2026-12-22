@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Career } from "../../../interfaces/Career";
 import { ClubData } from "../../../interfaces/club/clubData";
 import { Players } from "../../../interfaces/playersInfo/players";
@@ -32,6 +32,9 @@ export const usePlayerSeasonStats = ({
   } = useAddSeasonPlayerForm();
 
   const [initialLeagues, setInitialLeagues] = useState<LeagueStats[]>([]);
+  const [leaguePlaceholderValues, setLeaguePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const [isGoalkeeper, setIsGoalkeeper] = useState(false);
   const [isDeletingLeague, setIsDeletingLeague] = useState(false);
 
@@ -56,36 +59,59 @@ export const usePlayerSeasonStats = ({
     }
   }, [formValues.playerName, season.players]);
 
+  const effectiveFormValues = useMemo(() => {
+    const merged: Record<string, string> = { ...formValues };
+    Object.entries(leaguePlaceholderValues).forEach(([k, v]) => {
+      if (!merged[k] && v !== undefined && v !== "") {
+        merged[k] = v;
+      }
+    });
+    return merged;
+  }, [formValues, leaguePlaceholderValues]);
+
   const {
     leagues,
     originalLeagueNameToEdit,
     setOriginalLeagueNameToEdit,
-    handleAddOrEditLeague,
+    handleAddOrEditLeague: handleAddOrEditLeagueRaw,
     isLoading,
   } = useLeagueStatsManager({
     career,
     season,
-    formValues,
+    formValues: effectiveFormValues,
     setFormValues,
     initialLeagues,
   });
+
+  const handleAddOrEditLeague = async () => {
+    await handleAddOrEditLeagueRaw();
+    setLeaguePlaceholderValues({});
+  };
 
   const { finalFormItems } = useSeasonStatsFormData({
     season,
     player,
     leagues,
     originalLeagueNameToEdit,
+    selectedPlayerName: formValues.playerName,
   });
 
   const handleLeagueClick = (leagueToEdit: LeagueStats) => {
-    setFormValues((prev) => ({
-      ...prev,
-      leagueName: leagueToEdit.leagueName,
+    setLeaguePlaceholderValues({
       games: String(leagueToEdit.stats.games),
       goals: String(leagueToEdit.stats.goals),
       assists: String(leagueToEdit.stats.assists),
       rating: String(leagueToEdit.stats.rating),
       cleanSheets: String(leagueToEdit.stats.cleanSheets),
+    });
+    setFormValues((prev) => ({
+      ...prev,
+      leagueName: leagueToEdit.leagueName,
+      games: "",
+      goals: "",
+      assists: "",
+      rating: "",
+      cleanSheets: "",
     }));
     setOriginalLeagueNameToEdit(leagueToEdit.leagueName);
 
@@ -119,6 +145,7 @@ export const usePlayerSeasonStats = ({
 
   return {
     formValues,
+    leaguePlaceholderValues,
     booleanValues,
     mergedFormValues,
     leagues,

@@ -27,17 +27,11 @@ export const getMatchFormRows = ({
     name: "date",
     label: texts.dateLabel,
     placeholder: texts.datePlaceholder,
-    type: "text",
+    numberMode: "date-short",
+    maxDigits: 4,
     required: true,
     maxLength: 5,
     defaultValue: initialData?.date ? initialData.date.substring(0, 5) : "",
-    onInput: (e) => {
-      let val = e.currentTarget.value.replace(/\D/g, "");
-      if (val.length > 2) {
-        val = val.substring(0, 2) + "/" + val.substring(2, 4);
-      }
-      e.currentTarget.value = val;
-    },
   };
 
   const statusField: FieldConfig = {

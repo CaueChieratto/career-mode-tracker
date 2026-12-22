@@ -1,6 +1,6 @@
-import { useRef, useEffect, useMemo, useState } from "react";
+import { useRef, useEffect, useMemo, useState, useCallback } from "react";
 import Styles from "./AddTeamsToTableScreen.module.css";
-import FormSection from "../../../../../../../../../components/FormSection";
+import FormSection, { Field } from "../../../../../../../../../components/FormSection";
 import HeaderSeason from "../../../../../../../../../components/HeaderSeason";
 import Load from "../../../../../../../../../components/Load";
 import Navbar from "../../../../../../../../../ui/Navbar";
@@ -19,6 +19,12 @@ import {
   resolveTableTeamStatValues,
 } from "../../helpers/tableTeamFormStats";
 import { useToast } from "../../../../../../../../../common/hooks/UseToast";
+import { usePartnerClubBadges } from "../../../../../FinanceTab/views/ManageClauses/hooks/usePartnerClubBadges";
+import { ServiceClubBadges } from "../../../../../../../../../common/services/ServiceClubBadges";
+import {
+  isClubNameMatch,
+  normalizeClubName,
+} from "../../../../../FinanceTab/views/ManageClauses/helpers/findClubBadgeInDatabase";
 
 const mapFormCustomZone = (label?: string): QualificationZone | undefined => {
   switch (label) {
@@ -233,6 +239,113 @@ export const AddTeamsToTableScreen = () => {
     season?.teams,
   ]);
 
+  const { getClubBadgeUrl: getLocalBadgeUrl } = usePartnerClubBadges(
+    career ?? ({} as never),
+    season ?? ({} as never),
+    [],
+  );
+  const [catalogBadges, setCatalogBadges] = useState<
+    Record<string, { name: string; badge?: string }>
+  >({});
+
+  useEffect(() => {
+    let active = true;
+    void ServiceClubBadges.getAvailableClubsCatalog()
+      .then((catalog) => {
+        if (active && catalog) setCatalogBadges(catalog);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const getTeamBadgeUrl = useCallback(
+    (clubName?: string): string | undefined => {
+      if (!clubName || !clubName.trim()) return undefined;
+      const fromLocal = getLocalBadgeUrl(clubName);
+      if (fromLocal) return fromLocal;
+
+      const clean = normalizeClubName(clubName);
+      const exact = catalogBadges[clean];
+      if (exact?.badge) return exact.badge;
+
+      for (const item of Object.values(catalogBadges)) {
+        if (item.name && isClubNameMatch(item.name, clubName) && item.badge) {
+          return item.badge;
+        }
+      }
+      return undefined;
+    },
+    [getLocalBadgeUrl, catalogBadges],
+  );
+
+  const groupedSections = useMemo(() => {
+    const teamSection = formFields.find((s) => s.title === "Seleção de Equipe");
+    const zoneSection = formFields.find(
+      (s) => s.title === "Classificação Manual",
+    );
+    const matchStatsSection = formFields.find(
+      (s) => s.title === "Estatísticas de Partidas",
+    );
+    const goalStatsSection = formFields.find(
+      (s) => s.title === "Estatísticas de Gols",
+    );
+    const maintenanceSection = formFields.find(
+      (s) => s.title === "Manutenção",
+    );
+
+    const result: { title: string; fields: Field[][] }[] = [];
+
+    if (teamSection) {
+      const teamRows = teamSection.fields.map((row) =>
+        row.map((f) =>
+          f.id === "teamName" ? { ...f, getOptionBadge: getTeamBadgeUrl } : f,
+        ),
+      );
+      const zoneRows = zoneSection ? zoneSection.fields : [];
+      result.push({
+        title: zoneSection ? "Equipe e Classificação" : "Seleção de Equipe",
+        fields: [...teamRows, ...zoneRows],
+      });
+    }
+
+    if (matchStatsSection || goalStatsSection) {
+      const shortLabels: Record<string, string> = {
+        played: "J",
+        won: "V",
+        drawn: "E",
+        lost: "D",
+      };
+      const matchFlat = (matchStatsSection?.fields.flat() || []).map((f) => ({
+        ...f,
+        name: shortLabels[f.id] || f.name,
+        colSpan: 3,
+      }));
+      const goalFlat = (goalStatsSection?.fields.flat() || []).map((f) => ({
+        ...f,
+        colSpan: 6,
+      }));
+      const statsRows: Field[][] = [];
+      if (matchFlat.length > 0) statsRows.push(matchFlat);
+      if (goalFlat.length > 0) statsRows.push(goalFlat);
+
+      result.push({
+        title: "Estatísticas",
+        fields: statsRows,
+      });
+    }
+
+    if (maintenanceSection) {
+      result.push({
+        title: maintenanceSection.title,
+        fields: maintenanceSection.fields,
+      });
+    }
+
+    return result;
+  }, [formFields, getTeamBadgeUrl]);
+
   if (isSaving) {
     return <Load />;
   }
@@ -256,9 +369,10 @@ export const AddTeamsToTableScreen = () => {
       />
       <div className={Styles.container}>
         <Form className={Styles.form} ref={formRef}>
-          {formFields.map((section, index) => (
+          {groupedSections.map((section, index) => (
             <FormSection
               key={index}
+              variant="grouped"
               title={section.title}
               rows={section.fields}
               formValues={formValues}

@@ -37,6 +37,8 @@ const CustomSelectRenderer = ({
   field,
   formValues,
   isSelectDisabled,
+  variant,
+  groupedSelectClassName,
   onChange,
 }: Omit<RendererProps, "onChange"> & {
   onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
@@ -76,9 +78,7 @@ const CustomSelectRenderer = ({
     }
   }
   if (field.id === "installmentsYears") {
-    const pct = formValues?.installmentsPercentage;
-    const isPctNone = !pct || pct === "Nenhum" || pct === "Sem parcelas";
-    if (isPctNone || !value || value === "Nenhum") {
+    if (!value || value === "Nenhum") {
       value = "Nenhum";
     } else {
       const matched =
@@ -93,6 +93,7 @@ const CustomSelectRenderer = ({
       field={{ ...field, options }}
       value={value}
       isDisabled={isDisabled}
+      className={variant === "grouped" ? groupedSelectClassName : undefined}
       onChange={onChange}
     />
   );
@@ -122,6 +123,7 @@ const CheckboxRenderer = ({
       name={field.id}
       value={isChecked}
       clubColor={clubColor}
+      disabled={field.disabled}
       onChange={(value) => onBooleanChange?.(field.id, value)}
     />
   );
@@ -130,6 +132,8 @@ const CheckboxRenderer = ({
 type FieldRendererProps = Pick<
   FormSectionProps,
   | "formValues"
+  | "activePlaceholderValues"
+  | "variant"
   | "onInputChange"
   | "onKeyDown"
   | "onKeyUp"
@@ -139,6 +143,7 @@ type FieldRendererProps = Pick<
   field: Field;
   clubColor: string;
   isSelectDisabled?: boolean;
+  groupedSelectClassName?: string;
   onActionClick?: (modal: ModalType | string) => void;
 };
 
@@ -149,6 +154,9 @@ const FieldRenderer = (props: FieldRendererProps) => {
     onKeyDown,
     onKeyUp,
     formValues,
+    activePlaceholderValues,
+    variant = "default",
+    groupedSelectClassName,
     clubColor,
     onSelectOption,
   } = props;
@@ -183,6 +191,8 @@ const FieldRenderer = (props: FieldRendererProps) => {
         onSelectOption={(opt) => onSelectOption?.(opt, field)}
         disabled={field.disabled}
         useAlternateStyle={field.useAlternateStyle}
+        getOptionBadge={field.getOptionBadge}
+        className={variant === "grouped" ? groupedSelectClassName : undefined}
       />
     );
   }
@@ -210,6 +220,8 @@ const FieldRenderer = (props: FieldRendererProps) => {
     <FormField
       field={field}
       value={value}
+      variant={variant}
+      activePlaceholderValue={activePlaceholderValues?.[field.id]}
       onChange={handleInputChange}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}

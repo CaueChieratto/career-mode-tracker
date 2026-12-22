@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback, useMemo } from "react";
+import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import { useForm } from "../../../../../../../../common/hooks/UseForm";
 import { formatRating } from "../../../../../../../../common/utils/FormatRating";
 import { Field } from "../../../../../../../../components/FormSection";
@@ -25,14 +25,21 @@ const PRECISION_FIELD_IDS: readonly string[] = [
   "dribblePrecision",
 ];
 
+const isPlayerStatsSelectField = (key: string): boolean =>
+  key === "substituteIn" || key.startsWith("assistToGoal_");
+
 export const usePlayerStatsForm = ({
   match,
   season,
   playerId,
+  isGoalkeeper,
   playerIsInLineup,
   substitutionData,
   availableGoalsForAssist,
 }: PlayerStatsFormProps) => {
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const {
     formValues,
     setFormValues,
@@ -57,7 +64,16 @@ export const usePlayerStatsForm = ({
       return;
     }
 
-    setFormValues(initialValues.values);
+    const nextPlaceholders: Record<string, string> = {};
+    const nextValues: Record<string, string> = { ...initialValues.values };
+    Object.entries(initialValues.values).forEach(([key, val]) => {
+      if (val && !isPlayerStatsSelectField(key)) {
+        nextPlaceholders[key] = val;
+        nextValues[key] = "";
+      }
+    });
+    setActivePlaceholderValues(nextPlaceholders);
+    setFormValues(nextValues);
 
     handleBooleanChange("yellowCard", initialValues.booleans.yellowCard);
 
@@ -70,6 +86,16 @@ export const usePlayerStatsForm = ({
 
     isInitialized.current = true;
   }, [match, playerId, setFormValues, handleBooleanChange, playerIsInLineup]);
+
+  const effectiveFormValues = useMemo(() => {
+    const merged: Record<string, string> = { ...activePlaceholderValues };
+    Object.entries(formValues).forEach(([key, val]) => {
+      if (val !== undefined && val !== "") {
+        merged[key] = val;
+      }
+    });
+    return merged;
+  }, [activePlaceholderValues, formValues]);
 
   const handleLocalInputChange = useCallback(
     (event: PlayerStatsInputEvent, field: Field) => {
@@ -106,12 +132,26 @@ export const usePlayerStatsForm = ({
       }
 
       if (PRECISION_FIELD_IDS.includes(field.id)) {
-        setFormValues((previousValues) =>
-          updateMissedStats({
+        setFormValues((previousValues) => {
+          const updated = updateMissedStats({
+            ...activePlaceholderValues,
             ...previousValues,
             [field.id]: value,
-          }),
-        );
+          });
+          return {
+            ...previousValues,
+            [field.id]: value,
+            ...(updated.missedPasses !== undefined && {
+              missedPasses: updated.missedPasses,
+            }),
+            ...(updated.missedFinishings !== undefined && {
+              missedFinishings: updated.missedFinishings,
+            }),
+            ...(updated.missedDribbles !== undefined && {
+              missedDribbles: updated.missedDribbles,
+            }),
+          };
+        });
 
         return;
       }
@@ -119,7 +159,7 @@ export const usePlayerStatsForm = ({
       if (field.id === "substituteIn") {
         const calculatedMinutes = calculateSubstituteMinutes({
           value,
-          currentMinutes: formValues.minutesPlayed,
+          currentMinutes: effectiveFormValues.minutesPlayed,
           playerId,
           match,
           playerStats: match.playerStats,
@@ -139,7 +179,15 @@ export const usePlayerStatsForm = ({
 
       handleInputChange(event, field);
     },
-    [handleInputChange, setFormValues, match, season, formValues, playerId],
+    [
+      handleInputChange,
+      setFormValues,
+      match,
+      season,
+      effectiveFormValues.minutesPlayed,
+      activePlaceholderValues,
+      playerId,
+    ],
   );
 
   const handleLocalBooleanChange = useCallback(
@@ -161,11 +209,11 @@ export const usePlayerStatsForm = ({
     [handleBooleanChange],
   );
 
-  const matchGoalsCount = Number(formValues.matchGoals) || 0;
+  const matchGoalsCount = Number(effectiveFormValues.matchGoals) || 0;
 
-  const assistsCount = Number(formValues.assists) || 0;
+  const assistsCount = Number(effectiveFormValues.assists) || 0;
 
-  const ownGoalsCount = Number(formValues.ownGoals) || 0;
+  const ownGoalsCount = Number(effectiveFormValues.ownGoals) || 0;
 
   const hasYellowCard = booleanValues.yellowCard || false;
 
@@ -185,7 +233,8 @@ export const usePlayerStatsForm = ({
         hasYellowCard,
         hasSecondYellowCard,
         hasRedCard,
-        formValues,
+        effectiveFormValues,
+        isGoalkeeper,
       ),
     [
       substitutionData,
@@ -196,12 +245,15 @@ export const usePlayerStatsForm = ({
       hasYellowCard,
       hasSecondYellowCard,
       hasRedCard,
-      formValues,
+      effectiveFormValues,
+      isGoalkeeper,
     ],
   );
 
   return {
     formValues,
+    effectiveFormValues,
+    activePlaceholderValues,
     booleanValues,
     formFields,
     handleLocalBooleanChange,

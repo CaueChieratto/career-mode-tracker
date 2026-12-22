@@ -492,6 +492,7 @@ export const ProposalFinalizationService = {
           salary: String(proposal.playerNegotiation?.weeklyWage ?? 0),
           contractUntil: proposal.playerNegotiation?.contractUntil,
           contractTime: proposal.playerNegotiation?.durationYears,
+          agreementDate: effectiveAgreementDate,
           signingBonus: proposal.playerNegotiation?.signingBonus
             ? String(proposal.playerNegotiation.signingBonus)
             : undefined,

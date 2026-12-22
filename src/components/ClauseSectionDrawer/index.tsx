@@ -18,6 +18,7 @@ export interface ClauseSectionDrawerProps {
   hubContainerId?: string;
   confirmTestId?: string;
   isConfirmDisabled?: boolean;
+  actionsPlacement?: "footer" | "inline";
 }
 
 export const ClauseSectionDrawer: React.FC<ClauseSectionDrawerProps> = ({
@@ -35,6 +36,7 @@ export const ClauseSectionDrawer: React.FC<ClauseSectionDrawerProps> = ({
   isConfirmDisabled = false,
   hubContainerId,
   confirmTestId,
+  actionsPlacement = "footer",
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -121,26 +123,54 @@ export const ClauseSectionDrawer: React.FC<ClauseSectionDrawerProps> = ({
             ✕
           </button>
         </header>
-        <div className={Styles.drawerBody} id="clauseSectionDrawerBody">{children}</div>
-        <footer className={Styles.drawerFooter}>
-          <button
-            type="button"
-            className={Styles.btnCancel}
-            onClick={handleCancelClick}
-            disabled={isSaving}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            className={Styles.btnConfirm}
-            onClick={handleSaveClick}
-            disabled={isSaving || isConfirmDisabled}
-            data-testid={confirmTestId}
-          >
-            {isSaving ? "Salvando..." : (confirmLabel || saveLabel)}
-          </button>
-        </footer>
+        <div
+          className={`${Styles.drawerBody} ${actionsPlacement === "inline" ? Styles.drawerBodyInline : ""}`}
+          id="clauseSectionDrawerBody"
+        >
+          {children}
+          {actionsPlacement === "inline" && (
+            <div className={Styles.drawerInlineActions}>
+              <button
+                type="button"
+                className={Styles.btnCancel}
+                onClick={handleCancelClick}
+                disabled={isSaving}
+              >
+                {cancelLabel}
+              </button>
+              <button
+                type="button"
+                className={Styles.btnConfirm}
+                onClick={handleSaveClick}
+                disabled={isSaving || isConfirmDisabled}
+                data-testid={confirmTestId}
+              >
+                {isSaving ? "Salvando..." : (confirmLabel || saveLabel)}
+              </button>
+            </div>
+          )}
+        </div>
+        {actionsPlacement === "footer" && (
+          <footer className={Styles.drawerFooter}>
+            <button
+              type="button"
+              className={Styles.btnCancel}
+              onClick={handleCancelClick}
+              disabled={isSaving}
+            >
+              {cancelLabel}
+            </button>
+            <button
+              type="button"
+              className={Styles.btnConfirm}
+              onClick={handleSaveClick}
+              disabled={isSaving || isConfirmDisabled}
+              data-testid={confirmTestId}
+            >
+              {isSaving ? "Salvando..." : (confirmLabel || saveLabel)}
+            </button>
+          </footer>
+        )}
       </div>
     </div>
   );

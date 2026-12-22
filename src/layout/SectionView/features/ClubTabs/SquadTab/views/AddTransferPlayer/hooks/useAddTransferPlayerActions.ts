@@ -143,7 +143,6 @@ export const useAddTransferPlayerActions = ({
     const rawBuyValue =
       formValues.buyValue ||
       formValues.transferFee ||
-      formValues.playerValue ||
       formValues.buyOption ||
       "0";
     const buyValueNum = parseValue(rawBuyValue);
@@ -321,7 +320,9 @@ export const useAddTransferPlayerActions = ({
       ...extractAcademyMetadata(formValues),
       clubNegotiation: clubStage,
       playerNegotiation: playerStage,
-      timing: (formValues.timing as TransferTiming) || "Imediata",
+      timing: formValues.timing
+        ? (formValues.timing as TransferTiming)
+        : undefined,
       agreementDate:
         formValues.dateArrival || formValues.dataArrival || undefined,
       formState: {
@@ -886,7 +887,7 @@ export const useAddTransferPlayerActions = ({
         };
 
         const buyValueNum = parseValue(
-          formValues.buyValue || formValues.playerValue || "0",
+          formValues.buyValue || formValues.transferFee || "0",
         );
 
         let installments;

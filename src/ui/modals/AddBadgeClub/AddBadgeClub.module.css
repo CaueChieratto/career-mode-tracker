@@ -5,9 +5,16 @@
   padding-bottom: 22px;
 }
 
-.upload_area {
+.grouped_upload_card {
+  background-color: var(--card-background);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  padding: 18px 16px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
   margin-top: 8px;
 }
 
@@ -15,27 +22,42 @@
   display: none;
 }
 
-.file_label {
-  cursor: pointer;
+.circle_preview {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 150px;
-  height: 150px;
+  width: 112px;
+  height: 112px;
   border: 2px dashed var(--border-input);
   border-radius: 50%;
+  background-color: var(--background-color-soft);
+  color: var(--colorSpan);
   overflow: hidden;
 }
 
 .preview_img {
-  width: 100px;
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
 }
 
-.placeholder {
+.upload_meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
   text-align: center;
-  padding: 12px;
+}
+
+.upload_title {
   font-size: 14px;
+  font-weight: 600;
+  color: var(--blackColor);
+}
+
+.upload_sub {
+  font-size: 12px;
   color: var(--colorSpan);
 }
 

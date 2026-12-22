@@ -37,6 +37,7 @@ export interface AddTransferPlayerScreenProps {
   handleSendProposal?: () => void;
   sections: AddTransferPlayerSectionType[];
   mergedFormValues: Record<string, string>;
+  activePlaceholderValues?: Record<string, string>;
   booleanValues: Record<string, boolean>;
   formValues: Record<string, string>;
   handleInputChange: (
@@ -46,6 +47,51 @@ export interface AddTransferPlayerScreenProps {
   handleBooleanChange: (id: string, value: boolean) => void;
   isLoading: boolean;
 }
+
+const formatGroupedTransferSections = (
+  sections: AddTransferPlayerSectionType[],
+): AddTransferPlayerSectionType[] => {
+  const searchPastSection = sections.find(
+    (s) => s.title === "Buscar Jogador",
+  );
+
+  return sections
+    .filter((s) => s.title !== "Buscar Jogador")
+    .map((section) => {
+      if (section.title === "Informações do Jogador") {
+        const ordered = section.fields.flat();
+        const byId = new Map(ordered.map((f) => [f.id, f]));
+        const nextFields: Field[][] = [];
+
+        const playerName = byId.get("playerName");
+        if (playerName) nextFields.push([{ ...playerName, colSpan: 12 }]);
+
+        const row2 = [
+          byId.get("nation"),
+          byId.get("sector"),
+          byId.get("position"),
+        ]
+          .filter((f): f is Field => Boolean(f))
+          .map((f) => ({ ...f, colSpan: 4 }));
+        if (row2.length > 0) nextFields.push(row2);
+
+        return { ...section, fields: nextFields };
+      }
+
+      if (section.title === "Status" && searchPastSection) {
+        const nextFields: Field[][] = [];
+        section.fields.forEach((row) => {
+          nextFields.push(row);
+          if (row.some((f) => f.id === "isKnownPlayer")) {
+            nextFields.push(...searchPastSection.fields);
+          }
+        });
+        return { ...section, fields: nextFields };
+      }
+
+      return section;
+    });
+};
 
 export const AddTransferPlayerScreen = ({
   career,
@@ -61,6 +107,7 @@ export const AddTransferPlayerScreen = ({
   handleSendProposal,
   sections,
   mergedFormValues,
+  activePlaceholderValues,
   booleanValues,
   formValues,
   handleInputChange,
@@ -180,13 +227,15 @@ export const AddTransferPlayerScreen = ({
                   : ""
               }
             />
-            {sections.map((section, index) => (
+            {formatGroupedTransferSections(sections).map((section, index) => (
               <div key={index}>
                 <FormSection
                   isMatch
+                  variant="grouped"
                   title={section.title}
                   rows={section.fields}
                   formValues={mergedFormValues}
+                  activePlaceholderValues={activePlaceholderValues}
                   onInputChange={handleInputChange}
                   onBooleanChange={handleBooleanChange}
                   onActionClick={(action) => {

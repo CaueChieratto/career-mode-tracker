@@ -10,17 +10,30 @@ export async function SaveEditClub(
   clubName?: string,
   managerName?: string,
   createdAt?: Date,
+  nation?: string,
 ) {
   const colorsTeams = [primaryColor, secondaryColor];
 
-  await ServiceCareer.editCareer(
-    career.id,
-    colorsTeams,
-    imageUrl,
-    clubName,
-    managerName,
-    createdAt,
-  );
+  if (nation !== undefined) {
+    await ServiceCareer.editCareer(
+      career.id,
+      colorsTeams,
+      imageUrl,
+      clubName,
+      managerName,
+      createdAt,
+      nation,
+    );
+  } else {
+    await ServiceCareer.editCareer(
+      career.id,
+      colorsTeams,
+      imageUrl,
+      clubName,
+      managerName,
+      createdAt,
+    );
+  }
 
   if (career.groupId && managerName && managerName !== career.managerName) {
     await ServiceCareer.updateCareerGroupManager(career.groupId, managerName);
@@ -35,6 +48,7 @@ export async function SaveEditClub(
     colorsTeams,
     teamBadge: imageUrl ?? career.teamBadge,
     clubName: clubName ?? career.clubName,
+    nation: nation ?? career.nation,
     managerName: managerName ?? career.managerName,
     createdAt: createdAt ?? career.createdAt,
   };

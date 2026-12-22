@@ -213,7 +213,7 @@ describe("ProposalPlayerTerms Screen Tests (Padrão FC Barcelona)", () => {
     });
 
     const bonusValueInput = document.getElementById("bonusValue") as HTMLInputElement;
-    fireEvent.change(bonusValueInput, { target: { value: "2M" } });
+    fireEvent.change(bonusValueInput, { target: { value: "2000000" } });
 
     const objectiveInput = screen.getByPlaceholderText("Selecione ou digite o objetivo");
     fireEvent.change(objectiveInput, { target: { value: "Marcar 20 gols" } });
@@ -251,13 +251,13 @@ describe("ProposalPlayerTerms Screen Tests (Padrão FC Barcelona)", () => {
     });
 
     const salaryInput = screen.getByPlaceholderText("Ex: 500k, 1.2M");
-    fireEvent.change(salaryInput, { target: { value: "350k" } });
+    fireEvent.change(salaryInput, { target: { value: "350000" } });
 
     const signingBonusInput = screen.getByPlaceholderText("Ex: 5M, 500k");
-    fireEvent.change(signingBonusInput, { target: { value: "5M" } });
+    fireEvent.change(signingBonusInput, { target: { value: "5000000" } });
 
     const agentFeeInput = screen.getByPlaceholderText("Ex: 2M, 500k");
-    fireEvent.change(agentFeeInput, { target: { value: "1.5M" } });
+    fireEvent.change(agentFeeInput, { target: { value: "1500000" } });
 
     const concludeBtn = screen.getByText("Concluir");
     fireEvent.click(concludeBtn);
@@ -354,20 +354,20 @@ describe("ProposalPlayerTerms Screen Tests (Padrão FC Barcelona)", () => {
     fireEvent.click(screen.getByTestId("modular-card-contract-info"));
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText("Ex: 500k, 1.2M")).toBeDefined();
+      expect(screen.getByPlaceholderText("400k")).toBeDefined();
     });
 
-    const salaryInput = screen.getByPlaceholderText("Ex: 500k, 1.2M") as HTMLInputElement;
-    expect(salaryInput.value).toBe("400k");
+    const salaryInput = screen.getByPlaceholderText("400k") as HTMLInputElement;
+    expect(salaryInput.value).toBe("");
 
-    const contractTimeInput = screen.getByPlaceholderText("Ex: 1, 2, 3 anos") as HTMLInputElement;
-    expect(contractTimeInput.value).toBe("5");
+    const contractTimeInput = screen.getByPlaceholderText("5") as HTMLInputElement;
+    expect(contractTimeInput.value).toBe("");
 
-    const signingBonusInput = screen.getByPlaceholderText("Ex: 5M, 500k") as HTMLInputElement;
-    expect(signingBonusInput.value).toBe("10M");
+    const signingBonusInput = screen.getByPlaceholderText("10M") as HTMLInputElement;
+    expect(signingBonusInput.value).toBe("");
 
-    const agentFeeInput = screen.getByPlaceholderText("Ex: 2M, 500k") as HTMLInputElement;
-    expect(agentFeeInput.value).toBe("2M");
+    const agentFeeInput = screen.getByPlaceholderText("2M") as HTMLInputElement;
+    expect(agentFeeInput.value).toBe("");
   });
 
   it("quando proposal.originLoanBuyOption é true, NÃO exibe o input de taxa da agência e salva agentFee como undefined", async () => {
@@ -413,7 +413,7 @@ describe("ProposalPlayerTerms Screen Tests (Padrão FC Barcelona)", () => {
 
     // Preenche salário e clica em Salvar
     const salaryInput = screen.getByPlaceholderText("Ex: 500k, 1.2M");
-    fireEvent.change(salaryInput, { target: { value: "50k" } });
+    fireEvent.change(salaryInput, { target: { value: "50000" } });
 
     const concludeBtn = screen.getByText("Concluir");
     fireEvent.click(concludeBtn);
@@ -508,14 +508,14 @@ describe("ProposalPlayerTerms Screen Tests (Padrão FC Barcelona)", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Extensão de contrato")).toBeDefined();
-      expect(screen.getByPlaceholderText("Ex: 0, 1, 2 anos")).toBeDefined();
+      expect(screen.getByPlaceholderText("0")).toBeDefined();
     });
 
     // Taxa da agência NÃO deve existir em renovação
     expect(screen.queryByPlaceholderText("Ex: 2M, 500k")).toBeNull();
 
     // Altera a extensão para 1 ano (2 originais + 1 extensão = 3)
-    const extensionInput = screen.getByPlaceholderText("Ex: 0, 1, 2 anos");
+    const extensionInput = screen.getByPlaceholderText("0");
     fireEvent.change(extensionInput, { target: { value: "1" } });
 
     const concludeBtn = screen.getByText("Concluir");

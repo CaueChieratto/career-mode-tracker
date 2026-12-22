@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FaMoneyBillTransfer } from "react-icons/fa6";
 import Styles from "./TransferPlayerScreen.module.css";
 import { buildTransferSections } from "../../constants/buildTransfersFormSections";
@@ -12,7 +12,13 @@ import Navbar from "../../../../../../../../../ui/Navbar";
 import Modal from "../../../../../../../../../components/Modal";
 import DeleteConfirmModal from "../../../../../../../../../ui/modals/DeleteConfirmModal";
 import { ModalType } from "../../../../../../../../../common/types/enums/ModalType";
-import { findClubBadgeInDatabase } from "../../../../../FinanceTab/views/ManageClauses/helpers/findClubBadgeInDatabase";
+import {
+  findClubBadgeInDatabase,
+  isClubNameMatch,
+  normalizeClubName,
+} from "../../../../../FinanceTab/views/ManageClauses/helpers/findClubBadgeInDatabase";
+import { usePartnerClubBadges } from "../../../../../FinanceTab/views/ManageClauses/hooks/usePartnerClubBadges";
+import { ServiceClubBadges } from "../../../../../../../../../common/services/ServiceClubBadges";
 
 export const TransferPlayerScreen = () => {
   const formRef = useRef<HTMLFormElement>(null);
@@ -77,14 +83,90 @@ export const TransferPlayerScreen = () => {
           Boolean(editTransfer),
         );
 
-  const sections = [typeSection, ...currentSections];
+  const { getClubBadgeUrl: getLocalBadgeUrl } = usePartnerClubBadges(
+    career ?? ({} as never),
+    season ?? ({} as never),
+    [],
+  );
+  const [catalogBadges, setCatalogBadges] = useState<
+    Record<string, { name: string; badge?: string }>
+  >({});
+
+  useEffect(() => {
+    let active = true;
+    void ServiceClubBadges.getAvailableClubsCatalog()
+      .then((catalog) => {
+        if (active && catalog) setCatalogBadges(catalog);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const getToClubBadgeUrl = useCallback(
+    (clubName?: string): string | undefined => {
+      if (!clubName || !clubName.trim()) return undefined;
+      const fromLocal = getLocalBadgeUrl(clubName);
+      if (fromLocal) return fromLocal;
+
+      const clean = normalizeClubName(clubName);
+      const exact = catalogBadges[clean];
+      if (exact?.badge) return exact.badge;
+
+      for (const item of Object.values(catalogBadges)) {
+        if (item.name && isClubNameMatch(item.name, clubName) && item.badge) {
+          return item.badge;
+        }
+      }
+      return undefined;
+    },
+    [getLocalBadgeUrl, catalogBadges],
+  );
+
+  const sections = [typeSection, ...currentSections].map((section) => ({
+    ...section,
+    fields: section.fields.map((row) =>
+      row.map((field) =>
+        field.id === "toClub"
+          ? { ...field, getOptionBadge: getToClubBadgeUrl }
+          : field,
+      ),
+    ),
+  }));
 
   const isDirectExit =
     Boolean(editTransfer) ||
     (!proposalId &&
       ((activeTab === 1 &&
-        (booleanValues.isRetirement || booleanValues.isEndContract)) ||
+        (booleanValues.isRetirement ||
+          booleanValues.isEndContract ||
+          booleanValues.isContractTermination)) ||
         (activeTab === 2 && (booleanValues.isReturnLoan || Boolean(player.loan)))));
+
+  const isSpecialSaleExit =
+    activeTab === 1 &&
+    (booleanValues.isRetirement ||
+      booleanValues.isEndContract ||
+      booleanValues.isContractTermination);
+
+  const exitBannerContent = booleanValues.isRetirement
+    ? {
+        title: "Aposentadoria",
+        description:
+          "O jogador encerrará a carreira ao confirmar. Não há clube de destino.",
+      }
+    : booleanValues.isContractTermination
+      ? {
+          title: "Rescisão de Contrato",
+          description:
+            "O contrato será rescindido imediatamente e o jogador ficará livre sem clube de destino (Passes Livres).",
+        }
+      : {
+          title: "Fim de Contrato",
+          description:
+            "O jogador deixará o clube ao término do contrato e ficará livre no mercado (Passes Livres).",
+      };
 
   const onConfirmAction = isDirectExit
     ? handleSave
@@ -170,6 +252,7 @@ export const TransferPlayerScreen = () => {
             <div key={index}>
               <FormSection
                 isMatch
+                variant="grouped"
                 title={section.title}
                 rows={section.fields}
                 formValues={mergedFormValues}
@@ -186,6 +269,16 @@ export const TransferPlayerScreen = () => {
               />
             </div>
           ))}
+          {isSpecialSaleExit && (
+            <div className={Styles.exit_banner}>
+              <h3 className={Styles.exit_banner_title}>
+                {exitBannerContent.title}
+              </h3>
+              <p className={Styles.exit_banner_desc}>
+                {exitBannerContent.description}
+              </p>
+            </div>
+          )}
         </Form>
       </div>
 

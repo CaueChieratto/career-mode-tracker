@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { mapPlayerToFormValues } from "../../../../../../../../../common/helpers/Mappers";
 import { useForm } from "../../../../../../../../../common/hooks/UseForm";
 import { Career } from "../../../../../../../../../common/interfaces/Career";
@@ -28,6 +28,9 @@ export const useSquadPlayerForm = (
     handleInputChange,
   } = form;
   const isEditing = !!player;
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
 
   const {
     pastPlayers,
@@ -80,12 +83,37 @@ export const useSquadPlayerForm = (
         }
       }
 
-      setFormValues({
-        ...initialFormValues,
+      const PLACEHOLDER_EDIT_KEYS = [
+        "playerName",
+        "overall",
+        "potential",
+        "birthDate",
+        "shirtNumber",
+        "height",
+        "weight",
+        "playerValue",
+        "salary",
+        "contractUntil",
+      ] as const;
+
+      const placeholders: Record<string, string> = {};
+      const nextFormValues: Record<string, string> = {
+        ...(initialFormValues as unknown as Record<string, string>),
         selectedPastPlayer: pastPlayerName,
         playedWithUs: player.playedWithUs || "",
         globalId: player.playedWithUs || "",
+      };
+
+      PLACEHOLDER_EDIT_KEYS.forEach((key) => {
+        const val = nextFormValues[key];
+        if (val) {
+          placeholders[key] = val;
+          nextFormValues[key] = "";
+        }
       });
+
+      setActivePlaceholderValues(placeholders);
+      setFormValues(nextFormValues);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player]);
@@ -183,6 +211,7 @@ export const useSquadPlayerForm = (
 
   return {
     ...form,
+    activePlaceholderValues,
     handleInputChange: handleInputChangeWrapper,
     handleBooleanChange: handleBooleanChangeWrapper,
     pastPlayerOptions,

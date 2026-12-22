@@ -21,6 +21,75 @@ import {
   getPerformanceMetricProgress,
   isPerOccurrencePerformanceBonus,
 } from "../../helpers/performanceBonusHelper";
+import { getValidDate } from "../../utils/Date";
+import { parseMatchDateToDate } from "../ServicePlayers/helpers/transferTimingHelpers";
+
+export type BonusSinceDate =
+  | Date
+  | string
+  | number
+  | { seconds: number; nanoseconds?: number; toDate?: () => Date }
+  | null
+  | undefined;
+
+const toLocalDayTimestamp = (
+  val: unknown,
+  fallbackYear?: number,
+): number | null => {
+  if (!val) return null;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (!trimmed) return null;
+    const isoDateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (isoDateOnly) {
+      return new Date(
+        Number(isoDateOnly[1]),
+        Number(isoDateOnly[2]) - 1,
+        Number(isoDateOnly[3]),
+      ).getTime();
+    }
+    if (trimmed.includes("/")) {
+      const parsed = parseMatchDateToDate(trimmed, fallbackYear);
+      if (!parsed) return null;
+      return new Date(
+        parsed.getFullYear(),
+        parsed.getMonth(),
+        parsed.getDate(),
+      ).getTime();
+    }
+  }
+  const valid = getValidDate(val);
+  if (valid.getTime() === 0) return null;
+  return new Date(
+    valid.getFullYear(),
+    valid.getMonth(),
+    valid.getDate(),
+  ).getTime();
+};
+
+const resolveMatchDayTimestamp = (
+  matchDate: unknown,
+  sinceDateObj: Date,
+): number | null => {
+  if (typeof matchDate === "string") {
+    const trimmed = matchDate.trim();
+    const parts = trimmed.split("/");
+    if (parts.length === 2) {
+      const matchMonth = Number(parts[1]) - 1;
+      const sinceMonth = sinceDateObj.getMonth();
+      let inferredYear = sinceDateObj.getFullYear();
+      if (!isNaN(matchMonth)) {
+        if (sinceMonth >= 6 && matchMonth < 6) {
+          inferredYear += 1;
+        } else if (sinceMonth < 6 && matchMonth >= 6) {
+          inferredYear -= 1;
+        }
+      }
+      return toLocalDayTimestamp(trimmed, inferredYear);
+    }
+  }
+  return toLocalDayTimestamp(matchDate, sinceDateObj.getFullYear());
+};
 
 export interface PlayerSeasonAggregatedStats {
   playerId: string;
@@ -179,13 +248,26 @@ export const calculatePlayerSeasonStats = (
   playerId: string,
   matches: Match[] = [],
   userClubName?: string,
+  sinceDate?: BonusSinceDate,
 ): PlayerSeasonAggregatedStats => {
   let games = 0;
   let goals = 0;
   let assists = 0;
   let cleanSheets = 0;
 
-  const finishedMatches = matches.filter((m) => m.status === "FINISHED");
+  const sinceDayTs = toLocalDayTimestamp(sinceDate);
+  const sinceDateObj = sinceDayTs !== null ? new Date(sinceDayTs) : null;
+
+  const finishedMatches = matches.filter((m) => {
+    if (m.status !== "FINISHED") return false;
+    if (sinceDayTs !== null && sinceDateObj) {
+      const matchDayTs = resolveMatchDayTimestamp(m.date, sinceDateObj);
+      if (matchDayTs !== null && matchDayTs < sinceDayTs) {
+        return false;
+      }
+    }
+    return true;
+  });
   const normClub = userClubName?.trim().toLowerCase();
 
   for (const match of finishedMatches) {
@@ -556,6 +638,7 @@ export const evaluateBonus = (
   table: Array<TableRowData | TableTeamData> = [],
   userClubName?: string,
   seasonLeagues?: League[],
+  sinceDate?: BonusSinceDate,
 ): EvaluatedBonusItem => {
   // Preservação estrita: se já foi pago, não regredir nem reverter
   if (bonus.status === "paid" || bonus.paid) {
@@ -586,7 +669,12 @@ export const evaluateBonus = (
 
   // Avaliação de bônus de desempenho por ocorrência (Termos do Atleta sem contagem)
   if (isPerOccurrencePerformanceBonus(bonus)) {
-    const stats = calculatePlayerSeasonStats(playerId, matches, userClubName);
+    const stats = calculatePlayerSeasonStats(
+      playerId,
+      matches,
+      userClubName,
+      sinceDate,
+    );
     const metric = getEffectivePerformanceMetric(bonus) || "matches";
     const progress = getPerformanceMetricProgress(metric, stats);
     const accruedAmount = calculatePerOccurrenceBonusTotal(bonus, progress);
@@ -609,7 +697,12 @@ export const evaluateBonus = (
 
   // Avaliação de meta de desempenho individual
   if (bonus.category === "performance" || bonus.metric) {
-    const stats = calculatePlayerSeasonStats(playerId, matches, userClubName);
+    const stats = calculatePlayerSeasonStats(
+      playerId,
+      matches,
+      userClubName,
+      sinceDate,
+    );
     const metric = bonus.metric || "goals";
     const target = bonus.metricTarget || 1;
 

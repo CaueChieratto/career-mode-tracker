@@ -27,6 +27,32 @@
 }
 
 .inputGroup input:focus,
-.inputGroup textarea:focus {
+.inputGroup textarea:focus,
+.inputGroup [data-focused="true"] .maskedInput {
   border-color: var(--club-color);
+}
+
+.maskedInput {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: var(--card-background);
+  color: var(--blackColor);
+  border: 1px solid var(--border-input);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.inputGroup input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.inputGroup input[type="number"]::-webkit-outer-spin-button,
+.inputGroup input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+  display: none;
 }

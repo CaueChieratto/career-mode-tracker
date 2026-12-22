@@ -6,7 +6,8 @@ import { OptimisticMatchData } from "../types";
 
 type UseFormReturn = ReturnType<typeof useForm>;
 
-type AddMatchesContextType = UseFormReturn & {
+type AddMatchesContextType = Omit<UseFormReturn, "setBooleanValues"> & {
+  setBooleanValues?: UseFormReturn["setBooleanValues"];
   career: Career;
   season: ClubData;
   matchesId?: string;

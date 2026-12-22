@@ -1,5 +1,8 @@
 import { Contract } from "../../../../../../../../common/interfaces/playersInfo/contract";
-import { brasilDatePlaceholderShort } from "../../../../../../../../common/utils/Date";
+import {
+  brasilDatePlaceholderShort,
+  getValidDate,
+} from "../../../../../../../../common/utils/Date";
 
 export const isValidShortDate = (str?: string | null): boolean => {
   if (!str || typeof str !== "string") return false;
@@ -13,10 +16,9 @@ export const isValidShortDate = (str?: string | null): boolean => {
 export const getContractFormattedDate = (c?: Contract | null): string => {
   const dateVal = c?.dataExit || c?.dataArrival;
   if (dateVal) {
-    try {
-      return brasilDatePlaceholderShort(new Date(dateVal));
-    } catch {
-      return "01/07";
+    const parsed = getValidDate(dateVal);
+    if (parsed.getTime() !== 0) {
+      return brasilDatePlaceholderShort(parsed);
     }
   }
   return "01/07";

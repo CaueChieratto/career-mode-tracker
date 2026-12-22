@@ -6,12 +6,16 @@ import { Field } from "../../../../../../../../components/FormSection";
 import { RefereeCard } from "../../../../../../../../ui/IconsSVG/RefereeCard";
 import { OwnGoal } from "../../../../../../../../ui/IconsSVG/OwnGoal";
 
-const chunkArray = (arr: Field[], size: number): Field[][] =>
-  arr.length > 0
-    ? Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
-        arr.slice(i * size, i * size + size),
-      )
-    : [];
+const chunkPairWithColSpan = (fields: Field[]): Field[][] => {
+  if (fields.length === 0) return [];
+  const rows: Field[][] = [];
+  for (let i = 0; i < fields.length; i += 2) {
+    const slice = fields.slice(i, i + 2);
+    const colSpan = slice.length === 1 ? 12 : 6;
+    rows.push(slice.map((f) => ({ ...f, colSpan })));
+  }
+  return rows;
+};
 
 export const FormFields = (
   subOptions: string[],
@@ -24,6 +28,7 @@ export const FormFields = (
   hasSecondYellowCard: boolean = false,
   hasRedCard: boolean = false,
   formValues: Record<string, string> = {},
+  isGoalkeeper: boolean = false,
 ): { title: string; fields: readonly (readonly Field[])[] }[] => {
   const goalMinuteFields: Field[] = Array.from({ length: matchGoalsCount }).map(
     (_, i) => ({
@@ -68,64 +73,74 @@ export const FormFields = (
     icon: <OwnGoal />,
   }));
 
+  const cardColSpan = hasYellowCard ? 4 : 6;
   const disciplineCards: Field[] = [
     {
       id: "yellowCard",
-      name: "Cartão Amarelo",
+      name: "Amarelo",
       checkbox: true,
+      showIcon: true,
       icon: <RefereeCard type="yellow" />,
+      colSpan: cardColSpan,
     },
   ];
 
   if (hasYellowCard) {
     disciplineCards.push({
       id: "secondYellowCard",
-      name: "2º Cartão Amarelo",
+      name: "2º Amarelo",
       checkbox: true,
+      showIcon: true,
       icon: <RefereeCard type="yellow" />,
+      colSpan: cardColSpan,
     });
   }
 
   disciplineCards.push({
     id: "redCard",
-    name: "Cartão Vermelho",
+    name: "Vermelho",
     checkbox: true,
+    showIcon: true,
     icon: <RefereeCard type="red" />,
+    colSpan: cardColSpan,
   });
 
-  const cardMinutesRow: Field[] = [];
+  const cardMinutesRaw: Field[] = [];
   if (hasYellowCard) {
-    cardMinutesRow.push({
+    cardMinutesRaw.push({
       id: "yellowCardMinute",
-      name: "Minuto 1º C. Amarelo",
+      name: "Min. 1º Amarelo",
       inputType: "number",
       placeholder: "Ex: 35",
       icon: <RefereeCard type="yellow" />,
     });
   }
   if (hasSecondYellowCard) {
-    cardMinutesRow.push({
+    cardMinutesRaw.push({
       id: "secondYellowCardMinute",
-      name: "Minuto 2º C. Amarelo",
+      name: "Min. 2º Amarelo",
       inputType: "number",
       placeholder: "Ex: 65",
       icon: <RefereeCard type="yellow" />,
     });
   }
   if (hasRedCard) {
-    cardMinutesRow.push({
+    cardMinutesRaw.push({
       id: "redCardMinute",
-      name: "Minuto C. Vermelho",
+      name: "Min. Vermelho",
       inputType: "number",
       placeholder: "Ex: 70",
       icon: <RefereeCard type="red" />,
     });
   }
 
-  const disciplineFields: Field[][] = [...chunkArray(disciplineCards, 2)];
+  const disciplineFields: Field[][] = [disciplineCards];
 
-  if (cardMinutesRow.length > 0) {
-    disciplineFields.push(...chunkArray(cardMinutesRow, 2));
+  if (cardMinutesRaw.length > 0) {
+    const minColSpan = Math.floor(12 / cardMinutesRaw.length);
+    disciplineFields.push(
+      cardMinutesRaw.map((f) => ({ ...f, colSpan: minColSpan })),
+    );
   }
 
   disciplineFields.push([
@@ -136,38 +151,61 @@ export const FormFields = (
       options: subOptions,
       placeholder: "Selecione...",
       icon: <IoIosStats />,
+      colSpan: 12,
     },
   ]);
+
+  const firstGeneralRow: Field[] = isGoalkeeper
+    ? [
+        {
+          id: "minutesPlayed",
+          name: "Minutos",
+          inputType: "number",
+          placeholder: "Ex: 90",
+          icon: <IoIosStats />,
+          colSpan: 4,
+        },
+        {
+          id: "rating",
+          name: "Nota",
+          inputType: "number",
+          placeholder: "Ex: 8.5",
+          icon: <FaStar />,
+          colSpan: 4,
+        },
+        {
+          id: "cleanSheets",
+          name: "Defesas",
+          inputType: "number",
+          placeholder: "Ex: 1",
+          icon: <TbShieldCancel />,
+          colSpan: 4,
+        },
+      ]
+    : [
+        {
+          id: "minutesPlayed",
+          name: "Minutos Jogados",
+          inputType: "number",
+          placeholder: "Ex: 90",
+          icon: <IoIosStats />,
+          colSpan: 6,
+        },
+        {
+          id: "rating",
+          name: "Nota (Rating)",
+          inputType: "number",
+          placeholder: "Ex: 8.5",
+          icon: <FaStar />,
+          colSpan: 6,
+        },
+      ];
 
   return [
     {
       title: "Desempenho Geral",
       fields: [
-        [
-          {
-            id: "minutesPlayed",
-            name: "Minutos Jogados",
-            inputType: "number",
-            placeholder: "Ex: 90",
-            icon: <IoIosStats />,
-          },
-          {
-            id: "rating",
-            name: "Nota (Rating)",
-            inputType: "number",
-            placeholder: "Ex: 8.5",
-            icon: <FaStar />,
-          },
-        ],
-        [
-          {
-            id: "cleanSheets",
-            name: "Defesas",
-            inputType: "number",
-            placeholder: "Ex: 1",
-            icon: <TbShieldCancel />,
-          },
-        ],
+        firstGeneralRow,
         [
           {
             id: "matchGoals",
@@ -175,6 +213,7 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 1",
             icon: <GiSoccerBall />,
+            colSpan: 4,
           },
           {
             id: "assists",
@@ -182,6 +221,7 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 1",
             icon: <TbTargetArrow />,
+            colSpan: 4,
           },
           {
             id: "ownGoals",
@@ -189,15 +229,16 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 1",
             icon: <OwnGoal />,
+            colSpan: 4,
           },
         ],
-        ...chunkArray(goalMinuteFields, 2),
-        ...chunkArray(assistFields, 2),
-        ...chunkArray(ownGoalMinuteFields, 2),
+        ...chunkPairWithColSpan(goalMinuteFields),
+        ...chunkPairWithColSpan(assistFields),
+        ...chunkPairWithColSpan(ownGoalMinuteFields),
       ],
     },
     {
-      title: "Estatísticas Avançadas - Finalizações",
+      title: "Estatísticas Avançadas",
       fields: [
         [
           {
@@ -206,6 +247,7 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 5",
             icon: <IoIosStats />,
+            colSpan: 6,
           },
           {
             id: "finishingPrecision",
@@ -213,13 +255,9 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 40",
             icon: <IoIosStats />,
+            colSpan: 6,
           },
         ],
-      ],
-    },
-    {
-      title: "Estatísticas Avançadas - Passes",
-      fields: [
         [
           {
             id: "totalPasses",
@@ -227,30 +265,25 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 50",
             icon: <IoIosStats />,
+            colSpan: 4,
           },
           {
             id: "passPrecision",
-            name: "Precisão de Passes (%)",
+            name: "Precisão (%)",
             inputType: "number",
             placeholder: "Ex: 85",
             icon: <IoIosStats />,
+            colSpan: 4,
           },
-        ],
-        [
           {
             id: "keyPasses",
-            name: "Passes Decisivos",
+            name: "Passes Imp.",
             inputType: "number",
             placeholder: "Ex: 2",
             icon: <IoIosStats />,
+            colSpan: 4,
           },
         ],
-      ],
-    },
-
-    {
-      title: "Estatísticas Avançadas - Conduções",
-      fields: [
         [
           {
             id: "totalDribbles",
@@ -258,6 +291,7 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 4",
             icon: <IoIosStats />,
+            colSpan: 6,
           },
           {
             id: "dribblePrecision",
@@ -265,36 +299,33 @@ export const FormFields = (
             inputType: "number",
             placeholder: "Ex: 50",
             icon: <IoIosStats />,
+            colSpan: 6,
           },
         ],
-      ],
-    },
-    {
-      title: "Outras Estatísticas",
-      fields: [
         [
           {
             id: "ballsRecovered",
-            name: "Bolas Recuperadas",
+            name: "Bolas Rec.",
             inputType: "number",
             placeholder: "Ex: 6",
             icon: <IoIosStats />,
+            colSpan: 4,
           },
           {
             id: "ballsLost",
-            name: "Bolas Perdidas",
+            name: "Bolas Perd.",
             inputType: "number",
             placeholder: "Ex: 3",
             icon: <IoIosStats />,
+            colSpan: 4,
           },
-        ],
-        [
           {
             id: "distanceKm",
-            name: "Distância Percorrida (Km)",
+            name: "Dist. (Km)",
             inputType: "number",
             placeholder: "Ex: 10.5",
             icon: <IoIosStats />,
+            colSpan: 4,
           },
         ],
       ],

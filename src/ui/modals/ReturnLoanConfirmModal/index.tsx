@@ -2,10 +2,11 @@ import { useState } from "react";
 import Button from "../../../components/Button";
 import ContainerButton from "../../../components/ContainerButton";
 import Form from "../../../components/Form";
-import SellFormField from "../../../components/SellFormField";
+import MaskedNumberInput from "../../../components/MaskedNumberInput";
+import Label from "../../../components/Label";
+import FormSectionStyles from "../../../components/FormSection/FormSection.module.css";
 import { BsCalendar2Event } from "react-icons/bs";
 import Styles from "../DeleteConfirmModal/DeleteConfirmModal.module.css";
-import { formatDateInputShort } from "../../../common/utils/Date";
 import { toast } from "../../../common/services/ToastService";
 
 type ReturnLoanConfirmModalProps = {
@@ -17,7 +18,6 @@ type ReturnLoanConfirmModalProps = {
 const ReturnLoanConfirmModal = ({
   closeModal,
   onConfirm,
-  isAcademy,
 }: ReturnLoanConfirmModalProps) => {
   const [returnDate, setReturnDate] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -49,15 +49,29 @@ const ReturnLoanConfirmModal = ({
       style={{ flexDirection: "column" }}
     >
       <div style={{ marginBottom: "20px", width: "100%" }}>
-        <SellFormField
-          isAcademy={isAcademy}
-          id="returnDate"
-          name="Data de Retorno"
-          icon={<BsCalendar2Event />}
-          placeholder="Ex: 11/07"
-          value={returnDate}
-          onChange={(e) => setReturnDate(formatDateInputShort(e.target.value))}
-        />
+        <div className={FormSectionStyles.grouped_card}>
+          <div className={FormSectionStyles.grouped_row}>
+            <Label
+              htmlFor="returnDate"
+              className={`${FormSectionStyles.grouped_cell} ${FormSectionStyles.grouped_col_12}`}
+            >
+              <span className={FormSectionStyles.grouped_label}>
+                <BsCalendar2Event size={13} />
+                <span>Data de Retorno</span>
+              </span>
+              <MaskedNumberInput
+                id="returnDate"
+                name="returnDate"
+                mode="date-short"
+                maxDigits={4}
+                maxLength={5}
+                placeholder="Ex: 11/07"
+                value={returnDate}
+                onChange={(e) => setReturnDate(e.target.value)}
+              />
+            </Label>
+          </div>
+        </div>
       </div>
       <ContainerButton>
         <Button

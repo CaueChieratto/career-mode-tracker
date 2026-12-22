@@ -40,7 +40,14 @@ export function useMatchActions() {
   const [isSaving, setIsSaving] = useState(false);
 
   const saveMatch = useCallback(async () => {
-    let finalDate = formValues.date;
+    const existingForPlaceholder = matchesId
+      ? season.matches?.find((m) => m.matchesId === matchesId)
+      : undefined;
+    let finalDate =
+      formValues.date ||
+      (existingForPlaceholder?.date
+        ? existingForPlaceholder.date.substring(0, 5)
+        : "");
     const savedMonth =
       localStorage.getItem(`matchSelectedMonth_${seasonId}`) || "Tudo";
 

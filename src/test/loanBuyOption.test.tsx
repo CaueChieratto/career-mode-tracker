@@ -210,8 +210,8 @@ describe("Loan with Buy Option (Empréstimo com Opção de Compra)", () => {
       expect(result.error).toMatch(/taxa de transferência/i);
     });
 
-    it("falha quando opção de compra tem formato inválido (sem k, m ou b)", () => {
-      const result = validateLoan(
+    it("aceita opção de compra numérica sem sufixo 'k', 'm' ou 'b' e rejeita valor <= 0", () => {
+      const validResult = validateLoan(
         {
           dateExit: "15/07",
           toClub: "Real Sociedad",
@@ -224,8 +224,24 @@ describe("Loan with Buy Option (Empréstimo com Opção de Compra)", () => {
         },
       );
 
-      expect(result.isValid).toBe(false);
-      expect(result.error).toMatch(/deve terminar com 'k', 'm' ou 'b'/i);
+      expect(validResult.isValid).toBe(true);
+      expect(validResult.data?.loanTerms?.buyOptionFee).toBe(15000);
+
+      const zeroResult = validateLoan(
+        {
+          dateExit: "15/07",
+          toClub: "Real Sociedad",
+          loanDuration: "1",
+          wagePercentage: "50",
+          buyOption: "0",
+        },
+        {
+          hasBuyOption: true,
+        },
+      );
+
+      expect(zeroResult.isValid).toBe(false);
+      expect(zeroResult.error).toMatch(/valor válido/i);
     });
 
     it("falha quando cláusula de futura venda tem porcentagem fora de 1..100", () => {
@@ -394,7 +410,7 @@ describe("Loan with Buy Option (Empréstimo com Opção de Compra)", () => {
       expect(confirmBtn.disabled).toBe(true);
 
       // Digita a data válida
-      fireEvent.change(dateInput, { target: { value: "25/08" } });
+      fireEvent.change(dateInput, { target: { value: "2508" } });
       expect(confirmBtn.disabled).toBe(false);
 
       fireEvent.click(confirmBtn);
@@ -472,10 +488,10 @@ describe("Loan with Buy Option (Empréstimo com Opção de Compra)", () => {
       const dateInput = screen.getByTestId(
         "loan-buy-option-date-input",
       ) as HTMLInputElement;
-      expect(dateInput.value).toBe("25/08");
+      expect(dateInput.getAttribute("aria-valuetext")).toBe("25/08");
 
       // Altera a data para 30/08
-      fireEvent.change(dateInput, { target: { value: "30/08" } });
+      fireEvent.change(dateInput, { target: { value: "3008" } });
 
       // Salva
       const saveBtn = screen.getByRole("button", { name: /Salvar Nova Data/i });

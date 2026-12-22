@@ -623,7 +623,7 @@ describe("Bloco 1: Arquitetura Financeira e Interface da Aba Finanças", () => {
       );
 
       const categoryInput = await screen.findByPlaceholderText(
-        /Pesquise ou digite uma categoria/i,
+        /Digite ou selecione/i,
       );
       fireEvent.change(categoryInput, { target: { value: "Ingressos" } });
 

@@ -110,6 +110,9 @@ export const useManageClausesInlineActions = ({
   showSuccess,
 }: UseManageClausesInlineActionsProps) => {
   const [editingValues, setEditingValues] = useState<FormValues>({});
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const [editingTransferItem, setEditingTransferItem] =
     useState<TransferItem | null>(null);
   const [editingBooleans, setEditingBooleans] = useState<BooleanValues>({
@@ -146,6 +149,8 @@ export const useManageClausesInlineActions = ({
   } = useTransferBonusesDraft<FormValues>({
     formValues: editingValues,
     setFormValues: setEditingValues,
+    activePlaceholderValues,
+    setActivePlaceholderValues,
     getDirection: () =>
       isPlayerScope
         ? "payable"
@@ -185,21 +190,11 @@ export const useManageClausesInlineActions = ({
     };
 
     if (drawer === "installments") {
-      setEditingValues((prev) => {
-        const hasInst = editingBooleans.hasInstallments;
-        const currentPct = prev.installmentsPercentage;
-        const currentYears = prev.installmentsYears;
-        const isPctNone =
-          !hasInst ||
-          !currentPct ||
-          currentPct === "Nenhum" ||
-          currentPct === "Sem parcelas";
-        return {
-          ...prev,
-          installmentsPercentage: isPctNone ? "Nenhum" : currentPct,
-          installmentsYears: isPctNone ? "Nenhum" : currentYears || "Nenhum",
-        };
-      });
+      setEditingValues((prev) => ({
+        ...prev,
+        installmentsPercentage: prev.installmentsPercentage || "Nenhum",
+        installmentsYears: prev.installmentsYears || "Nenhum",
+      }));
     } else if (drawer === "swap") {
       setEditingBooleans((prev: BooleanValues) => ({
         ...prev,
@@ -228,6 +223,12 @@ export const useManageClausesInlineActions = ({
       });
       setEditingBooleans(snap.booleans);
       setEditingBonuses(snap.bonuses);
+      setActivePlaceholderValues((prev) => {
+        if (!("bonusValue" in prev)) return prev;
+        const next = { ...prev };
+        delete next.bonusValue;
+        return next;
+      });
       setEditingBonusItemIndex(snap.bonusItemIndex);
       drawerSnapshotRef.current = null;
     }
@@ -242,12 +243,13 @@ export const useManageClausesInlineActions = ({
         editingTransferItem?.direction === "exit" ||
         activeProposal?.type === "venda" ||
         activeProposal?.type === "emprestimo_saida";
-      const fee = isExit ? editingValues.sellValue : editingValues.buyValue;
+      const feeKey = isExit ? "sellValue" : "buyValue";
+      const fee = editingValues[feeKey] || activePlaceholderValues[feeKey];
       const timing = editingValues.timing;
       setEditingValues((prev) => ({
         ...prev,
-        ...(fee !== undefined
-          ? { transferFee: fee, [isExit ? "sellValue" : "buyValue"]: fee }
+        ...(editingValues[feeKey] !== undefined && editingValues[feeKey] !== ""
+          ? { transferFee: fee, [feeKey]: fee }
           : {}),
         ...(timing ? { timing } : {}),
       }));
@@ -268,11 +270,19 @@ export const useManageClausesInlineActions = ({
         }));
       }
     } else if (targetKey === "swap") {
-      const hasSwap = Boolean(editingValues.swapPlayerName?.trim());
+      const hasSwap = Boolean(
+        (
+          editingValues.swapPlayerName || activePlaceholderValues.swapPlayerName
+        )?.trim(),
+      );
       setEditingBooleans((prev) => ({ ...prev, hasPlayerSwap: hasSwap }));
     } else if (targetKey === "bonus" || targetKey === "playerBonus") {
       const objective = (editingValues.bonusObjective || "").trim();
-      const bonusVal = (editingValues.bonusValue || "").trim();
+      const bonusVal = (
+        editingValues.bonusValue ||
+        activePlaceholderValues.bonusValue ||
+        ""
+      ).trim();
       if (objective || bonusVal || editingBonusItemIndex !== null) {
         const added = handleAddOrEditBonus();
         if (!added) return;
@@ -294,7 +304,9 @@ export const useManageClausesInlineActions = ({
       setEditingBooleans((prev) => ({
         ...prev,
         hasOtherClauses: Boolean(
-          editingValues.releaseClause?.trim() || isWageAdjActive,
+          editingValues.releaseClause?.trim() ||
+            activePlaceholderValues.releaseClause?.trim() ||
+            isWageAdjActive,
         ),
       }));
     } else if (targetKey === "other") {
@@ -304,7 +316,10 @@ export const useManageClausesInlineActions = ({
       const hasOther = Boolean(
         (editingValues.sellOnPercentage &&
           editingValues.sellOnPercentage !== "Nenhum") ||
-        Boolean(editingValues.buybackValue?.trim()) ||
+        Boolean(
+          editingValues.buybackValue?.trim() ||
+            activePlaceholderValues.buybackValue?.trim(),
+        ) ||
         isRefusal ||
         (editingValues.loanBackDuration &&
           editingValues.loanBackDuration !== "Nenhum"),
@@ -348,7 +363,45 @@ export const useManageClausesInlineActions = ({
         ? buildPlayerTermsInitialState(item, career, season)
         : buildClubClausesInitialState(item, season);
 
-    setEditingValues(initial.values);
+    if (resolvedScope === "player") {
+      const nextPlaceholders: Record<string, string> = {};
+      const nextValues = { ...initial.values };
+      const placeholderKeys = [
+        "salary",
+        "contractTime",
+        "signingBonus",
+        "agentFee",
+        "releaseClause",
+      ] as const;
+      placeholderKeys.forEach((key) => {
+        const val = nextValues[key];
+        if (val) {
+          nextPlaceholders[key] = val;
+          nextValues[key] = "";
+        }
+      });
+      setActivePlaceholderValues(nextPlaceholders);
+      setEditingValues(nextValues);
+    } else {
+      const nextPlaceholders: Record<string, string> = {};
+      const nextValues = { ...initial.values };
+      const clubPlaceholderKeys = [
+        "sellValue",
+        "buyValue",
+        "buybackValue",
+        "swapPlayerValue",
+        ...(item.direction === "exit" ? (["swapPlayerName"] as const) : []),
+      ] as const;
+      clubPlaceholderKeys.forEach((key) => {
+        const val = nextValues[key];
+        if (val) {
+          nextPlaceholders[key] = val;
+          nextValues[key] = "";
+        }
+      });
+      setActivePlaceholderValues(nextPlaceholders);
+      setEditingValues(nextValues);
+    }
     setEditingBooleans(initial.booleans);
     setEditingBonuses(initial.bonuses);
     setEditingBonusItemIndex(null);
@@ -553,6 +606,7 @@ export const useManageClausesInlineActions = ({
     setEditingTransferItem(null);
     setEditingBonusItemIndex(null);
     setActiveSectionDrawer(null);
+    setActivePlaceholderValues({});
     if (!shouldRestore) {
       setHighlightedCardKey(null);
     }
@@ -691,17 +745,29 @@ export const useManageClausesInlineActions = ({
           next.installmentsYears = "Nenhum";
           setEditingBooleans((bPrev) => ({ ...bPrev, hasInstallments: false }));
         } else if (val) {
-          if (next.installmentsYears === "Nenhum" || !next.installmentsYears) {
-            next.installmentsYears = "2 Parcelas";
-          }
-          setEditingBooleans((bPrev) => ({ ...bPrev, hasInstallments: true }));
+          const hasYears = Boolean(
+            next.installmentsYears && next.installmentsYears !== "Nenhum",
+          );
+          setEditingBooleans((bPrev) => ({
+            ...bPrev,
+            hasInstallments: hasYears,
+          }));
         }
       }
 
       if (fieldId === "installmentsYears") {
         if (val === "Nenhum") {
-          next.installmentsPercentage = "Nenhum";
           setEditingBooleans((bPrev) => ({ ...bPrev, hasInstallments: false }));
+        } else if (val) {
+          const hasPct = Boolean(
+            next.installmentsPercentage &&
+              next.installmentsPercentage !== "Nenhum" &&
+              next.installmentsPercentage !== "Sem parcelas",
+          );
+          setEditingBooleans((bPrev) => ({
+            ...bPrev,
+            hasInstallments: hasPct,
+          }));
         }
       }
 
@@ -758,9 +824,24 @@ export const useManageClausesInlineActions = ({
         isFromLoanBuyOption ||
         isCounterpartArrival);
 
+    const effectiveValues: FormValues = {
+      ...editingValues,
+      salary: editingValues.salary || activePlaceholderValues.salary || "",
+      contractTime:
+        editingValues.contractTime || activePlaceholderValues.contractTime || "",
+      signingBonus:
+        editingValues.signingBonus || activePlaceholderValues.signingBonus || "",
+      agentFee:
+        editingValues.agentFee || activePlaceholderValues.agentFee || "",
+      releaseClause:
+        editingValues.releaseClause ||
+        activePlaceholderValues.releaseClause ||
+        "",
+    };
+
     if (savingPlayerScope) {
-      const rawSal = parseValue(editingValues.salary || "0");
-      if (!editingValues.salary || rawSal <= 0) {
+      const rawSal = parseValue(effectiveValues.salary || "0");
+      if (!effectiveValues.salary || rawSal <= 0) {
         showWarning("Por favor, informe o salário semanal do atleta.");
         return;
       }
@@ -904,7 +985,7 @@ export const useManageClausesInlineActions = ({
           bonusOrigin: "player" as const,
         }));
         const isRenewal = item.direction === "renewals";
-        const releaseClauseVal = parseValue(editingValues.releaseClause || "");
+        const releaseClauseVal = parseValue(effectiveValues.releaseClause || "");
         const existingAdj =
           item.contract.contractClauses?.wageAdjustment ||
           item.contract.contractDetails?.wageAdjustment;
@@ -921,7 +1002,7 @@ export const useManageClausesInlineActions = ({
 
         const isLatestContract =
           item.contractIndex === (item.player.contract?.length ?? 1) - 1;
-        let finalSalaryStr = editingValues.salary;
+        let finalSalaryStr = effectiveValues.salary;
 
         if (wasWageApplied && !isNowWageApplied) {
           try {
@@ -1006,16 +1087,16 @@ export const useManageClausesInlineActions = ({
         };
         const hasAnySpecial = Boolean(releaseClauseVal || wageAdjustmentClause);
 
-        const parsedSigningBonus = editingValues.signingBonus
-          ? parseValue(editingValues.signingBonus)
+        const parsedSigningBonus = effectiveValues.signingBonus
+          ? parseValue(effectiveValues.signingBonus)
           : undefined;
         const parsedAgentFee =
-          !isRenewal && !isFromLoanBuyOption && editingValues.agentFee
-            ? parseValue(editingValues.agentFee)
+          !isRenewal && !isFromLoanBuyOption && effectiveValues.agentFee
+            ? parseValue(effectiveValues.agentFee)
             : undefined;
 
-        const parsedTimeInput = editingValues.contractTime
-          ? parseInt(editingValues.contractTime, 10)
+        const parsedTimeInput = effectiveValues.contractTime
+          ? parseInt(effectiveValues.contractTime, 10)
           : undefined;
 
         let parsedContractTime: number;
@@ -1086,12 +1167,12 @@ export const useManageClausesInlineActions = ({
             playerId: item.player.id,
             contractIndex: item.contractIndex,
             salary: finalSalaryStr || undefined,
-            signingBonus: editingValues.signingBonus || undefined,
+            signingBonus: effectiveValues.signingBonus || undefined,
             contractTime: parsedContractTime,
             contractUntil: calculatedUntil || undefined,
             bonuses: finalPlayerBonuses,
             releaseClause: releaseClauseVal
-              ? editingValues.releaseClause
+              ? effectiveValues.releaseClause
               : undefined,
             wageAdjustment: wageAdjustmentForUpdate,
           });
@@ -1154,10 +1235,10 @@ export const useManageClausesInlineActions = ({
             salary: finalSalaryStr || undefined,
             contractTime: parsedContractTime,
             contractUntil: calculatedUntil || undefined,
-            signingBonus: editingValues.signingBonus || "",
-            agentFee: editingValues.agentFee || "",
+            signingBonus: effectiveValues.signingBonus || "",
+            agentFee: effectiveValues.agentFee || "",
             bonuses: combinedBonuses,
-            releaseClause: editingValues.releaseClause || "",
+            releaseClause: effectiveValues.releaseClause || "",
             wageAdjustment: wageAdjustmentForUpdate,
             contractDetails: nextArrivalDetails,
           });
@@ -1245,10 +1326,10 @@ export const useManageClausesInlineActions = ({
         }
         item.contract.contractTime = parsedContractTime;
         if (calculatedUntil) item.contract.contractUntil = calculatedUntil;
-        item.contract.signingBonus = editingValues.signingBonus || undefined;
+        item.contract.signingBonus = effectiveValues.signingBonus || undefined;
         item.contract.contractDetails = updatedDetails;
         item.contract.releaseClause = releaseClauseVal
-          ? editingValues.releaseClause
+          ? effectiveValues.releaseClause
           : undefined;
 
         const targetPlayer = (season.players || []).find(
@@ -1266,10 +1347,11 @@ export const useManageClausesInlineActions = ({
           targetContract.salary = updatedSalaryNum;
           targetContract.contractTime = parsedContractTime;
           if (calculatedUntil) targetContract.contractUntil = calculatedUntil;
-          targetContract.signingBonus = editingValues.signingBonus || undefined;
+          targetContract.signingBonus =
+            effectiveValues.signingBonus || undefined;
           targetContract.contractDetails = { ...updatedDetails };
           targetContract.releaseClause = releaseClauseVal
-            ? editingValues.releaseClause
+            ? effectiveValues.releaseClause
             : undefined;
 
           const isLatest =
@@ -1291,9 +1373,25 @@ export const useManageClausesInlineActions = ({
 
       // 3. Cláusulas do Clube (Saídas ou Chegadas -> Cláusulas do Clube)
       const isExit = item.direction === "exit";
+      const clubSellValue =
+        editingValues.sellValue || activePlaceholderValues.sellValue || "";
+      const clubBuyValue =
+        editingValues.buyValue || activePlaceholderValues.buyValue || "";
+      const clubSwapName =
+        editingValues.swapPlayerName ||
+        activePlaceholderValues.swapPlayerName ||
+        "";
+      const clubSwapValue =
+        editingValues.swapPlayerValue ||
+        activePlaceholderValues.swapPlayerValue ||
+        "";
+      const clubBuybackValue =
+        editingValues.buybackValue ||
+        activePlaceholderValues.buybackValue ||
+        "";
       const formFeeRaw = isExit
-        ? editingValues.sellValue || editingValues.transferFee
-        : editingValues.buyValue || editingValues.transferFee;
+        ? clubSellValue || editingValues.transferFee
+        : clubBuyValue || editingValues.transferFee;
       const totalFeeNum = parseValue(formFeeRaw || "0");
       const finalClubBonuses = [...editingBonuses];
 
@@ -1330,19 +1428,16 @@ export const useManageClausesInlineActions = ({
       }
 
       let swapData: PlayerSwapTerm | undefined;
-      if (editingBooleans.hasPlayerSwap && editingValues.swapPlayerName) {
+      if (editingBooleans.hasPlayerSwap && clubSwapName) {
         const foundSwap = (season.players || []).find(
           (p) =>
-            p.name.trim().toLowerCase() ===
-            editingValues.swapPlayerName.trim().toLowerCase(),
+            p.name.trim().toLowerCase() === clubSwapName.trim().toLowerCase(),
         );
         const swapValNum =
-          parseValue(editingValues.swapPlayerValue || "0") ||
-          foundSwap?.playerValue ||
-          0;
+          parseValue(clubSwapValue || "0") || foundSwap?.playerValue || 0;
         swapData = {
           playerId: foundSwap?.id,
-          playerName: editingValues.swapPlayerName,
+          playerName: clubSwapName,
           playerValue: swapValNum,
           estimatedValue: swapValNum,
           sector: editingValues.swapPlayerSector || foundSwap?.sector || "",
@@ -1358,9 +1453,7 @@ export const useManageClausesInlineActions = ({
           : editingValues.loanBackDuration === "2 temporadas"
             ? (2 as const)
             : undefined;
-      const buybackNum = editingValues.buybackValue
-        ? parseValue(editingValues.buybackValue)
-        : 0;
+      const buybackNum = clubBuybackValue ? parseValue(clubBuybackValue) : 0;
       const sellOnNum =
         editingValues.sellOnPercentage &&
         editingValues.sellOnPercentage !== "Nenhum"
@@ -1485,7 +1578,9 @@ export const useManageClausesInlineActions = ({
       const factor = 1 + (direction * pct) / 100;
 
       const currentSalaryNum =
-        parseValue(editingValues.salary || "") ||
+        parseValue(
+          editingValues.salary || activePlaceholderValues.salary || "",
+        ) ||
         Number(item.contract.salary ?? item.player.salary ?? 0);
 
       const restoredSalary =
@@ -1527,6 +1622,7 @@ export const useManageClausesInlineActions = ({
   return {
     editingValues,
     setEditingValues,
+    activePlaceholderValues,
     editingBooleans,
     setEditingBooleans,
     editingBonuses,

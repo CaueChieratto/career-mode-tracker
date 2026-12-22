@@ -13,6 +13,7 @@ import { OptimisticUpdateData } from "../../../../../../../helpers/updateSection
 import { getSortedCaptains } from "../../../../../GeneralTab/components/CaptainsHierarchyCard/helpers/getSortedCaptains";
 import { buildReturnContractHistory } from "../../../../../../../../../common/services/ServicePlayers/helpers/contractHelpers";
 import { getSeasonDateRange } from "../../../../../../../../../common/utils/GetSeasonDateRange";
+import { toRawPlayer } from "../../../../../../../../../common/stats/helpers/mergeMatchStats";
 
 type usePlayerActionsProps = {
   careerId: string;
@@ -79,14 +80,13 @@ export const usePlayerActions = ({
       let updatedPlayer: Players | undefined;
 
       if (player) {
-        newPlayerData.loan = player.loan ?? false;
-        newPlayerData.sell = player.sell ?? false;
-        newPlayerData.incomingLoan = player.incomingLoan ?? false;
-        newPlayerData.statsLeagues = player.statsLeagues ?? [];
-        if (player.manualStatsLeagues) {
-          newPlayerData.manualStatsLeagues = player.manualStatsLeagues;
-        }
-        newPlayerData.ballonDor = player.ballonDor ?? 0;
+        const rawPlayer = toRawPlayer(player);
+        newPlayerData.loan = rawPlayer.loan ?? false;
+        newPlayerData.sell = rawPlayer.sell ?? false;
+        newPlayerData.incomingLoan = rawPlayer.incomingLoan ?? false;
+        newPlayerData.statsLeagues = rawPlayer.statsLeagues ?? [];
+        delete newPlayerData.manualStatsLeagues;
+        newPlayerData.ballonDor = rawPlayer.ballonDor ?? 0;
 
         if (!newPlayerData.playedWithUs) {
           delete player.playedWithUs;

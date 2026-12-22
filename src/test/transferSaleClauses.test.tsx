@@ -134,19 +134,20 @@ describe("Reestruturação do Fluxo de Transferência (Modalidade Venda)", () =>
       const statusSection = sections.find((s) => s.title === "Status de Saída");
       expect(statusSection).toBeDefined();
 
-      const timingField = getField(statusSection?.fields, "timing");
-      expect(timingField).toBeDefined();
-      expect(timingField?.name).toBe("Data de saída");
-      expect(timingField?.inputType).toBe("custom-select");
-      expect(timingField?.options).toEqual([
-        "Imediata",
-        "Proxima Janela",
-        "Proxima Temporada",
-      ]);
-      expect(timingField?.orientation).toBeUndefined();
+      const retirementField = getField(statusSection?.fields, "isRetirement");
+      const endContractField = getField(statusSection?.fields, "isEndContract");
+      const terminationField = getField(
+        statusSection?.fields,
+        "isContractTermination",
+      );
+      expect(retirementField?.compactRow).toBe(true);
+      expect(endContractField?.compactRow).toBe(true);
+      expect(terminationField?.name).toBe("Rescisão de Contrato?");
+      expect(terminationField?.compactRow).toBe(true);
+      expect(getField(statusSection?.fields, "timing")).toBeUndefined();
     });
 
-    it("exibe rótulo corrigido 'Taxa de transferência' e não exibe 'Data do acordo' na venda normal", () => {
+    it("exibe apenas 'Clube de destino' e não exibe 'Taxa de transferência' nem 'Data da saída' na venda normal", () => {
       const bools = {
         isRetirement: false,
         isEndContract: false,
@@ -162,8 +163,9 @@ describe("Reestruturação do Fluxo de Transferência (Modalidade Venda)", () =>
       );
       expect(detailsSection).toBeDefined();
 
-      const feeField = getField(detailsSection?.fields, "sellValue");
-      expect(feeField?.name).toBe("Taxa de transferência");
+      const toClubField = getField(detailsSection?.fields, "toClub");
+      expect(toClubField?.name).toBe("Clube de destino");
+      expect(getField(detailsSection?.fields, "sellValue")).toBeUndefined();
 
       const dateField = getField(detailsSection?.fields, "dateExit");
       expect(dateField).toBeUndefined();
@@ -1167,14 +1169,7 @@ describe("Reestruturação do Fluxo de Transferência (Modalidade Venda)", () =>
       };
 
       const transferSections = buildTransferSections(bools, ["Chelsea"]);
-      const timingInTransfer = getField(transferSections[0].fields, "timing");
-      expect(timingInTransfer?.inputType).toBe("custom-select");
-      expect(timingInTransfer?.options).toEqual([
-        "Imediata",
-        "Proxima Janela",
-        "Proxima Temporada",
-      ]);
-      expect(timingInTransfer?.orientation).toBeUndefined();
+      expect(getField(transferSections[0].fields, "timing")).toBeUndefined();
 
       const editSections = buildEditTransferFormSections(
         "exit",

@@ -5,6 +5,7 @@ type FormSelectProps = {
   field: Field;
   value: string;
   isDisabled: boolean;
+  className?: string;
   onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
 };
 
@@ -12,6 +13,7 @@ const FormSelect = ({
   field,
   value,
   isDisabled,
+  className,
   onChange,
 }: FormSelectProps) => {
   const handleChangeAdapter = (event: {
@@ -36,6 +38,7 @@ const FormSelect = ({
         options={field.options || []}
         placeholder={isDisabled ? "Selecione o setor" : field.placeholder}
         disabled={isDisabled}
+        className={className}
         onChange={handleChangeAdapter}
       />
     </>

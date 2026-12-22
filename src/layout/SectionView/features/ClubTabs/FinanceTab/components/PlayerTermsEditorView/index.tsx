@@ -22,6 +22,7 @@ export interface PlayerTermsEditorViewProps {
   isSaving: boolean;
   clubColor: string;
   formValues: Record<string, string | undefined>;
+  activePlaceholderValues?: Record<string, string>;
   bonuses: TransferBonus[];
   editingBonusIndex: number | null;
   activeDrawerKey: PlayerTermsDrawerKey;
@@ -63,6 +64,7 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
   isSaving,
   clubColor,
   formValues,
+  activePlaceholderValues,
   bonuses,
   editingBonusIndex,
   activeDrawerKey,
@@ -92,6 +94,17 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
   onSave,
   onBack,
 }) => {
+  const gridFormValues = React.useMemo(() => {
+    if (!activePlaceholderValues) return formValues;
+    const merged: Record<string, string | undefined> = { ...activePlaceholderValues };
+    Object.entries(formValues).forEach(([key, val]) => {
+      if (val !== undefined && val !== "") {
+        merged[key] = val;
+      }
+    });
+    return merged;
+  }, [activePlaceholderValues, formValues]);
+
   return (
     <>
       <HeaderSeason
@@ -121,7 +134,7 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
             direction={gridDirection}
             isFromLoanBuyOption={isFromLoanBuyOption}
             onlyPlayerCards={onlyPlayerCards}
-            formValues={formValues as unknown as FormValues}
+            formValues={gridFormValues as unknown as FormValues}
             bonuses={bonuses}
             currency={career.currency}
             onOpenContract={() => openDrawer("contract")}
@@ -143,11 +156,14 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={onCancelContractDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             rows={contractSection.rows}
             formValues={formValues as Record<string, string>}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle
@@ -178,19 +194,25 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={onCancelBonusDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             rows={bonusSection.rows}
             formValues={formValues as Record<string, string>}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle
-          />
-          <AddOrEditLeagueButton
-            isEditing={editingBonusIndex !== null}
-            onClick={handleAddOrEditBonus}
-            addLabel="Salvar Bônus"
+            footer={
+              <AddOrEditLeagueButton
+                variant="grouped-footer"
+                isEditing={editingBonusIndex !== null}
+                onClick={handleAddOrEditBonus}
+                addLabel="Salvar Bônus"
+              />
+            }
           />
           <TransferBonusCardList
             bonuses={bonuses}
@@ -213,12 +235,15 @@ export const PlayerTermsEditorView: React.FC<PlayerTermsEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={onCancelSpecialDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             isMatch
             rows={specialSection.rows}
             formValues={formValues as Record<string, string>}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle

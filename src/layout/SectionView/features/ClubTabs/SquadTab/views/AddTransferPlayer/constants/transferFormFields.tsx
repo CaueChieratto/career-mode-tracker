@@ -9,7 +9,6 @@ import { MdAttachMoney } from "react-icons/md";
 import { BsCalendar, BsCalendar2Event } from "react-icons/bs";
 import { RxLapTimer } from "react-icons/rx";
 import { FaMoneyBillTransfer } from "react-icons/fa6";
-import CaptainArmbandIcon from "../../../../../../../../ui/CaptainArmbandIcon";
 import { Field } from "../../../../../../../../components/FormSection";
 import { TransferClausePrefill } from "../../../../../../config/screens";
 import { ModalType } from "../../../../../../../../common/types/enums/ModalType";
@@ -41,17 +40,9 @@ export const getAddTransferPlayerStep1Fields = (
       sectorValue,
       pastPlayerOptions,
       includeExtendedFields: false,
-      isKnownPlayerDisabled: Boolean(prefill || isEditTransfer),
+      isKnownPlayerDisabled: Boolean(prefill),
       suppressEmptyPastPlayersNote: Boolean(prefill || isEditTransfer),
       pastPlayerDisabled: Boolean(prefill),
-      extraStatusSameRowFields: [
-        {
-          id: "isCaptain",
-          name: "Capitão?",
-          icon: <CaptainArmbandIcon />,
-          checkbox: true,
-        },
-      ],
     });
 
   const isCompra = transferType === "Compra";
@@ -77,31 +68,9 @@ export const getAddTransferPlayerStep1Fields = (
               name: "Valor do Jogador",
               icon: <MdAttachMoney />,
               placeholder: "Ex: 50M, 1.2M",
+              numberMode: "currency-compact",
+              maxDigits: 12,
               maxLength: 15,
-            },
-            {
-              id: "buyValue",
-              name: "Taxa da Transferência",
-              icon: <FaHandHoldingUsd />,
-              placeholder: "Ex: 50M, 1.2M",
-              maxLength: 15,
-              disabled:
-                prefill?.mode === "buyback" ||
-                prefill?.mode === "loanBuyOption",
-            },
-          ],
-          [
-            {
-              id: "timing",
-              name: "Momento da Transferência",
-              icon: <BsCalendar2Event />,
-              inputType: "custom-select" as const,
-              placeholder: "Selecione o momento",
-              options: [
-                "Imediata",
-                "Próxima Janela",
-                "Próxima Temporada",
-              ] as const,
             },
           ],
         ],
@@ -127,6 +96,8 @@ export const getAddTransferPlayerStep1Fields = (
               name: "Valor do Jogador",
               icon: <MdAttachMoney />,
               placeholder: "Ex: 45M, 1.2M",
+              numberMode: "currency-compact",
+              maxDigits: 12,
               maxLength: 15,
               required: false,
             },
@@ -146,6 +117,8 @@ export const getAddTransferPlayerStep1Fields = (
               name: "Salário Semanal",
               icon: <MdAttachMoney />,
               placeholder: "Ex: 120k",
+              numberMode: "currency-compact",
+              maxDigits: 12,
               maxLength: 15,
               required: true,
             },
@@ -155,6 +128,8 @@ export const getAddTransferPlayerStep1Fields = (
               icon: <MdAttachMoney />,
               placeholder: "Ex: 50",
               inputType: "number" as const,
+              numberMode: "integer" as const,
+              maxDigits: 3,
               min: 0,
               max: 100,
               required: true,
@@ -183,6 +158,8 @@ export const getAddTransferPlayerStep1Fields = (
                     name: "Taxa de transferência",
                     icon: <FaHandHoldingUsd />,
                     placeholder: "Ex: 30M",
+                    numberMode: "currency-compact" as const,
+                    maxDigits: 12,
                     maxLength: 15,
                     required: true,
                   },
@@ -192,6 +169,8 @@ export const getAddTransferPlayerStep1Fields = (
                     icon: <FaPercentage />,
                     placeholder: "Ex: 10, 20",
                     inputType: "number" as const,
+                    numberMode: "integer" as const,
+                    maxDigits: 3,
                     maxLength: 3,
                     required: false,
                   },
@@ -213,7 +192,7 @@ export const getAddTransferPlayerStep1Fields = (
             icon: <FaMoneyBillTransfer />,
             inputType: "segmented",
             options: ["Compra", "Empréstimo"] as const,
-            disabled: Boolean(prefill || isEditTransfer),
+            disabled: Boolean(prefill),
           },
         ],
       ],

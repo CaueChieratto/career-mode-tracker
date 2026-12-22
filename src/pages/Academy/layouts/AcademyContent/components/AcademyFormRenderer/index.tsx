@@ -2,7 +2,10 @@ import React from "react";
 import Button from "../../../../../../components/Button";
 import CustomSelect from "../../../../../../components/CustomSelect";
 import SearchableSelect from "../../../../../../components/SearchableSelect";
+import FormSectionStyles from "../../../../../../components/FormSection/FormSection.module.css";
+import MaskedNumberInput from "../../../../../../components/MaskedNumberInput";
 import { FormInput } from "../FormInput";
+import FormInputStyles from "../FormInput/FormInput.module.css";
 import { FieldConfig } from "../Player/forms/types/FieldConfig";
 import Styles from "./AcademyFormRenderer.module.css";
 
@@ -20,6 +23,7 @@ export type AcademyFormRendererProps = {
   isEvolution?: boolean;
   hiddenFields?: AcademyFormHiddenField[];
   alwaysGridRow?: boolean;
+  variant?: "default" | "grouped";
 };
 
 export const AcademyFormRenderer = ({
@@ -31,9 +35,174 @@ export const AcademyFormRenderer = ({
   isEvolution = false,
   hiddenFields = [],
   alwaysGridRow = false,
+  variant = "default",
 }: AcademyFormRendererProps) => {
+  const isGrouped = variant === "grouped";
+
+  const renderField = (field: FieldConfig) => {
+    if (field.fieldType === "select") {
+      return (
+        <div
+          className={isGrouped ? FormSectionStyles.grouped_cell : Styles.wrapper}
+          key={field.name}
+        >
+          <label
+            className={isGrouped ? FormSectionStyles.grouped_label : Styles.label}
+          >
+            {field.label}
+          </label>
+          <CustomSelect
+            name={field.name}
+            options={field.options || []}
+            value={field.value || ""}
+            placeholder={field.placeholder}
+            className={
+              isGrouped
+                ? FormSectionStyles.grouped_select_trigger
+                : Styles.selectTrigger
+            }
+            onChange={field.onChange || (() => {})}
+            disabled={field.disabled}
+          />
+        </div>
+      );
+    }
+
+    if (field.fieldType === "searchable-select") {
+      return (
+        <div
+          className={isGrouped ? FormSectionStyles.grouped_cell : Styles.wrapper}
+          key={field.name}
+        >
+          <label
+            className={isGrouped ? FormSectionStyles.grouped_label : Styles.label}
+          >
+            {field.label}
+          </label>
+          <SearchableSelect
+            name={field.name}
+            options={field.options || []}
+            value={field.value || ""}
+            placeholder={field.placeholder}
+            onChange={field.onChange || (() => {})}
+            disabled={field.disabled}
+            className={
+              isGrouped
+                ? FormSectionStyles.grouped_select_trigger
+                : Styles.selectTrigger
+            }
+          />
+        </div>
+      );
+    }
+
+    const {
+      label,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      hideOnEvolution,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      fieldType,
+      numberMode,
+      maxDigits,
+      ...inputProps
+    } = field;
+
+    if (numberMode) {
+      const maskedControl = (
+        <MaskedNumberInput
+          id={field.name}
+          name={field.name}
+          mode={numberMode}
+          maxDigits={maxDigits}
+          value={field.value}
+          defaultValue={field.defaultValue}
+          placeholder={field.placeholder}
+          className={isGrouped ? Styles.grouped_input : FormInputStyles.maskedInput}
+          disabled={field.disabled}
+          required={field.required}
+          min={field.min}
+          max={field.max}
+          maxLength={field.maxLength}
+          step={field.step}
+          pattern={field.pattern}
+          onInput={field.onInput}
+          onChange={
+            field.onChange as React.ChangeEventHandler<HTMLInputElement> | undefined
+          }
+        />
+      );
+
+      if (isGrouped) {
+        return (
+          <div className={FormSectionStyles.grouped_cell} key={field.name}>
+            <label className={FormSectionStyles.grouped_label}>{label}</label>
+            {maskedControl}
+          </div>
+        );
+      }
+
+      return (
+        <div className={FormInputStyles.inputGroup} key={field.name}>
+          <label>{label}</label>
+          {maskedControl}
+        </div>
+      );
+    }
+
+    if (isGrouped) {
+      return (
+        <div className={FormSectionStyles.grouped_cell} key={field.name}>
+          <label className={FormSectionStyles.grouped_label}>{label}</label>
+          <input {...inputProps} className={Styles.grouped_input} />
+        </div>
+      );
+    }
+
+    return <FormInput key={field.name} label={label} {...inputProps} />;
+  };
+
+  const rowsContent = formRows.map((row, rowIndex) => {
+    const visibleFields = row.filter(
+      (field) => !(isEvolution && field.hideOnEvolution),
+    );
+
+    if (visibleFields.length === 0) return null;
+
+    if (isGrouped) {
+      return (
+        <div
+          className={FormSectionStyles.grouped_row}
+          style={{
+            gridTemplateColumns: `repeat(${visibleFields.length}, minmax(0, 1fr))`,
+          }}
+          key={rowIndex}
+        >
+          {visibleFields.map(renderField)}
+        </div>
+      );
+    }
+
+    const rowClass =
+      row.length === 3
+        ? Styles.rowThree
+        : row.length === 2
+          ? Styles.row
+          : alwaysGridRow
+            ? Styles.row
+            : "";
+
+    return (
+      <div className={rowClass} key={rowIndex}>
+        {visibleFields.map(renderField)}
+      </div>
+    );
+  });
+
   return (
-    <form className={Styles.formContainer} onSubmit={onSubmit}>
+    <form
+      className={`${Styles.formContainer} ${isGrouped ? Styles.formContainerGrouped : ""}`}
+      onSubmit={onSubmit}
+    >
       {hiddenFields.map((hidden) => (
         <input
           key={hidden.name}
@@ -43,74 +212,29 @@ export const AcademyFormRenderer = ({
         />
       ))}
 
-      {formRows.map((row, rowIndex) => {
-        const visibleFields = row.filter(
-          (field) => !(isEvolution && field.hideOnEvolution),
-        );
-
-        if (visibleFields.length === 0) return null;
-
-        const rowClass =
-          row.length === 3
-            ? Styles.rowThree
-            : row.length === 2
-              ? Styles.row
-              : alwaysGridRow
-                ? Styles.row
-                : "";
-
-        return (
-          <div className={rowClass} key={rowIndex}>
-            {visibleFields.map((field) => {
-              if (field.fieldType === "select") {
-                return (
-                  <div className={Styles.wrapper} key={field.name}>
-                    <label className={Styles.label}>{field.label}</label>
-                    <CustomSelect
-                      name={field.name}
-                      options={field.options || []}
-                      value={field.value || ""}
-                      placeholder={field.placeholder}
-                      className={Styles.selectTrigger}
-                      onChange={field.onChange || (() => {})}
-                      disabled={field.disabled}
-                    />
-                  </div>
-                );
-              }
-
-              if (field.fieldType === "searchable-select") {
-                return (
-                  <div className={Styles.wrapper} key={field.name}>
-                    <label className={Styles.label}>{field.label}</label>
-                    <SearchableSelect
-                      name={field.name}
-                      options={field.options || []}
-                      value={field.value || ""}
-                      placeholder={field.placeholder}
-                      onChange={field.onChange || (() => {})}
-                      disabled={field.disabled}
-                      className={Styles.selectTrigger}
-                    />
-                  </div>
-                );
-              }
-
-              // eslint-disable-next-line @typescript-eslint/no-unused-vars
-              const { label, hideOnEvolution, fieldType, ...inputProps } =
-                field;
-
-              return (
-                <FormInput key={field.name} label={label} {...inputProps} />
-              );
-            })}
+      {isGrouped ? (
+        <div className={Styles.grouped_card_wrapper}>
+          <div
+            className={`${FormSectionStyles.grouped_form_section} ${FormSectionStyles.grouped_with_footer}`}
+          >
+            {rowsContent}
           </div>
-        );
-      })}
-
-      <Button className={Styles.submitBtn} type="submit" disabled={isLoading}>
-        {isLoading ? loadingText : submitText}
-      </Button>
+          <Button
+            className={`${Styles.submitBtn} ${Styles.submitBtnGrouped}`}
+            type="submit"
+            disabled={isLoading}
+          >
+            {isLoading ? loadingText : submitText}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {rowsContent}
+          <Button className={Styles.submitBtn} type="submit" disabled={isLoading}>
+            {isLoading ? loadingText : submitText}
+          </Button>
+        </>
+      )}
     </form>
   );
 };

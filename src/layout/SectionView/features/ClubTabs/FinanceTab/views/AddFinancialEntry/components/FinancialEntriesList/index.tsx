@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { FinancialEntry } from "../../../../../../../../../common/interfaces/finance";
 import { FinancialEntryCard } from "../FinancialEntryCard";
+import CustomSelect from "../../../../../../../../../components/CustomSelect";
 import Styles from "./FinancialEntriesList.module.css";
 
 export interface FinancialEntriesListProps {
@@ -9,6 +10,8 @@ export interface FinancialEntriesListProps {
   currentType?: "revenue" | "expense";
   editingEntryId?: string | null;
   highlightedCategory?: string | null;
+  searchCategory?: string;
+  onSearchCategoryChange?: (value: string) => void;
   onEdit: (entry: FinancialEntry) => void;
   onDelete: (entryId: string) => void;
   onRedirect: (entry: FinancialEntry) => void;
@@ -20,11 +23,13 @@ export const FinancialEntriesList: React.FC<FinancialEntriesListProps> = ({
   currentType,
   editingEntryId,
   highlightedCategory,
+  searchCategory = "",
+  onSearchCategoryChange,
   onEdit,
   onDelete,
   onRedirect,
 }) => {
-  const filteredEntries = useMemo(() => {
+  const typeEntries = useMemo(() => {
     let list = entries;
     if (editingEntryId) {
       list = list.filter((e) => e.id !== editingEntryId);
@@ -34,6 +39,27 @@ export const FinancialEntriesList: React.FC<FinancialEntriesListProps> = ({
     }
     return list;
   }, [entries, currentType, editingEntryId]);
+
+  const searchOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const opts: string[] = ["Todas as categorias"];
+    typeEntries.forEach((e) => {
+      const cat = e.category?.trim();
+      if (cat && !seen.has(cat.toLowerCase())) {
+        seen.add(cat.toLowerCase());
+        opts.push(cat);
+      }
+    });
+    return opts;
+  }, [typeEntries]);
+
+  const filteredEntries = useMemo(() => {
+    const query = searchCategory.trim().toLowerCase();
+    if (!query) return typeEntries;
+    return typeEntries.filter((e) =>
+      e.category?.toLowerCase().includes(query),
+    );
+  }, [typeEntries, searchCategory]);
 
   const isRevenue = currentType === "revenue";
   const isExpense = currentType === "expense";
@@ -77,32 +103,53 @@ export const FinancialEntriesList: React.FC<FinancialEntriesListProps> = ({
         </span>
       </div>
 
-      {filteredEntries.length === 0 ? (
-        <div className={Styles.emptyState}>
-          <p>{emptyMessage}</p>
-        </div>
-      ) : (
-        <div className={Styles.list}>
-          {filteredEntries.map((entry) => {
-            const isHighlighted = Boolean(
-              highlightedCategory &&
-                entry.category?.trim().toLowerCase() ===
-                  highlightedCategory.trim().toLowerCase(),
-            );
-            return (
-              <FinancialEntryCard
-                key={entry.id}
-                entry={entry}
-                currency={currency}
-                isHighlighted={isHighlighted}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onRedirect={onRedirect}
-              />
-            );
-          })}
-        </div>
-      )}
+      <div className={Styles.groupedContainer}>
+        {onSearchCategoryChange && (
+          <div className={Styles.searchRow}>
+            <label className={Styles.searchLabel}>Busca Rápida na Lista</label>
+            <CustomSelect
+              name="searchFinancialCategory"
+              options={searchOptions}
+              value={searchCategory}
+              placeholder="Todas as categorias"
+              className={Styles.searchSelectTrigger}
+              onChange={(e) =>
+                onSearchCategoryChange(
+                  e.target.value === "Todas as categorias" ? "" : e.target.value,
+                )
+              }
+            />
+          </div>
+        )}
+
+        {filteredEntries.length === 0 ? (
+          <div className={Styles.emptyState}>
+            <p>{emptyMessage}</p>
+          </div>
+        ) : (
+          <div className={Styles.list}>
+            {filteredEntries.map((entry) => {
+              const isHighlighted = Boolean(
+                highlightedCategory &&
+                  entry.category?.trim().toLowerCase() ===
+                    highlightedCategory.trim().toLowerCase(),
+              );
+              return (
+                <FinancialEntryCard
+                  key={entry.id}
+                  entry={entry}
+                  currency={currency}
+                  isHighlighted={isHighlighted}
+                  grouped
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  onRedirect={onRedirect}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 };

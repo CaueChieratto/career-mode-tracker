@@ -29,6 +29,7 @@ export interface ProposalClubClausesContextType {
   isSaving: boolean;
   clubColor: string;
   formValues: FormValues;
+  activePlaceholderValues: Record<string, string>;
   booleanValues: BooleanValues;
   bonuses: TransferBonus[];
   editingBonusIndex: number | null;

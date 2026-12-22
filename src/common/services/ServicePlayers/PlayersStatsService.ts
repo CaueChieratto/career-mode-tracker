@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { deleteField, doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../Firebase";
 import { updateCareerFirestore } from "../../helpers/Setters";
 import { Career } from "../../interfaces/Career";
@@ -22,7 +22,11 @@ export const PlayersStatsService = {
       playerId,
     );
 
-    await setDoc(playerRef, { statsLeagues: allLeagueStats }, { merge: true });
+    await setDoc(
+      playerRef,
+      { statsLeagues: allLeagueStats, manualStatsLeagues: deleteField() },
+      { merge: true },
+    );
     await updateCareerFirestore(user.uid, career.id, { updatedAt: Date.now() });
   },
 
@@ -64,9 +68,17 @@ export const PlayersStatsService = {
       (league) => league.leagueName !== leagueName,
     );
 
+    const cleanPlayer = { ...player } as Players & {
+      manualStatsLeagues?: LeagueStats[];
+    };
+    delete cleanPlayer.manualStatsLeagues;
+
     await setDoc(
       playerRef,
-      sanitizeFirestoreData({ ...player, statsLeagues: updatedStatsLeagues }),
+      sanitizeFirestoreData({
+        ...cleanPlayer,
+        statsLeagues: updatedStatsLeagues,
+      }),
     );
     await updateCareerFirestore(user.uid, careerId, { updatedAt: Date.now() });
   },

@@ -1,0 +1,288 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, fireEvent, cleanup } from "@testing-library/react";
+import MaskedNumberInput from "../components/MaskedNumberInput";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("MaskedNumberInput", () => {
+  it("renders type='number' for all 6 modes", () => {
+    const modes = [
+      "integer",
+      "date-short",
+      "date-full",
+      "day-only",
+      "range-pair",
+      "currency-compact",
+    ] as const;
+
+    modes.forEach((mode) => {
+      const { getByTestId, unmount } = render(
+        <MaskedNumberInput mode={mode} dataTestId={`input-${mode}`} />,
+      );
+      const input = getByTestId(`input-${mode}`) as HTMLInputElement;
+      expect(input.getAttribute("type")).toBe("number");
+      unmount();
+    });
+  });
+
+  describe("date-short", () => {
+    it("formats digits as DD/MM, preserves leading zero, and sends canonical FormData", () => {
+      const onChange = vi.fn();
+      const { container, getByTestId } = render(
+        <form>
+          <MaskedNumberInput
+            id="date"
+            name="date"
+            mode="date-short"
+            dataTestId="date-input"
+            onChange={onChange}
+          />
+        </form>,
+      );
+
+      const input = getByTestId("date-input") as HTMLInputElement;
+      fireEvent.change(input, { target: { value: "0507" } });
+
+      expect(input.value).toBe("0507");
+      expect(input.getAttribute("aria-valuetext")).toBe("05/07");
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          target: expect.objectContaining({ name: "date", value: "05/07" }),
+        }),
+      );
+
+      const form = container.querySelector("form") as HTMLFormElement;
+      const formData = new FormData(form);
+      expect(formData.getAll("date")).toEqual(["05/07"]);
+    });
+
+    it("parses pasted full date into DD/MM and supports smooth backspace", () => {
+      const { getByTestId } = render(
+        <MaskedNumberInput name="date" mode="date-short" dataTestId="date-input" />,
+      );
+      const input = getByTestId("date-input") as HTMLInputElement;
+
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "10/10/2026" },
+      });
+      expect(input.value).toBe("1010");
+      expect(input.getAttribute("aria-valuetext")).toBe("10/10");
+
+      fireEvent.change(input, { target: { value: "101" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("10/1");
+      fireEvent.change(input, { target: { value: "10" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("10");
+      fireEvent.change(input, { target: { value: "1" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("1");
+      fireEvent.change(input, { target: { value: "" } });
+      expect(input.getAttribute("aria-valuetext")).toBeNull();
+    });
+  });
+
+  describe("date-full", () => {
+    it("formats Lamine Yamal birthDate 13072007 as 13/07/2007 and truncates extra digits", () => {
+      const { getByTestId } = render(
+        <MaskedNumberInput
+          name="birthDate"
+          mode="date-full"
+          dataTestId="birth-input"
+        />,
+      );
+      const input = getByTestId("birth-input") as HTMLInputElement;
+
+      fireEvent.change(input, { target: { value: "1307200799" } });
+      expect(input.value).toBe("13072007");
+      expect(input.getAttribute("aria-valuetext")).toBe("13/07/2007");
+
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "24-06-1987" },
+      });
+      expect(input.value).toBe("24061987");
+      expect(input.getAttribute("aria-valuetext")).toBe("24/06/1987");
+    });
+  });
+
+  describe("day-only", () => {
+    it("preserves leading zero and limits to 2 digits", () => {
+      const { getByTestId } = render(
+        <MaskedNumberInput name="date" mode="day-only" dataTestId="day-input" />,
+      );
+      const input = getByTestId("day-input") as HTMLInputElement;
+
+      fireEvent.change(input, { target: { value: "059" } });
+      expect(input.value).toBe("05");
+      expect(input.getAttribute("aria-valuetext")).toBe("05");
+    });
+  });
+
+  describe("range-pair", () => {
+    it("formats 8494 as 84-94, handles paste, and validates required NN-NN", () => {
+      const { getByTestId } = render(
+        <MaskedNumberInput
+          name="potential"
+          mode="range-pair"
+          required
+          pattern="\d{2}-\d{2}"
+          dataTestId="pot-input"
+        />,
+      );
+      const input = getByTestId("pot-input") as HTMLInputElement;
+
+      fireEvent.change(input, { target: { value: "84" } });
+      expect(input.validity.valid).toBe(false);
+
+      fireEvent.change(input, { target: { value: "8494" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("84-94");
+      expect(input.validity.valid).toBe(true);
+
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "80 - 90" },
+      });
+      expect(input.value).toBe("8090");
+      expect(input.getAttribute("aria-valuetext")).toBe("80-90");
+    });
+  });
+
+  describe("currency-compact", () => {
+    it("auto-compacts digits by magnitude into k/M/B and supports desktop k/m/b shortcuts", () => {
+      const onChange = vi.fn();
+      const { container, getByTestId } = render(
+        <form>
+          <MaskedNumberInput
+            id="releaseClause"
+            name="releaseClause"
+            mode="currency-compact"
+            dataTestId="money-input"
+            onChange={onChange}
+          />
+        </form>,
+      );
+
+      const input = getByTestId("money-input") as HTMLInputElement;
+      const form = container.querySelector("form") as HTMLFormElement;
+
+      fireEvent.change(input, { target: { value: "500000" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("500k");
+      expect(new FormData(form).get("releaseClause")).toBe("500k");
+
+      fireEvent.change(input, { target: { value: "1200000" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("1.2M");
+      expect(new FormData(form).get("releaseClause")).toBe("1.2M");
+
+      fireEvent.change(input, { target: { value: "1200000000" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("1.2B");
+      expect(new FormData(form).get("releaseClause")).toBe("1.2B");
+
+      // Desktop shortcut: 1.2 + m -> 1200000 -> 1.2M
+      fireEvent.change(input, { target: { value: "1" } });
+      fireEvent.keyDown(input, { key: "," });
+      expect(input.getAttribute("aria-valuetext")).toBe("1.");
+      fireEvent.change(input, { target: { value: "1.5" } });
+      fireEvent.keyDown(input, { key: "m" });
+      expect(input.value).toBe("1500000");
+      expect(input.getAttribute("aria-valuetext")).toBe("1.5M");
+      expect(new FormData(form).get("releaseClause")).toBe("1.5M");
+    });
+
+    it("parses pasted currency strings with symbol, commas, and thousands separators", () => {
+      const { getByTestId } = render(
+        <MaskedNumberInput
+          name="playerValue"
+          mode="currency-compact"
+          dataTestId="money-input"
+        />,
+      );
+      const input = getByTestId("money-input") as HTMLInputElement;
+
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "€ 1,5M" },
+      });
+      expect(input.value).toBe("1500000");
+      expect(input.getAttribute("aria-valuetext")).toBe("1.5M");
+
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "1.500.000" },
+      });
+      expect(input.value).toBe("1500000");
+      expect(input.getAttribute("aria-valuetext")).toBe("1.5M");
+    });
+
+    it("rescales smoothly on backspace and supports step='any'", () => {
+      const { getByTestId } = render(
+        <MaskedNumberInput
+          name="playerValue"
+          mode="currency-compact"
+          dataTestId="money-input"
+        />,
+      );
+      const input = getByTestId("money-input") as HTMLInputElement;
+      expect(input.getAttribute("step")).toBe("any");
+
+      fireEvent.change(input, { target: { value: "1200000" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("1.2M");
+      fireEvent.change(input, { target: { value: "120000" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("120k");
+      fireEvent.change(input, { target: { value: "12000" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("12k");
+      fireEvent.change(input, { target: { value: "1200" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("1.2k");
+      fireEvent.change(input, { target: { value: "120" } });
+      expect(input.getAttribute("aria-valuetext")).toBe("120");
+    });
+  });
+
+  describe("integer", () => {
+    it("blocks invalid keys and truncates maxDigits", () => {
+      const { getByTestId } = render(
+        <MaskedNumberInput
+          name="height"
+          mode="integer"
+          maxDigits={3}
+          dataTestId="int-input"
+        />,
+      );
+      const input = getByTestId("int-input") as HTMLInputElement;
+
+      const blocked = ["e", "E", "+", "-", ".", ","];
+      blocked.forEach((key) => {
+        const evt = fireEvent.keyDown(input, { key });
+        expect(evt).toBe(false); // preventDefault called
+      });
+
+      fireEvent.change(input, { target: { value: "1809" } });
+      expect(input.value).toBe("180");
+    });
+  });
+
+  describe("activePlaceholderValue & accessibility", () => {
+    it("renders single hidden input and overlay aria-hidden=true", () => {
+      const { container, getByTestId } = render(
+        <form>
+          <MaskedNumberInput
+            id="playerValue"
+            name="playerValue"
+            mode="currency-compact"
+            activePlaceholderValue="€90M"
+            dataTestId="val-input"
+          />
+        </form>,
+      );
+
+      const form = container.querySelector("form") as HTMLFormElement;
+      const hiddenInputs = container.querySelectorAll('input[type="hidden"][name="playerValue"]');
+      expect(hiddenInputs).toHaveLength(1);
+      expect(new FormData(form).getAll("playerValue")).toEqual(["€90M"]);
+
+      const overlay = container.querySelector('[aria-hidden="true"]');
+      expect(overlay).not.toBeNull();
+      expect(overlay?.textContent).toBe("€90M");
+
+      const input = getByTestId("val-input") as HTMLInputElement;
+      expect(input.getAttribute("name")).toBeNull();
+      expect(input.getAttribute("aria-valuetext")).toBe("€90M");
+    });
+  });
+});

@@ -101,6 +101,20 @@ export const useCareerModalActions = ({
       return;
     }
 
+    const trimmedNation = nation.trim();
+    const isNationChanged =
+      trimmedNation.length > 0 &&
+      trimmedNation !== (selectedCareer.nation || "").trim();
+
+    if (
+      mode === "edit" &&
+      isNationChanged &&
+      !CAREER_COUNTRY_OPTIONS.includes(trimmedNation)
+    ) {
+      toast.warning("Selecione um país válido da lista!");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -120,6 +134,7 @@ export const useCareerModalActions = ({
         clubName.trim(),
         managerName.trim(),
         dateToSave,
+        isNationChanged ? trimmedNation : undefined,
       );
 
       setSelectedCareer?.(updatedCareer);

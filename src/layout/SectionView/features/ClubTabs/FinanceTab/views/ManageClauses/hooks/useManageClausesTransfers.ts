@@ -15,6 +15,8 @@ import {
   checkIsIncomingLoanExit,
   checkIsLoanReturnArrival,
   hasDefinedLoanBuyOption,
+  isSpecialExitClub,
+  resolveEffectiveRenewalDate,
 } from "../../../../../../../../common/services/ServicePlayers/helpers/contractHelpers";
 import { Contract } from "../../../../../../../../common/interfaces/playersInfo/contract";
 import {
@@ -245,10 +247,7 @@ export const useManageClausesTransfers = ({
     (season.players || []).forEach((p) => {
       (p.contract || []).forEach((c, idx) => {
         const isRealExit = Boolean(
-          c.leftClub &&
-            c.leftClub !== "Aposentadoria" &&
-            c.leftClub !== "Fim de Contrato" &&
-            c.leftClub !== "Aposentou",
+          c.leftClub && !isSpecialExitClub(c.leftClub),
         );
         if ((c.isRenewal || c.contractDetails?.isRenewal) && !isRealExit) return;
 
@@ -507,10 +506,7 @@ export const useManageClausesTransfers = ({
     (season.players || []).forEach((p) => {
       (p.contract || []).forEach((c, idx) => {
         const isRealExit = Boolean(
-          c.leftClub &&
-            c.leftClub !== "Aposentadoria" &&
-            c.leftClub !== "Fim de Contrato" &&
-            c.leftClub !== "Aposentou",
+          c.leftClub && !isSpecialExitClub(c.leftClub),
         );
         if ((c.isRenewal || c.contractDetails?.isRenewal) && !isRealExit) {
           const cardKey = `${p.id}_${idx}_renewals`;
@@ -532,9 +528,20 @@ export const useManageClausesTransfers = ({
           // 2. OU foi renovado na temporada atual
           // 3. OU teve bônus quitado nesta temporada (para compor a projeção da temporada)
           if (hasPendingClauses || isCurrentSeason || hasBonusPaidThisSeason) {
+            const effectiveRenewalDate = resolveEffectiveRenewalDate(
+              c,
+              p,
+              idx,
+              proposals,
+              season.id,
+              seasonRange,
+            );
+            const projectedContract = effectiveRenewalDate
+              ? { ...c, dataArrival: effectiveRenewalDate }
+              : c;
             list.push({
               player: p,
-              contract: c,
+              contract: projectedContract,
               contractIndex: idx,
               direction: "renewals",
             });
@@ -552,6 +559,8 @@ export const useManageClausesTransfers = ({
     season.players,
     season.id,
     season.seasonNumber,
+    proposals,
+    seasonRange,
     localVersion,
     deletedRenewalKeys,
     isContractCurrentSeason,

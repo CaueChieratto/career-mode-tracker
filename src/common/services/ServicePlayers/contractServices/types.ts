@@ -21,6 +21,7 @@ export interface CreatePlayerRenewalParams {
   salary?: string;
   contractUntil?: string;
   contractTime?: number;
+  agreementDate?: string;
   signingBonus?: string;
   releaseClause?: string;
   wageAdjustment?: WageAdjustmentClause;

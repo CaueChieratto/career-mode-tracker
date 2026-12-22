@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   IoPersonOutline,
@@ -9,6 +10,9 @@ import { FaMoneyBillTransfer } from "react-icons/fa6";
 import { useClubColors } from "../../../../../../../../../../common/hooks/Colors/UseClubColors";
 import { ColorsService } from "../../../../../../../../../../common/services/ColorsService";
 import { NavigationSessionStore } from "../../../../../../../../../../common/services/NavigationSessionStore";
+import { ServiceProposals } from "../../../../../../../../../../common/services/ServiceProposals";
+import { calculateOverallProposalStatus } from "../../../../../../../../../../common/helpers/proposals/proposalStatusHelper";
+import { toast } from "../../../../../../../../../../common/services/ToastService";
 import { Contract } from "../../../../../../../../../../common/interfaces/playersInfo/contract";
 import { Players } from "../../../../../../../../../../common/interfaces/playersInfo/players";
 import { SectionScreen } from "../../../../../../../../config/screens";
@@ -95,13 +99,16 @@ export const PlayerModal = ({
             text: "Renovar",
             title: playerName,
             icon: IoDocumentTextOutline,
-            actionLabel: "Entrar na Renovação",
+            actionLabel: "Enviar Proposta de Renovação",
           },
         ]
       : []),
   ];
 
-  const handleConfirm = (selectedAction: string) => {
+  const [isCreatingRenewal, setIsCreatingRenewal] = useState(false);
+
+  const handleConfirm = async (selectedAction: string) => {
+    if (isCreatingRenewal) return;
     if (id) {
       const rowEl = document.getElementById(`player-row-${id}`);
       NavigationSessionStore.saveClickAnchor("last_click", {
@@ -138,11 +145,66 @@ export const PlayerModal = ({
       } else if (selectedAction === "renew") {
         if (onRenewPlayer) {
           onRenewPlayer();
-        } else {
-          onOpenScreen({
-            key: "renewPlayer",
-            playerId: id,
-          } as SectionScreen);
+        } else if (careerId && seasonId) {
+          setIsCreatingRenewal(true);
+          try {
+            const saved = await ServiceProposals.createProposal(
+              careerId,
+              seasonId,
+              {
+                careerId,
+                seasonId,
+                type: "renovacao",
+                overallStatus: calculateOverallProposalStatus({
+                  type: "renovacao",
+                  clubNegotiation: undefined,
+                  playerNegotiation: {
+                    status: "em_negociacao",
+                    weeklyWage: 0,
+                    durationYears: 0,
+                    contractUntil: "",
+                    squadRole: undefined,
+                  },
+                }),
+                playerId: id,
+                playerName,
+                playerNation: player?.nation || "BRA",
+                playerPosition: player?.position || "",
+                playerSector: player?.sector || "Ataque",
+                playerOverall: player?.overall,
+                playerAge: player?.age,
+                playerValue: player?.playerValue || undefined,
+                shirtNumber: player?.shirtNumber || undefined,
+                isKnownPlayer: true,
+                clubNegotiation: undefined,
+                playerNegotiation: {
+                  status: "em_negociacao",
+                  weeklyWage: 0,
+                  durationYears: 0,
+                  contractUntil: "",
+                  squadRole: undefined,
+                },
+                timing: "Imediata",
+                formState: {
+                  formValues: {},
+                  booleanValues: {},
+                },
+              },
+            );
+            onClose();
+            onOpenScreen({
+              key: "manageClauses",
+              seasonId,
+              initialTab: "renewals",
+              selectedProposalId: saved.id,
+              autoOpenPlayerTerms: true,
+            });
+            return;
+          } catch {
+            toast.error("Erro ao criar proposta de renovação.");
+          } finally {
+            setIsCreatingRenewal(false);
+          }
         }
       }
     } else if (selectedAction === "renew" && onRenewPlayer) {

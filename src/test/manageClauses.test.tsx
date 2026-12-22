@@ -778,9 +778,9 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
     const editBonusItemBtn = screen.getByTitle("Editar bônus");
     fireEvent.click(editBonusItemBtn);
 
-    // Abre o select de status do bônus (segundo combobox no formulário de bônus)
+    // Abre o select de status do bônus (segundo combobox na linha 1 do formulário de bônus)
     const comboboxes = screen.getAllByRole("combobox");
-    const bonusStatusCombobox = comboboxes[comboboxes.length - 1];
+    const bonusStatusCombobox = comboboxes[1];
     fireEvent.mouseDown(bonusStatusCombobox);
 
     // Altera para "Pendente" para desfazer a liquidação
@@ -1580,14 +1580,13 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
     });
     expect(drawer).toBeTruthy();
 
-    const salaryInput = within(drawer).getByPlaceholderText("Ex: 500k, 1.2M");
-    const durationInput =
-      within(drawer).getByPlaceholderText("Ex: 0, 1, 2 anos");
-    const bonusInput = within(drawer).getByPlaceholderText("Ex: 5M, 500k");
+    const salaryInput = within(drawer).getByPlaceholderText("500k");
+    const durationInput = within(drawer).getByPlaceholderText("0");
+    const bonusInput = within(drawer).getByPlaceholderText("1m");
 
-    fireEvent.change(salaryInput, { target: { value: "750k" } });
+    fireEvent.change(salaryInput, { target: { value: "750000" } });
     fireEvent.change(durationInput, { target: { value: "4" } });
-    fireEvent.change(bonusInput, { target: { value: "3M" } });
+    fireEvent.change(bonusInput, { target: { value: "3000000" } });
 
     fireEvent.click(within(drawer).getByRole("button", { name: /Concluir/i }));
     fireEvent.click(screen.getByText("Salvar Termos"));
@@ -2124,13 +2123,13 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
     expect(drawer).toBeTruthy();
 
     const salaryInput = within(drawer).getByPlaceholderText(
-      "Ex: 500k, 1.2M",
+      "500k",
     ) as HTMLInputElement;
-    expect(salaryInput.value).toBe("500k");
+    expect(salaryInput.value).toBe("");
 
     // Altera o salário no input para 999k sem salvar
-    fireEvent.change(salaryInput, { target: { value: "999k" } });
-    expect(salaryInput.value).toBe("999k");
+    fireEvent.change(salaryInput, { target: { value: "999000" } });
+    expect(salaryInput.getAttribute("aria-valuetext")).toBe("999k");
 
     // Clica em Fechar
     fireEvent.click(within(drawer).getByText("Fechar"));
@@ -2140,15 +2139,15 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
       screen.queryByRole("dialog", { name: "Informações do Contrato" }),
     ).toBeNull();
 
-    // Reabre a gaveta: o valor NÃO deve ter sido salvo, deve voltar para 500k
+    // Reabre a gaveta: o valor NÃO deve ter sido salvo, deve voltar para o placeholder ativo 500k
     fireEvent.click(screen.getByText("Ajustar Informações do Contrato"));
     const reopenedDrawer = screen.getByRole("dialog", {
       name: "Informações do Contrato",
     });
     const reopenedSalaryInput = within(reopenedDrawer).getByPlaceholderText(
-      "Ex: 500k, 1.2M",
+      "500k",
     ) as HTMLInputElement;
-    expect(reopenedSalaryInput.value).toBe("500k");
+    expect(reopenedSalaryInput.value).toBe("");
   });
 
   describe("Cálculo e comportamento da Média Anual na Projeção Financeira de Renovações", () => {

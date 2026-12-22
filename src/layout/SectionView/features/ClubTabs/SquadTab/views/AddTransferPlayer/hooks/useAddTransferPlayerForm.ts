@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { useForm } from "../../../../../../../../common/hooks/UseForm";
 import { Career } from "../../../../../../../../common/interfaces/Career";
 import { ClubData } from "../../../../../../../../common/interfaces/club/clubData";
@@ -72,6 +72,9 @@ export const useAddTransferPlayerForm = ({
     handleInputChange,
   } = form;
 
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [activeDrawerKey, setActiveDrawerKey] = useState<
@@ -119,7 +122,6 @@ export const useAddTransferPlayerForm = ({
     setFormValues((prev: Record<string, string>) => ({
       ...prev,
       transferType: prev.transferType || "Compra",
-      timing: prev.timing || "Imediata",
       loanDuration: prev.loanDuration || "1 ano",
     }));
   }, [setFormValues, editTransfer]);
@@ -326,7 +328,7 @@ export const useAddTransferPlayerForm = ({
       playerValue: playerValStr,
       buyValue: finalBuyVal,
       transferFee: finalBuyVal,
-      timing: contract.timing || "Imediata",
+      timing: contract.timing || "",
       loanDuration: loanDurationStr,
       salary: wageStr,
       wagePercentage: wagePercentageVal,
@@ -337,8 +339,30 @@ export const useAddTransferPlayerForm = ({
       playedWithUs: player.playedWithUs ? String(player.playedWithUs) : "",
     }));
 
+    const editPlaceholders: Record<string, string> = {};
+    if (player.name) editPlaceholders.playerName = player.name;
+    if (playerValStr) editPlaceholders.playerValue = playerValStr;
+    if (wageStr) editPlaceholders.salary = wageStr;
+    if (wagePercentageVal) editPlaceholders.wagePercentage = wagePercentageVal;
+    if (buyOptionStr || finalBuyVal) {
+      editPlaceholders.buyOption = buyOptionStr || finalBuyVal;
+    }
+    if (sellOnPct !== undefined) {
+      editPlaceholders.sellOnPercentage = String(sellOnPct);
+    }
+
+    if (Object.keys(editPlaceholders).length > 0) {
+      setActivePlaceholderValues(editPlaceholders);
+      setFormValues((prev) => {
+        const next = { ...prev };
+        Object.keys(editPlaceholders).forEach((k) => {
+          next[k] = "";
+        });
+        return next;
+      });
+    }
+
     handleBooleanChange("hasBuyOption", hasBuyOption);
-    handleBooleanChange("isCaptain", Boolean(player.captain));
     handleBooleanChange("isKnownPlayer", Boolean(player.playedWithUs));
 
     if (contract.bonuses && contract.bonuses.length > 0) {
@@ -447,7 +471,7 @@ export const useAddTransferPlayerForm = ({
             prev.playerValue ||
             "",
           fromClub: partnerClub || raw.fromClub || prev.fromClub || "",
-          timing: proposal.timing || raw.timing || prev.timing || "Imediata",
+          timing: proposal.timing || raw.timing || prev.timing || "",
           dateArrival:
             proposal.agreementDate || raw.dateArrival || prev.dateArrival || "",
           salary:
@@ -533,11 +557,34 @@ export const useAddTransferPlayerForm = ({
             swap.sector || raw.swapPlayerSector || "";
         }
 
-        return {
+        const nextMerged = {
           ...prev,
           ...raw,
           ...baseValues,
         };
+
+        if (proposalId) {
+          const proposalPlaceholders: Record<string, string> = {};
+          const EDIT_KEYS = [
+            "playerName",
+            "playerValue",
+            "salary",
+            "wagePercentage",
+            "buyOption",
+            "sellOnPercentage",
+          ] as const;
+          EDIT_KEYS.forEach((k) => {
+            if (nextMerged[k]) {
+              proposalPlaceholders[k] = nextMerged[k];
+              nextMerged[k] = "";
+            }
+          });
+          if (Object.keys(proposalPlaceholders).length > 0) {
+            setActivePlaceholderValues(proposalPlaceholders);
+          }
+        }
+
+        return nextMerged;
       });
 
       if (proposal.clubNegotiation?.bonuses?.length) {
@@ -800,6 +847,16 @@ export const useAddTransferPlayerForm = ({
     }
   };
 
+  const effectiveFormValues = useMemo(() => {
+    const merged: Record<string, string> = { ...formValues };
+    Object.entries(activePlaceholderValues).forEach(([k, v]) => {
+      if (!merged[k] && v) {
+        merged[k] = v;
+      }
+    });
+    return merged;
+  }, [formValues, activePlaceholderValues]);
+
   const {
     handleProceedToStep2,
     handleSaveProposal,
@@ -815,7 +872,7 @@ export const useAddTransferPlayerForm = ({
     onOpenScreen,
     prefill,
     editTransfer,
-    formValues,
+    formValues: effectiveFormValues,
     booleanValues,
     bonuses,
     transferType,
@@ -914,11 +971,6 @@ export const useAddTransferPlayerForm = ({
 
     if (!bonusVal) {
       toast.warning("Por favor, informe o valor do bônus.");
-      return;
-    }
-
-    if (!/[kmb]$/i.test(bonusVal) && bonusVal !== "0") {
-      toast.warning("O valor do bônus deve terminar com 'k', 'm' ou 'b'.");
       return;
     }
 
@@ -1022,18 +1074,6 @@ export const useAddTransferPlayerForm = ({
   };
 
   const handleSaveSpecialClausesDrawer = useCallback(() => {
-    const releaseClauseRaw = (formValues.releaseClause || "").trim();
-    if (
-      releaseClauseRaw &&
-      releaseClauseRaw !== "0" &&
-      !/[kmb]$/i.test(releaseClauseRaw)
-    ) {
-      toast.warning(
-        "O valor da multa rescisória deve terminar com 'k', 'm' ou 'b'.",
-      );
-      return;
-    }
-
     const wageType = formValues.wageAdjustmentType || "N/D";
     if (wageType === "Aumentar" || wageType === "Diminuir") {
       if (!formValues.wageAdjustmentObjective?.trim()) {
@@ -1053,6 +1093,7 @@ export const useAddTransferPlayerForm = ({
     setCurrentStep,
     formValues,
     mergedFormValues,
+    activePlaceholderValues,
     setFormValues,
     booleanValues,
     transferType,

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ClauseOperationalManageView } from "../layout/SectionView/features/ClubTabs/FinanceTab/views/ManageClauses/components/ClauseOperationalManageView";
-import { ClauseInlineEditView } from "../layout/SectionView/features/ClubTabs/FinanceTab/views/ManageClauses/components/ClauseInlineEditView";
+import { PlayerTermsEditorView } from "../layout/SectionView/features/ClubTabs/FinanceTab/components/PlayerTermsEditorView";
 import TransfersPanel from "../components/TransfersModal/components/TransfersPanel";
 import { TransferItem } from "../layout/SectionView/features/ClubTabs/FinanceTab/views/ManageClauses/types";
 import { Career } from "../common/interfaces/Career";
@@ -15,10 +15,28 @@ import {
   formatDisplayValue,
 } from "../common/utils/FormatValue";
 import { transferEditRevertService } from "../common/services/ServicePlayers/contractServices/transferEditRevertService";
-import { buildSaleClausesSections } from "../layout/SectionView/features/ClubTabs/SquadTab/views/TransferPlayer/constants/buildTransfersFormSections";
 import { setDoc } from "firebase/firestore";
 
 // Mock do Firebase Auth e Firestore para testes unitários
+vi.mock("../common/hooks/Seasons/UseSeasonTheme", () => ({
+  useSeasonTheme: () => ({
+    clubColor: "#004d98",
+    darkClubColor: "#a50044",
+    activeStyle: {
+      backgroundColor: "#004d98",
+      color: "#ffffff",
+    },
+  }),
+}));
+
+vi.mock("../components/HeaderSeason", () => ({
+  default: ({ titleText }: { titleText: string }) => (
+    <header data-testid="header-season">
+      <h1>{titleText}</h1>
+    </header>
+  ),
+}));
+
 vi.mock("../common/services/Firebase", () => ({
   auth: { currentUser: { uid: "user_barca" } },
   db: {},
@@ -193,78 +211,53 @@ describe("loanBuyOptionFinalizationAndDrawer (Padrão FC Barcelona)", () => {
   });
 
   it("2. Ao editar a transferência resultante de opção de compra (fromLoanBuyOption), exibe apenas os 3 módulos dos Termos do Atleta", () => {
-    const buyItem: TransferItem = {
-      player: pauVictorPlayer,
-      contract: purchaseContractFromLoan,
-      contractIndex: 1,
-      direction: "arrivals",
-      cardKey: "p_pau_victor_1_arrivals",
-    };
-
-    const handleOpenSectionDrawer = vi.fn();
-    const handleSaveInline = vi.fn();
+    const openDrawer = vi.fn();
+    const onSave = vi.fn();
 
     render(
-      <ClauseInlineEditView
+      <PlayerTermsEditorView
         career={mockCareer}
-        activeTransferItem={buyItem}
-        editingBooleans={{
-          isRetirement: false,
-          isEndContract: false,
-          isReturnLoan: false,
-          hasInstallments: false,
-          hasPlayerSwap: false,
-          hasBonus: false,
-          hasOtherClauses: false,
-          firstRefusal: false,
-        }}
-        editingValues={{
-          salary: "60k",
-          contractTime: "4",
-          contractUntil: "30/06/2030",
-          signingBonus: "500k",
-          releaseClause: "100M",
-        }}
-        editingBonuses={[]}
-        editingBonusItemIndex={null}
-        activeSectionDrawer={null}
-        isLoading={false}
+        player={pauVictorPlayer}
+        isSaving={false}
         clubColor="#004d98"
-        mergedFormValues={{
+        formValues={{}}
+        activePlaceholderValues={{
           salary: "60k",
           contractTime: "4",
           contractUntil: "30/06/2030",
           signingBonus: "500k",
           releaseClause: "100M",
         }}
-        renewalContractSection={{
+        bonuses={[]}
+        editingBonusIndex={null}
+        activeDrawerKey={null}
+        contractSection={{
           title: "Informações do Contrato",
           rows: [],
         }}
-        clausesSections={buildSaleClausesSections({
-          isRetirement: false,
-          isEndContract: false,
-          isReturnLoan: false,
-          hasInstallments: false,
-          hasPlayerSwap: false,
-          hasBonus: false,
-          hasOtherClauses: false,
-          firstRefusal: false,
-        })}
-        renewalBonusSection={{ title: "Bônus & Metas", rows: [] }}
-        renewalSpecialClausesSection={{
+        bonusSection={{ title: "Bônus & Metas", rows: [] }}
+        specialSection={{
           title: "Cláusulas Especiais",
           rows: [],
         }}
-        handleOpenSectionDrawer={handleOpenSectionDrawer}
-        handleCancelSectionDrawer={vi.fn()}
-        handleSaveInline={handleSaveInline}
-        cancelInline={vi.fn()}
-        handleCustomInputChange={vi.fn()}
-        handleBooleanChangeWrapper={vi.fn()}
+        gridMode="transfer"
+        gridDirection="arrivals"
+        isFromLoanBuyOption={true}
+        onlyPlayerCards={false}
+        openDrawer={openDrawer}
+        onSaveContractDrawer={vi.fn()}
+        onCancelContractDrawer={vi.fn()}
+        onSaveBonusDrawer={vi.fn()}
+        onCancelBonusDrawer={vi.fn()}
+        onSaveSpecialDrawer={vi.fn()}
+        onCancelSpecialDrawer={vi.fn()}
+        handleInputChange={vi.fn()}
+        handleBooleanChange={vi.fn()}
         handleAddOrEditBonus={vi.fn()}
         handleEditBonus={vi.fn()}
         handleDeleteBonus={vi.fn()}
+        onSave={onSave}
+        onBack={vi.fn()}
       />,
     );
 
@@ -279,7 +272,7 @@ describe("loanBuyOptionFinalizationAndDrawer (Padrão FC Barcelona)", () => {
 
     // Clicar em Informações do Contrato abre o drawer lateral
     fireEvent.click(contractInfoCard);
-    expect(handleOpenSectionDrawer).toHaveBeenCalledWith("contract");
+    expect(openDrawer).toHaveBeenCalledWith("contract");
 
     // NÃO deve renderizar cards do clube (Parcelamento, Atleta de Troca, etc.)
     expect(screen.queryByText("1. Parcelamento")).toBeNull();

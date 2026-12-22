@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Card from "../../../../../../../ui/Card";
-import Load from "../../../../../../../components/Load";
 import { Career } from "../../../../../../../common/interfaces/Career";
 import { ClubData } from "../../../../../../../common/interfaces/club/clubData";
 import { FinancialEntry } from "../../../../../../../common/interfaces/finance";
@@ -31,19 +30,14 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
   const [entries, setEntries] = useState<FinancialEntry[]>(
     initialEntries || season?.financialReport?.entries || [],
   );
-  const [isLoadingReport, setIsLoadingReport] = useState<boolean>(
-    !initialEntries && !season?.financialReport?.entries,
-  );
 
   useEffect(() => {
     if (initialEntries) {
       setEntries(initialEntries);
-      setIsLoadingReport(false);
       return;
     }
 
     let isMounted = true;
-    setIsLoadingReport(true);
 
     const fetchReport = async () => {
       try {
@@ -68,8 +62,6 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
         if (isMounted && season?.financialReport?.entries) {
           setEntries(season.financialReport.entries);
         }
-      } finally {
-        if (isMounted) setIsLoadingReport(false);
       }
     };
 
@@ -153,34 +145,12 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
     ? "Toda a Carreira"
     : `Temporada ${season?.seasonNumber ?? 1}`;
 
-  useEffect(() => {
-    if (isLoadingReport) return;
-    console.log("[Relatório Financeiro]", {
-      subtext,
-      currency,
-      totals,
-      revenueCategories,
-      expenseCategories,
-      entries,
-    });
-  }, [
-    isLoadingReport,
-    subtext,
-    currency,
-    totals,
-    revenueCategories,
-    expenseCategories,
-    entries,
-  ]);
-
   const handleAddClick = () => {
     if (notSeason) return;
     onOpenScreen?.({ key: "addFinancialEntry" });
   };
 
   const handleCopyReport = async () => {
-    if (isLoadingReport) return;
-
     const text = buildBudgetCopyText({
       totalRevenue: totals.totalRevenue,
       totalExpense: totals.totalExpense,
@@ -200,7 +170,6 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
             type="button"
             className={Styles.icon}
             onClick={handleCopyReport}
-            disabled={isLoadingReport}
             title="Copiar relatório financeiro"
             aria-label="Copiar relatório financeiro"
             data-testid="btn-copy-budget-report"
@@ -209,26 +178,13 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
           </button>
         </div>
 
-        {isLoadingReport ? (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              minHeight: "180px",
-            }}
-          >
-            <Load />
-          </div>
-        ) : (
-          <>
-            <BudgetDonutChart
-              totalRevenue={totals.totalRevenue}
-              totalExpense={totals.totalExpense}
-              netBalance={totals.netBalance}
-              currency={currency}
-              subtext={subtext}
-            />
+        <BudgetDonutChart
+          totalRevenue={totals.totalRevenue}
+          totalExpense={totals.totalExpense}
+          netBalance={totals.netBalance}
+          currency={currency}
+          subtext={subtext}
+        />
 
             <div className={Styles.columnsContainer}>
               <div className={Styles.column}>
@@ -356,8 +312,6 @@ export const BudgetOverviewCard: React.FC<BudgetOverviewCardProps> = ({
                 + Nova Movimentação
               </button>
             )}
-          </>
-        )}
       </div>
     </Card>
   );

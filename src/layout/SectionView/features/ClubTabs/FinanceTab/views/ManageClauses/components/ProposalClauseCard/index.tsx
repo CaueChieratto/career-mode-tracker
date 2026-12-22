@@ -95,7 +95,6 @@ export const ProposalClauseCard: React.FC<ProposalClauseCardProps> = ({
   const feeValue =
     proposal.clubNegotiation?.transferFee ??
     proposal.clubNegotiation?.loanTerms?.buyOptionFee ??
-    proposal.playerValue ??
     0;
 
   const clubInitials =
@@ -322,7 +321,7 @@ export const ProposalClauseCard: React.FC<ProposalClauseCardProps> = ({
           <div>
             <div className={Styles.clubName}>
               <span>{partnerClub}</span>
-              {isEditAllowed && (
+              {isEditAllowed && !isRenewal && (
                 <button
                   type="button"
                   className={Styles.btnEditClubTransfer}
@@ -331,20 +330,6 @@ export const ProposalClauseCard: React.FC<ProposalClauseCardProps> = ({
                   data-testid="btn-edit-proposal-transfer"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (isRenewal) {
-                      onOpenScreen?.({
-                        key: "renewPlayer",
-                        playerId: proposal.playerId,
-                        proposalId: proposal.id,
-                        initialProposal: proposal,
-                        seasonId: season?.id,
-                        returnToScreen: {
-                          key: "manageClauses",
-                          initialTab: "renewals",
-                        },
-                      });
-                      return;
-                    }
                     const isArrival =
                       proposal.type === "compra" ||
                       proposal.type === "emprestimo_entrada";
@@ -396,7 +381,9 @@ export const ProposalClauseCard: React.FC<ProposalClauseCardProps> = ({
                     )
                   : isLoan
                     ? loanDurationStr
-                    : formatDisplayValue(feeValue, career.currency)}
+                    : feeValue > 0
+                      ? formatDisplayValue(feeValue, career.currency)
+                      : "A definir"}
               </strong>
             </div>
           </div>

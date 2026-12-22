@@ -83,3 +83,206 @@
   justify-content: center;
   text-align: center;
 }
+
+.grouped_section_title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-add-player);
+  margin: 4px 0 6px 4px;
+}
+
+.grouped_form_section {
+  background-color: var(--card-background);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.grouped_with_footer {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.grouped_with_footer .grouped_row:last-child .grouped_cell:first-child {
+  border-bottom-left-radius: 0;
+}
+
+.grouped_with_footer .grouped_row:last-child .grouped_cell:last-child {
+  border-bottom-right-radius: 0;
+}
+
+.grouped_row {
+  display: grid;
+  width: 100%;
+  border-bottom: 1px solid var(--color-border-subtle);
+  box-sizing: border-box;
+}
+
+.grouped_row:last-child {
+  border-bottom: none;
+}
+
+.grouped_cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  min-width: 0;
+  box-sizing: border-box;
+  border-right: 1px solid var(--color-border-subtle);
+  transition: box-shadow 0.15s ease;
+}
+
+.grouped_cell:last-child {
+  border-right: none;
+}
+
+.grouped_cell:focus-within {
+  box-shadow: inset 0 0 0 2px var(--club-color, var(--border-input));
+}
+
+.grouped_cell_no_focus:focus-within {
+  box-shadow: none;
+}
+
+.grouped_form_section .grouped_cell_no_focus button {
+  padding: 7px 10px;
+  font-size: 14px;
+}
+
+.grouped_row:first-child .grouped_cell:first-child {
+  border-top-left-radius: 13px;
+}
+
+.grouped_row:first-child .grouped_cell:last-child {
+  border-top-right-radius: 13px;
+}
+
+.grouped_row:last-child .grouped_cell:first-child {
+  border-bottom-left-radius: 13px;
+}
+
+.grouped_row:last-child .grouped_cell:last-child {
+  border-bottom-right-radius: 13px;
+}
+
+.grouped_label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-add-player);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  height: auto;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grouped_dual_label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  height: auto;
+}
+
+.grouped_dual_metric {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blackColor);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grouped_dual_sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-add-player);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grouped_select_trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  padding: 2px 0;
+  background-color: transparent;
+  cursor: pointer;
+  user-select: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--blackColor);
+  gap: 4px;
+  box-sizing: border-box;
+}
+
+.grouped_select_trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grouped_compact_bool_cell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.grouped_compact_bool_label {
+  color: var(--blackColor);
+  font-weight: 700;
+  font-size: 14px;
+  gap: 6px;
+}
+
+.grouped_inline_icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.grouped_compact_bool_control {
+  width: 132px;
+  flex-shrink: 0;
+}
+
+.grouped_form_section .grouped_compact_bool_control button {
+  padding: 7px 10px;
+  font-size: 14px;
+}

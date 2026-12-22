@@ -108,7 +108,7 @@ describe("Modal Lifecycle & Feedback — DeleteConfirmModal & ReturnLoanConfirmM
       );
 
       const input = screen.getByPlaceholderText(/11\/07/i);
-      fireEvent.change(input, { target: { value: "15/06" } });
+      fireEvent.change(input, { target: { value: "1506" } });
 
       const submitButton = screen.getByRole("button", { name: /confirmar/i });
       await act(async () => {
@@ -141,7 +141,7 @@ describe("Modal Lifecycle & Feedback — DeleteConfirmModal & ReturnLoanConfirmM
       );
 
       const input = screen.getByPlaceholderText(/11\/07/i);
-      fireEvent.change(input, { target: { value: "15/06" } });
+      fireEvent.change(input, { target: { value: "1506" } });
 
       const submitButton = screen.getByRole("button", { name: /confirmar/i });
       await act(async () => {
@@ -181,7 +181,7 @@ describe("Modal Lifecycle & Feedback — DeleteConfirmModal & ReturnLoanConfirmM
       );
 
       const input = screen.getByPlaceholderText(/11\/07/i);
-      fireEvent.change(input, { target: { value: "20/07" } });
+      fireEvent.change(input, { target: { value: "2007" } });
 
       const submitButton = screen.getByRole("button", { name: /confirmar/i });
       act(() => {

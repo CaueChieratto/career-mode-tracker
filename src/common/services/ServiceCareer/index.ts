@@ -54,6 +54,7 @@ export const ServiceCareer = {
     clubName?: string,
     managerName?: string,
     createdAt?: Date,
+    nation?: string,
   ): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
@@ -62,6 +63,7 @@ export const ServiceCareer = {
       colorsTeams,
       fileDataUrl,
       clubName,
+      nation,
       managerName,
       createdAt,
     });

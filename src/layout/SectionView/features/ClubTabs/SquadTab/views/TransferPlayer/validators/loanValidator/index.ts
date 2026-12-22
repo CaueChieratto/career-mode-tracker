@@ -46,11 +46,11 @@ export const validateLoan = (
       };
     }
 
-    if (!/[kmb]$/i.test(buyOption) || parseValue(buyOption) <= 0) {
+    if (parseValue(buyOption) <= 0) {
       return {
         isValid: false,
         error:
-          "A taxa de transferência deve terminar com 'k', 'm' ou 'b'. Ex: 150k, 50M, 1.2B",
+          "Por favor, informe um valor válido para a taxa de transferência da opção de compra.",
       };
     }
 

@@ -97,6 +97,7 @@ export interface ManageClausesContextValue {
   // Inline form state
   editingValues: FormValues;
   setEditingValues: React.Dispatch<React.SetStateAction<FormValues>>;
+  activePlaceholderValues: Record<string, string>;
   editingBooleans: BooleanValues;
   setEditingBooleans: React.Dispatch<React.SetStateAction<BooleanValues>>;
   editingBonuses: TransferBonus[];

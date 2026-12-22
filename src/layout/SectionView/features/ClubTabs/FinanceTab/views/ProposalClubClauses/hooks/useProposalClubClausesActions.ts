@@ -23,6 +23,7 @@ interface UseProposalClubClausesActionsParams {
   season: ClubData;
   proposal: TransferProposal | null;
   formValues: FormValues;
+  activePlaceholderValues?: Record<string, string>;
   booleanValues: BooleanValues;
   bonuses: TransferBonus[];
   setIsSaving: (saving: boolean) => void;
@@ -34,6 +35,7 @@ export const useProposalClubClausesActions = ({
   season,
   proposal,
   formValues,
+  activePlaceholderValues,
   booleanValues,
   bonuses,
   setIsSaving,
@@ -57,9 +59,24 @@ export const useProposalClubClausesActions = ({
       const isExitTransfer =
         proposal.type === "venda" || proposal.type === "emprestimo_saida";
 
+      const effectiveSellValue =
+        formValues.sellValue || activePlaceholderValues?.sellValue || "";
+      const effectiveBuyValue =
+        formValues.buyValue || activePlaceholderValues?.buyValue || "";
+      const effectiveSwapPlayerName =
+        formValues.swapPlayerName ||
+        activePlaceholderValues?.swapPlayerName ||
+        "";
+      const effectiveSwapPlayerValue =
+        formValues.swapPlayerValue ||
+        activePlaceholderValues?.swapPlayerValue ||
+        "";
+      const effectiveBuybackValue =
+        formValues.buybackValue || activePlaceholderValues?.buybackValue || "";
+
       const formFeeRaw =
         formValues.transferFee ||
-        (isExitTransfer ? formValues.sellValue : formValues.buyValue);
+        (isExitTransfer ? effectiveSellValue : effectiveBuyValue);
       const parsedFormFee =
         formFeeRaw !== undefined && formFeeRaw.trim() !== ""
           ? parseValue(formFeeRaw)
@@ -131,12 +148,12 @@ export const useProposalClubClausesActions = ({
 
       // 2. Troca de Atleta
       let swapPlayer: ClubNegotiationStage["swapPlayer"] = undefined;
-      if (booleanValues.hasPlayerSwap || formValues.swapPlayerName?.trim()) {
-        const swapVal = parseValue(formValues.swapPlayerValue || "0");
+      if (booleanValues.hasPlayerSwap || effectiveSwapPlayerName.trim()) {
+        const swapVal = parseValue(effectiveSwapPlayerValue || "0");
         const foundPlayer = (season.players || []).find(
           (p) =>
             p.name.trim().toLowerCase() ===
-            formValues.swapPlayerName?.trim().toLowerCase(),
+            effectiveSwapPlayerName.trim().toLowerCase(),
         );
 
         swapPlayer = {
@@ -144,7 +161,7 @@ export const useProposalClubClausesActions = ({
             foundPlayer?.id ||
             proposal.clubNegotiation?.swapPlayer?.playerId ||
             undefined,
-          playerName: formValues.swapPlayerName?.trim() || "",
+          playerName: effectiveSwapPlayerName.trim() || "",
           playerValue: swapVal,
           estimatedValue: swapVal,
           position: formValues.swapPlayerPosition || "",
@@ -175,8 +192,8 @@ export const useProposalClubClausesActions = ({
       }
 
       let buybackValue: number | undefined = undefined;
-      if (formValues.buybackValue) {
-        const parsedVal = parseValue(formValues.buybackValue);
+      if (effectiveBuybackValue) {
+        const parsedVal = parseValue(effectiveBuybackValue);
         if (parsedVal > 0) {
           buybackValue = parsedVal;
         }
@@ -261,26 +278,26 @@ export const useProposalClubClausesActions = ({
         timing: normalizedTiming,
         transferFee:
           formValues.transferFee ||
-          (isExitTransfer ? formValues.sellValue : formValues.buyValue) ||
+          (isExitTransfer ? effectiveSellValue : effectiveBuyValue) ||
           formattedTotalFee ||
           "",
         ...(isExitTransfer
           ? {
               sellValue:
-                formValues.sellValue ||
+                effectiveSellValue ||
                 formValues.transferFee ||
                 formattedTotalFee ||
                 "",
             }
           : {
               buyValue:
-                formValues.buyValue ||
+                effectiveBuyValue ||
                 formValues.transferFee ||
                 formattedTotalFee ||
                 "",
             }),
         sellOnPercentage: formValues.sellOnPercentage || "Nenhum",
-        buybackValue: formValues.buybackValue || "",
+        buybackValue: effectiveBuybackValue || "",
         loanBackDuration: formValues.loanBackDuration || "Nenhum",
         installmentsPercentage: hasInstallments
           ? formValues.installmentsPercentage || "20% do total"
@@ -289,8 +306,8 @@ export const useProposalClubClausesActions = ({
           ? formValues.installmentsYears || "2 Parcelas"
           : "Nenhum",
         paidInstallments: formValues.paidInstallments || "0",
-        swapPlayerName: formValues.swapPlayerName || "",
-        swapPlayerValue: formValues.swapPlayerValue || "",
+        swapPlayerName: effectiveSwapPlayerName || "",
+        swapPlayerValue: effectiveSwapPlayerValue || "",
         swapPlayerPosition: formValues.swapPlayerPosition || "",
         swapPlayerSector: formValues.swapPlayerSector || "",
         buyOption: formValues.buyOption || "",
@@ -343,6 +360,7 @@ export const useProposalClubClausesActions = ({
     season.players,
     proposal,
     formValues,
+    activePlaceholderValues,
     booleanValues,
     bonuses,
     season.seasonNumber,

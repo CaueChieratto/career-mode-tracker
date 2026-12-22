@@ -129,6 +129,7 @@ export const useForm = () => {
 
   return {
     booleanValues,
+    setBooleanValues,
     formValues,
     mergedFormValues,
     setFormValues,

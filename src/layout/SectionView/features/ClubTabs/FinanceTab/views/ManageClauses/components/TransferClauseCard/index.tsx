@@ -225,6 +225,11 @@ export const TransferClauseCard: React.FC<TransferClauseCardProps> = ({
     installmentYears = contract.installments.totalInstallments || 2;
   }
 
+  const renewalSinceDate =
+    contract.isRenewal || contract.contractDetails?.isRenewal
+      ? contract.dataArrival
+      : undefined;
+
   const getEffectiveBonusValue = (b: TransferBonus): number => {
     if (!isPerOccurrencePerformanceBonus(b)) return b.value || 0;
     if (b.paidAmount !== undefined) return b.paidAmount;
@@ -232,6 +237,7 @@ export const TransferClauseCard: React.FC<TransferClauseCardProps> = ({
       player.id,
       season.matches || [],
       career.clubName,
+      renewalSinceDate,
     );
     const metric = getEffectivePerformanceMetric(b) || "matches";
     const progress = getPerformanceMetricProgress(metric, stats);

@@ -1,5 +1,6 @@
 import Styles from "./AddBadgeClub.module.css";
 import Load from "../../../components/Load";
+import { FiUpload } from "react-icons/fi";
 import { useClubColors } from "../../../common/hooks/Colors/UseClubColors";
 import { ColorsService } from "../../../common/services/ColorsService";
 import { useAddBadge } from "./hooks/useAddBadge";
@@ -28,10 +29,14 @@ export const AddBadgeClub = ({
 
   if (isLoading) return <Load />;
 
+  const titleText = preview
+    ? `Escudo selecionado${teamName ? ` (${teamName})` : ""}`
+    : `Selecionar escudo${teamName ? ` de ${teamName}` : ""}`;
+
   return (
     <form className={Styles.form} onSubmit={handleSubmit}>
-      <div className={Styles.upload_area}>
-        <label htmlFor="badge-upload" className={Styles.file_label}>
+      <label htmlFor="badge-upload" className={Styles.grouped_upload_card}>
+        <div className={Styles.circle_preview}>
           {preview ? (
             <img
               src={preview}
@@ -39,11 +44,13 @@ export const AddBadgeClub = ({
               className={Styles.preview_img}
             />
           ) : (
-            <div className={Styles.placeholder}>
-              <span>Clique para selecionar</span>
-            </div>
+            <FiUpload size={26} />
           )}
-        </label>
+        </div>
+        <div className={Styles.upload_meta}>
+          <span className={Styles.upload_title}>{titleText}</span>
+          <span className={Styles.upload_sub}>PNG, JPG ou WEBP</span>
+        </div>
         <input
           id="badge-upload"
           type="file"
@@ -51,7 +58,7 @@ export const AddBadgeClub = ({
           onChange={handleFileChange}
           className={Styles.file_input}
         />
-      </div>
+      </label>
 
       {error && <span className={Styles.error}>{error}</span>}
 

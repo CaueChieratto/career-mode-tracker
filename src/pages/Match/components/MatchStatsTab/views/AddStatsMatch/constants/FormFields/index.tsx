@@ -11,6 +11,36 @@ export const AddStatsMatchFormFields = (
 ): { title: string; fields: Field[][] }[] => {
   const userTeam = isUserHome ? homeTeam : awayTeam;
 
+  const createDualRow = (
+    homeId: string,
+    awayId: string,
+    metric: string,
+    homePlaceholder: string,
+    awayPlaceholder: string,
+    icon: React.ReactNode,
+  ): Field[] => [
+    {
+      id: homeId,
+      name: metric,
+      subLabel: homeTeam,
+      inputType: "number",
+      placeholder: homePlaceholder,
+      icon,
+      showIcon: true,
+      colSpan: 6,
+    },
+    {
+      id: awayId,
+      name: metric,
+      subLabel: awayTeam,
+      inputType: "number",
+      placeholder: awayPlaceholder,
+      icon,
+      showIcon: true,
+      colSpan: 6,
+    },
+  ];
+
   return [
     {
       title: "Geral",
@@ -18,171 +48,97 @@ export const AddStatsMatchFormFields = (
         [
           {
             id: "userPossession",
-            name: `Posse de Bola (%): ${userTeam}`,
+            name: "Posse de Bola (%)",
+            subLabel: userTeam,
             inputType: "number",
             placeholder: "ex: 56",
             icon: <IoIosStats />,
+            showIcon: true,
+            colSpan: 12,
           },
         ],
-        [
-          {
-            id: "homeBallRecovery",
-            name: `Recup. Bola (s): ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 8",
-            icon: <IoIosStopwatch />,
-          },
-          {
-            id: "awayBallRecovery",
-            name: `Recup. Bola (s): ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 11",
-            icon: <IoIosStopwatch />,
-          },
-        ],
+        createDualRow(
+          "homeBallRecovery",
+          "awayBallRecovery",
+          "Recup. Bola (s)",
+          "ex: 8",
+          "ex: 11",
+          <IoIosStopwatch />,
+        ),
       ],
     },
     {
-      title: "Ataque",
+      title: "Ataque & Passes",
       fields: [
-        [
-          {
-            id: "homeFinishings",
-            name: `Finalizações: ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 6",
-            icon: <GiSoccerBall />,
-          },
-          {
-            id: "awayFinishings",
-            name: `Finalizações: ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 4",
-            icon: <GiSoccerBall />,
-          },
-        ],
-        [
-          {
-            id: "homeXG",
-            name: `xG: ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 3.2",
-            icon: <TbTargetArrow />,
-          },
-          {
-            id: "awayXG",
-            name: `xG: ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 0.6",
-            icon: <TbTargetArrow />,
-          },
-        ],
-        [
-          {
-            id: "homeShotAccuracy",
-            name: `Prec. Finalização (%): ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 83",
-            icon: <TbTargetArrow />,
-          },
-          {
-            id: "awayShotAccuracy",
-            name: `Prec. Finalização (%): ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 75",
-            icon: <TbTargetArrow />,
-          },
-        ],
-      ],
-    },
-    {
-      title: "Criação e Passes",
-      fields: [
-        [
-          {
-            id: "homePasses",
-            name: `Passes: ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 214",
-            icon: <IoIosStats />,
-          },
-          {
-            id: "awayPasses",
-            name: `Passes: ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 152",
-            icon: <IoIosStats />,
-          },
-        ],
-        [
-          {
-            id: "homePassAccuracy",
-            name: `Prec. Passes (%): ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 86",
-            icon: <IoIosStats />,
-          },
-          {
-            id: "awayPassAccuracy",
-            name: `Prec. Passes (%): ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 80",
-            icon: <IoIosStats />,
-          },
-        ],
+        createDualRow(
+          "homeFinishings",
+          "awayFinishings",
+          "Finalizações",
+          "ex: 6",
+          "ex: 4",
+          <GiSoccerBall />,
+        ),
+        createDualRow(
+          "homeXG",
+          "awayXG",
+          "xG",
+          "ex: 3.2",
+          "ex: 0.6",
+          <TbTargetArrow />,
+        ),
+        createDualRow(
+          "homeShotAccuracy",
+          "awayShotAccuracy",
+          "Prec. Finalização (%)",
+          "ex: 83",
+          "ex: 75",
+          <TbTargetArrow />,
+        ),
+        createDualRow(
+          "homePasses",
+          "awayPasses",
+          "Passes",
+          "ex: 214",
+          "ex: 152",
+          <IoIosStats />,
+        ),
+        createDualRow(
+          "homePassAccuracy",
+          "awayPassAccuracy",
+          "Prec. Passes (%)",
+          "ex: 86",
+          "ex: 80",
+          <IoIosStats />,
+        ),
       ],
     },
     {
       title: "Defesa e Disciplina",
       fields: [
-        [
-          {
-            id: "homeDefenses",
-            name: `Defesas: ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 2",
-            icon: <TbShieldCancel />,
-          },
-          {
-            id: "awayDefenses",
-            name: `Defesas: ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 3",
-            icon: <TbShieldCancel />,
-          },
-        ],
-        [
-          {
-            id: "homeYellowCards",
-            name: `Amarelos: ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 1",
-            icon: <RefereeCard type="yellow" />,
-          },
-          {
-            id: "awayYellowCards",
-            name: `Amarelos: ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 1",
-            icon: <RefereeCard type="yellow" />,
-          },
-        ],
-        [
-          {
-            id: "homeRedCards",
-            name: `Vermelhos: ${homeTeam}`,
-            inputType: "number",
-            placeholder: "ex: 0",
-            icon: <RefereeCard type="red" />,
-          },
-          {
-            id: "awayRedCards",
-            name: `Vermelhos: ${awayTeam}`,
-            inputType: "number",
-            placeholder: "ex: 0",
-            icon: <RefereeCard type="red" />,
-          },
-        ],
+        createDualRow(
+          "homeDefenses",
+          "awayDefenses",
+          "Defesas",
+          "ex: 2",
+          "ex: 3",
+          <TbShieldCancel />,
+        ),
+        createDualRow(
+          "homeYellowCards",
+          "awayYellowCards",
+          "Amarelos",
+          "ex: 1",
+          "ex: 1",
+          <RefereeCard type="yellow" />,
+        ),
+        createDualRow(
+          "homeRedCards",
+          "awayRedCards",
+          "Vermelhos",
+          "ex: 0",
+          "ex: 0",
+          <RefereeCard type="red" />,
+        ),
       ],
     },
   ];

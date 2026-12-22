@@ -6,6 +6,7 @@ import { TransferBonus } from "../../../../../../../../../common/interfaces/play
 import { WageAdjustmentClause } from "../../../../../../../../../common/interfaces/playersInfo/contractClauses";
 import { PlayersContractService } from "../../../../../../../../../common/services/ServicePlayers/PlayersContractService";
 import { parseValue } from "../../../../../../../../../common/utils/FormatValue";
+import { formatFullBrasilDate } from "../../../../../../../../../common/utils/Date";
 import {
   calculateContractYears,
   calculateContractUntilFromYears,
@@ -177,6 +178,7 @@ export const useRenewPlayerActions = ({
           salary: formValues.salary,
           contractUntil: contractUntilDate,
           contractTime: calculatedYears,
+          agreementDate: formatFullBrasilDate(new Date()),
           signingBonus: formValues.signingBonus,
           releaseClause: formValues.releaseClause,
           wageAdjustment: wageAdjustmentClause,

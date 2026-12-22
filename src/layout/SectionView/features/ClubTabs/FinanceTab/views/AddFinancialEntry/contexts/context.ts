@@ -28,6 +28,9 @@ export interface AddFinancialEntryContextValue {
   handleAddNewCategory: () => Promise<void>;
   parsedAmount: number;
   formValues: Record<string, string>;
+  activePlaceholderValues: Record<string, string>;
+  searchCategory: string;
+  setSearchCategory: React.Dispatch<React.SetStateAction<string>>;
   formSections: { title: string; fields: Field[][] }[];
   handleInputChange: (
     e:
@@ -49,8 +52,6 @@ export interface AddFinancialEntryContextValue {
   handleCancelEdit: () => void;
   handleDeleteEntry: (entryId: string) => Promise<void>;
   handleRedirectToSource: (entry: FinancialEntry) => void;
-  deleteConfirmId: string | null;
-  setDeleteConfirmId: (id: string | null) => void;
   highlightedCategory: string | null;
   setHighlightedCategory: React.Dispatch<React.SetStateAction<string | null>>;
   handleSelectCategoryOption: (option: string, field: Field) => void;

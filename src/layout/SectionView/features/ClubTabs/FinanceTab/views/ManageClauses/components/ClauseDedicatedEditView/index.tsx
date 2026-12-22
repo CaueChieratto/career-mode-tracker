@@ -20,6 +20,7 @@ export const ClauseDedicatedEditView: React.FC = () => {
     isLoading,
     clubColor,
     editingValues,
+    activePlaceholderValues,
     editingBooleans,
     editingBonuses,
     editingBonusItemIndex,
@@ -86,6 +87,7 @@ export const ClauseDedicatedEditView: React.FC = () => {
         isSaving={isLoading}
         clubColor={clubColor}
         formValues={mergedFormValues}
+        activePlaceholderValues={activePlaceholderValues}
         bonuses={editingBonuses}
         editingBonusIndex={editingBonusItemIndex}
         activeDrawerKey={mappedDrawerKey}
@@ -159,6 +161,7 @@ export const ClauseDedicatedEditView: React.FC = () => {
       clubColor={clubColor}
       formValues={editingValues}
       mergedFormValues={mergedFormValues}
+      activePlaceholderValues={activePlaceholderValues}
       booleanValues={editingBooleans}
       bonuses={editingBonuses}
       editingBonusIndex={editingBonusItemIndex}

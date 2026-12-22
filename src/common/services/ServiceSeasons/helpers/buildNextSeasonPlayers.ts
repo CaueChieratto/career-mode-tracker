@@ -54,14 +54,14 @@ const isPlayerContractBonus = (
 
 const resetPlayerBonusForNewSeason = (bonus: TransferBonus): TransferBonus => {
   const {
-    paid: _paid,
-    paidSeasonId: _paidSeasonId,
-    paidSeasonNumber: _paidSeasonNumber,
-    paidAmount: _paidAmount,
-    currentMetricProgress: _progress,
-    achievedInMatchId: _matchId,
-    autoSettlementDisabled: _autoDisabled,
-    autoEvaluated: _autoEval,
+    // paid: _paid,
+    // paidSeasonId: _paidSeasonId,
+    // paidSeasonNumber: _paidSeasonNumber,
+    // paidAmount: _paidAmount,
+    // currentMetricProgress: _progress,
+    // achievedInMatchId: _matchId,
+    // autoSettlementDisabled: _autoDisabled,
+    // autoEvaluated: _autoEval,
     ...rest
   } = bonus;
 
@@ -182,19 +182,19 @@ export function buildNextSeasonPlayers(
           );
       const hasOtherSpecialClauses = Boolean(
         clauses?.buybackValue ||
-          clauses?.sellOnPercentage ||
-          clauses?.firstRefusal ||
-          isLbContinuing ||
-          c.loanTerms?.sellOnPercentage,
+        clauses?.sellOnPercentage ||
+        clauses?.firstRefusal ||
+        isLbContinuing ||
+        c.loanTerms?.sellOnPercentage,
       );
       const hasPendingInstallments = Boolean(
         c.installments &&
-          (Array.isArray(c.installments.installmentsList) ||
-          Boolean(c.installments.paidSeasonId)
-            ? c.installments.remainingInstallments > 0
-            : c.installments.status === "paid"
-              ? c.installments.remainingInstallments > 1
-              : c.installments.remainingInstallments > 0),
+        (Array.isArray(c.installments.installmentsList) ||
+        Boolean(c.installments.paidSeasonId)
+          ? c.installments.remainingInstallments > 0
+          : c.installments.status === "paid"
+            ? c.installments.remainingInstallments > 1
+            : c.installments.remainingInstallments > 0),
       );
       const hasPendingBonuses = Boolean(
         (c.bonuses || []).some(
@@ -240,7 +240,9 @@ export function buildNextSeasonPlayers(
       const lastContract = player.contract?.[player.contract.length - 1];
       const isIncoming = !!player.incomingLoan;
       const remainingLoan =
-        lastContract?.loanDuration ?? (isIncoming ? player.contractTime : 0) ?? 0;
+        lastContract?.loanDuration ??
+        (isIncoming ? player.contractTime : 0) ??
+        0;
       const isExitLoanBackContinuing = hasContinuingExitLoanBack(player);
       const isExitLoanBackEnding = hasEndingExitLoanBack(player);
       const continuingLbContract = getContinuingExitLoanBackContract(player);
@@ -669,14 +671,15 @@ export function buildNextSeasonPlayers(
         updatedPlayer.incomingLoan = false;
         updatedPlayer.loan = false;
         if (lastContract.isLoan) {
-          updatedPlayer.contract = updatedContractsBase.map((contract, index) =>
-            index === updatedContractsBase.length - 1
-              ? {
-                  ...contract,
-                  dataExit: returnDate,
-                  leftClub: contract.fromClub || "Fim de Empréstimo",
-                }
-              : contract,
+          updatedPlayer.contract = updatedContractsBase.map(
+            (contract, index) =>
+              index === updatedContractsBase.length - 1
+                ? {
+                    ...contract,
+                    dataExit: returnDate,
+                    leftClub: contract.fromClub || "Fim de Empréstimo",
+                  }
+                : contract,
           );
         }
       }
@@ -684,4 +687,3 @@ export function buildNextSeasonPlayers(
       return updatedPlayer;
     });
 }
-

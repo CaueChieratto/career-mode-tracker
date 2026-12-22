@@ -41,6 +41,7 @@ export default function AddTransferPlayer({
   const {
     formValues,
     mergedFormValues,
+    activePlaceholderValues,
     booleanValues,
     transferType,
     isLoading,
@@ -94,6 +95,7 @@ export default function AddTransferPlayer({
         handleSendProposal={editTransfer ? undefined : () => handleSaveProposal(1, false)}
         sections={sections}
         mergedFormValues={mergedFormValues}
+        activePlaceholderValues={activePlaceholderValues}
         booleanValues={booleanValues}
         formValues={formValues}
         handleInputChange={handleInputChange}

@@ -540,19 +540,19 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
       expect(screen.queryByText("Toque para adicionar o escudo")).toBeNull();
 
       // Linhas com SearchableSelect (Clube e País) NÃO devem ter MdKeyboardArrowRight
-      const rows = container.querySelectorAll("._row_d6444c, [class*='row']");
+      const rows = container.querySelectorAll("[class*='row']");
       expect(rows.length).toBeGreaterThanOrEqual(4);
 
       // Linha do Clube (row 0): tem SearchableSelect e NÃO tem chevron da linha
       const clubRow = rows[0];
       expect(clubRow.querySelector("input[name='club']")).not.toBeNull();
-      // Não tem a seta externa MdKeyboardArrowRight (mas SearchableSelect tem FaChevronDown interno)
-      expect(clubRow.querySelector("._chevron_d6444c")).toBeNull();
+      // Apenas FaShieldAlt (icon_wrapper) + FaChevronDown (SearchableSelect), sem MdKeyboardArrowRight
+      expect(clubRow.querySelectorAll("svg").length).toBe(2);
 
       // Linha do País (row 1): tem SearchableSelect e NÃO tem chevron da linha
       const nationRow = rows[1];
       expect(nationRow.querySelector("input[name='nation']")).not.toBeNull();
-      expect(nationRow.querySelector("._chevron_d6444c")).toBeNull();
+      expect(nationRow.querySelectorAll("svg").length).toBe(2);
     });
 
     it('Modo "create": usa "Ex: FC Barcelona" e "Ex: Hansi Flick" como placeholders padrão', () => {

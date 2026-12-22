@@ -132,6 +132,12 @@ export const useFinancialEntryActions = ({
         return;
       }
 
+      const confirmed = await toast.confirm("Excluir Lançamento Financeiro?", {
+        tone: "danger",
+        confirmLabel: "Excluir",
+      });
+      if (!confirmed) return;
+
       setIsSaving(true);
       try {
         await ServiceFinance.deleteEntry(

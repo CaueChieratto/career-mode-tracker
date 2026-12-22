@@ -5,7 +5,7 @@ import {
   INSTALLMENT_REVENUE_CATEGORY,
 } from "../../interfaces/finance";
 import { Contract } from "../../interfaces/playersInfo/contract";
-import { brasilDatePlaceholderShort } from "../../utils/Date";
+import { brasilDatePlaceholderShort, getValidDate } from "../../utils/Date";
 import { getSeasonDateRange } from "../../utils/GetSeasonDateRange";
 import {
   isNextSeasonTiming,
@@ -15,6 +15,8 @@ import {
 } from "../ServicePlayers/helpers/transferTimingHelpers";
 import { calculateConsolidatedSeasonSalaryExpense } from "./salaryTimelineCalculator";
 import { calculatePlayerSeasonStats } from "./clauseAutoEvaluator";
+import { resolveEffectiveRenewalDate } from "../ServicePlayers/helpers/contractHelpers";
+import { TransferProposal } from "../../interfaces/proposals/transferProposal";
 import {
   calculatePerOccurrenceBonusTotal,
   getEffectivePerformanceMetric,
@@ -76,6 +78,7 @@ export function reconcileSeasonFinancialEntries(
     nation?: string | null;
     clubName?: string;
   },
+  proposals: TransferProposal[] = [],
 ): FinancialEntry[] {
   const entryMap = new Map<string, FinancialEntry>();
 
@@ -175,15 +178,26 @@ export function reconcileSeasonFinancialEntries(
     string,
     ReturnType<typeof calculatePlayerSeasonStats>
   >();
-  const getPlayerStats = (playerId: string) => {
-    let cached = statsByPlayerId.get(playerId);
+  const getPlayerStats = (
+    playerId: string,
+    sinceDate?: Contract["dataArrival"],
+  ) => {
+    const sinceKey = sinceDate
+      ? (() => {
+          const parsed = getValidDate(sinceDate);
+          return parsed.getTime() === 0 ? "" : String(parsed.getTime());
+        })()
+      : "";
+    const cacheKey = `${playerId}__${sinceKey}`;
+    let cached = statsByPlayerId.get(cacheKey);
     if (!cached) {
       cached = calculatePlayerSeasonStats(
         playerId,
         season.matches || [],
         career?.clubName,
+        sinceDate,
       );
-      statsByPlayerId.set(playerId, cached);
+      statsByPlayerId.set(cacheKey, cached);
     }
     return cached;
   };
@@ -210,6 +224,7 @@ export function reconcileSeasonFinancialEntries(
         isLeftClubContract?: boolean;
         defaultPaidThisSeason: boolean;
         defaultPaidReceivableThisSeason?: boolean;
+        sinceDate?: Contract["dataArrival"];
       },
     ) => {
       for (const b of bonuses) {
@@ -230,7 +245,7 @@ export function reconcileSeasonFinancialEntries(
               const metric = getEffectivePerformanceMetric(b) || "matches";
               const progress = getPerformanceMetricProgress(
                 metric,
-                getPlayerStats(player.id),
+                getPlayerStats(player.id, options.sinceDate),
               );
               const isPaidInSeason =
                 (b.paid || b.status === "paid") &&
@@ -521,6 +536,19 @@ export function reconcileSeasonFinancialEntries(
           : []),
       ];
       if (contractBonuses.length > 0) {
+        const isRenewalContract = Boolean(
+          c.isRenewal || c.contractDetails?.isRenewal,
+        );
+        const effectiveSinceDate = isRenewalContract
+          ? resolveEffectiveRenewalDate(
+              c,
+              player,
+              cIdx,
+              proposals,
+              season.id,
+              seasonRange,
+            ) ?? c.dataArrival
+          : undefined;
         reconcileBonusList(contractBonuses, {
           contractIndex: cIdx,
           isLeftClubContract: Boolean(c.leftClub),
@@ -528,6 +556,7 @@ export function reconcileSeasonFinancialEntries(
           defaultPaidReceivableThisSeason: c.leftClub
             ? isExitContractThisSeason(c)
             : isArrivalContractThisSeason(c),
+          sinceDate: effectiveSinceDate,
         });
       }
 

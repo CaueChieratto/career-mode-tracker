@@ -33,6 +33,7 @@ export interface ClubClausesEditorViewProps {
   clubColor: string;
   formValues: FormValues;
   mergedFormValues: FormValues;
+  activePlaceholderValues?: Record<string, string>;
   booleanValues: BooleanValues;
   bonuses: TransferBonus[];
   editingBonusIndex: number | null;
@@ -67,6 +68,7 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
   clubColor,
   formValues,
   mergedFormValues,
+  activePlaceholderValues,
   booleanValues,
   bonuses,
   editingBonusIndex,
@@ -89,6 +91,17 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
 }) => {
   const effectivePartnerClubName =
     partnerClubName || mergedFormValues.partnerClub || undefined;
+
+  const gridFormValues = React.useMemo(() => {
+    if (!activePlaceholderValues) return mergedFormValues;
+    const merged: FormValues = { ...activePlaceholderValues };
+    Object.entries(mergedFormValues).forEach(([key, val]) => {
+      if (val !== undefined && val !== "") {
+        merged[key] = val;
+      }
+    });
+    return merged;
+  }, [activePlaceholderValues, mergedFormValues]);
 
   return (
     <>
@@ -124,7 +137,7 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
             direction={isExit ? "exit" : "arrivals"}
             hidePlayerCards={true}
             booleanValues={booleanValues}
-            formValues={mergedFormValues}
+            formValues={gridFormValues}
             bonuses={bonuses}
             currency={career.currency}
             onOpenTransferDetails={() => openDrawer("transferDetails")}
@@ -150,11 +163,14 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={cancelDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             rows={clausesSections.transferDetailsSection.fields}
             formValues={mergedFormValues}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle
@@ -176,11 +192,14 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={cancelDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             rows={clausesSections.installmentsSection.fields}
             formValues={mergedFormValues}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle
@@ -202,11 +221,14 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={cancelDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             rows={clausesSections.playerSwapSection.fields}
             formValues={mergedFormValues}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle
@@ -260,19 +282,25 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={cancelDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             rows={clausesSections.bonusSection.fields}
             formValues={mergedFormValues}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle
-          />
-          <AddOrEditLeagueButton
-            isEditing={editingBonusIndex !== null}
-            onClick={handleAddOrEditBonus}
-            addLabel="Salvar Bônus"
+            footer={
+              <AddOrEditLeagueButton
+                variant="grouped-footer"
+                isEditing={editingBonusIndex !== null}
+                onClick={handleAddOrEditBonus}
+                addLabel="Salvar Bônus"
+              />
+            }
           />
           <TransferBonusCardList
             bonuses={bonuses}
@@ -299,11 +327,14 @@ export const ClubClausesEditorView: React.FC<ClubClausesEditorViewProps> = ({
         cancelLabel="Fechar"
         onCancel={cancelDrawer}
         isSaving={isSaving}
+        actionsPlacement="inline"
       >
         <div className={Styles.drawerContent}>
           <FormSection
+            variant="grouped"
             rows={clausesSections.otherClausesSection.fields}
             formValues={mergedFormValues}
+            activePlaceholderValues={activePlaceholderValues}
             onInputChange={handleInputChange}
             onBooleanChange={handleBooleanChange}
             hideTitle

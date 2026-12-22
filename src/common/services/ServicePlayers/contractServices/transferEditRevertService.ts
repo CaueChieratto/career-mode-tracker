@@ -8,6 +8,7 @@ import { requireAuth } from "../helpers/authHelpers";
 import {
   checkIsIncomingLoanExit,
   checkIsLoanReturnArrival,
+  isSpecialExitClub,
 } from "../helpers/contractHelpers";
 import {
   shouldPlayerLeaveOnNextWindow,
@@ -1728,11 +1729,18 @@ export const transferEditRevertService = {
       }
     }
 
+    const isSpecialExitReversal =
+      direction === "exit" && isSpecialExitClub(savedLeftClub);
+
     try {
-      const proposals =
-        (await ServiceProposals.getProposalsBySeason(careerId, seasonId)) || [];
+      const proposals = isSpecialExitReversal
+        ? []
+        : (await ServiceProposals.getProposalsBySeason(careerId, seasonId)) ||
+          [];
       const normalizedPlayerName = (player.name || "").trim().toLowerCase();
-      const relevant = proposals.filter((p) => {
+      const relevant = isSpecialExitReversal
+        ? []
+        : proposals.filter((p) => {
         const matchesId =
           Boolean(p.playerId) &&
           (p.playerId === playerId || p.playerId === player.id);
@@ -1986,7 +1994,7 @@ export const transferEditRevertService = {
         }
       }
 
-      if (!updatedAnyProposal) {
+      if (!isSpecialExitReversal && !updatedAnyProposal) {
         const propType: import("../../../interfaces/proposals/transferProposal").ProposalType =
           direction === "arrivals"
             ? wasLoanContract

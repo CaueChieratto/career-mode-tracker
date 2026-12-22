@@ -25,6 +25,28 @@ type UseAddDetailsProps = {
   onSaved?: (match: Partial<Match>) => void;
 };
 
+const ADD_DETAILS_STATIC_NUMERIC_FIELDS = new Set([
+  "homeScore",
+  "awayScore",
+  "stoppage1T",
+  "stoppage2T",
+  "opponentMvpRating",
+  "stoppageET1",
+  "stoppageET2",
+  "homePenScore",
+  "awayPenScore",
+  "opponentCardCount",
+  "opponentOwnGoalCount",
+]);
+
+const isAddDetailsNumericField = (key: string): boolean =>
+  ADD_DETAILS_STATIC_NUMERIC_FIELDS.has(key) ||
+  key.startsWith("opponentGoalMinute_") ||
+  key.startsWith("opponentYellowMin_") ||
+  key.startsWith("opponentSecondYellowMin_") ||
+  key.startsWith("opponentRedMin_") ||
+  key.startsWith("opponentOwnGoalMinute_");
+
 export const useAddDetails = ({
   career,
   season,
@@ -37,10 +59,14 @@ export const useAddDetails = ({
   const [explicitSelectedPlayers, setExplicitSelectedPlayers] = useState<
     Record<string, { id: string; name: string; isFormerPlayer?: boolean }>
   >({});
+  const [activePlaceholderValues, setActivePlaceholderValues] = useState<
+    Record<string, string>
+  >({});
   const {
     formValues,
     setFormValues,
     booleanValues,
+    setBooleanValues,
     handleInputChange,
     handleBooleanChange,
   } = useForm();
@@ -155,7 +181,16 @@ export const useAddDetails = ({
       return;
     const { initialFormValues, booleansToSet, initialSelectedPlayers } =
       buildInitialFormValues(match, career.clubName);
-    setFormValues(initialFormValues);
+    const nextPlaceholders: Record<string, string> = {};
+    const nextFormValues: Record<string, string> = { ...initialFormValues };
+    Object.entries(initialFormValues).forEach(([key, val]) => {
+      if (val && isAddDetailsNumericField(key)) {
+        nextPlaceholders[key] = val;
+        nextFormValues[key] = "";
+      }
+    });
+    setActivePlaceholderValues(nextPlaceholders);
+    setFormValues(nextFormValues);
     if (initialSelectedPlayers) {
       setExplicitSelectedPlayers(initialSelectedPlayers);
     }
@@ -193,6 +228,16 @@ export const useAddDetails = ({
     [combinedOpponentPlayers, opponentTeam, setFormValues],
   );
 
+  const effectiveFormValues = useMemo(() => {
+    const merged: Record<string, string> = { ...activePlaceholderValues };
+    Object.entries(formValues).forEach(([key, val]) => {
+      if (val !== undefined && val !== "") {
+        merged[key] = val;
+      }
+    });
+    return merged;
+  }, [activePlaceholderValues, formValues]);
+
   const handleLocalInputChange = useCallback(
     (
       e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -203,6 +248,19 @@ export const useAddDetails = ({
         value = formatRating(value);
         setFormValues((prev) => ({ ...prev, [field.id]: value }));
         return;
+      }
+
+      if (field.id === "opponentCardCount") {
+        const nextCount = Math.max(0, Number(value) || 0);
+        for (let i = 0; i < nextCount; i++) {
+          if (
+            booleanValues[`opponentYellow_${i}`] === undefined &&
+            !booleanValues[`opponentSecondYellow_${i}`] &&
+            !booleanValues[`opponentRed_${i}`]
+          ) {
+            handleBooleanChange(`opponentYellow_${i}`, true);
+          }
+        }
       }
 
       const isExplicit =
@@ -225,24 +283,149 @@ export const useAddDetails = ({
 
       handleInputChange(e, field);
     },
-    [handleInputChange, handleSelectOption, setFormValues],
+    [
+      booleanValues,
+      handleBooleanChange,
+      handleInputChange,
+      handleSelectOption,
+      setFormValues,
+    ],
   );
 
   const handleLocalBooleanChange = useCallback(
     (fieldId: string, value: boolean) => {
+      if (fieldId.startsWith("opponentYellow_") && !value) {
+        const idx = Number(fieldId.split("_")[1]);
+        const hasOtherCard =
+          Boolean(booleanValues[`opponentSecondYellow_${idx}`]) ||
+          Boolean(booleanValues[`opponentRed_${idx}`]);
+
+        if (!Number.isNaN(idx) && !hasOtherCard) {
+          const currentCount = Number(effectiveFormValues.opponentCardCount) || 0;
+          if (currentCount > 0) {
+            const nextCount = Math.max(0, currentCount - 1);
+            const stringPrefixes = [
+              "opponentCardPlayer_",
+              "opponentYellowMin_",
+              "opponentSecondYellowMin_",
+              "opponentRedMin_",
+            ];
+            const boolPrefixes = [
+              "opponentYellow_",
+              "opponentSecondYellow_",
+              "opponentRed_",
+            ];
+
+            setFormValues((prev) => {
+              const next = { ...prev };
+              for (let j = idx; j < currentCount - 1; j++) {
+                for (const prefix of [...stringPrefixes, ...boolPrefixes]) {
+                  const srcKey = `${prefix}${j + 1}`;
+                  const dstKey = `${prefix}${j}`;
+                  if (srcKey in next) {
+                    next[dstKey] = next[srcKey];
+                  } else {
+                    delete next[dstKey];
+                  }
+                }
+              }
+              const lastIdx = currentCount - 1;
+              for (const prefix of [...stringPrefixes, ...boolPrefixes]) {
+                delete next[`${prefix}${lastIdx}`];
+              }
+              next.opponentCardCount = nextCount > 0 ? String(nextCount) : "";
+              return next;
+            });
+
+            setBooleanValues((prev) => {
+              const next = { ...prev };
+              for (let j = idx; j < currentCount - 1; j++) {
+                for (const prefix of boolPrefixes) {
+                  const srcKey = `${prefix}${j + 1}`;
+                  const dstKey = `${prefix}${j}`;
+                  if (srcKey in next) {
+                    next[dstKey] = next[srcKey];
+                  } else {
+                    delete next[dstKey];
+                  }
+                }
+              }
+              const lastIdx = currentCount - 1;
+              for (const prefix of boolPrefixes) {
+                delete next[`${prefix}${lastIdx}`];
+              }
+              return next;
+            });
+
+            setActivePlaceholderValues((prev) => {
+              const next = { ...prev };
+              delete next.opponentCardCount;
+              for (let j = idx; j < currentCount - 1; j++) {
+                for (const prefix of stringPrefixes) {
+                  const srcKey = `${prefix}${j + 1}`;
+                  const dstKey = `${prefix}${j}`;
+                  if (srcKey in next) {
+                    next[dstKey] = next[srcKey];
+                  } else {
+                    delete next[dstKey];
+                  }
+                }
+              }
+              const lastIdx = currentCount - 1;
+              for (const prefix of stringPrefixes) {
+                delete next[`${prefix}${lastIdx}`];
+              }
+              return next;
+            });
+
+            setExplicitSelectedPlayers((prev) => {
+              const next = { ...prev };
+              for (let j = idx; j < currentCount - 1; j++) {
+                const srcKey = `opponentCardPlayer_${j + 1}`;
+                const dstKey = `opponentCardPlayer_${j}`;
+                if (srcKey in next) {
+                  next[dstKey] = next[srcKey];
+                } else {
+                  delete next[dstKey];
+                }
+              }
+              delete next[`opponentCardPlayer_${currentCount - 1}`];
+              return next;
+            });
+
+            return;
+          }
+        }
+      }
+
       const { updates } = resolveCardConflicts(fieldId, value);
       updates.forEach(({ key, value }) => handleBooleanChange(key, value));
       handleBooleanChange(fieldId, value);
     },
-    [handleBooleanChange],
+    [
+      booleanValues,
+      effectiveFormValues.opponentCardCount,
+      handleBooleanChange,
+      setBooleanValues,
+      setFormValues,
+    ],
   );
 
   const opponentScore =
-    Number(isUserHome ? formValues.awayScore : formValues.homeScore) || 0;
+    Number(
+      isUserHome
+        ? effectiveFormValues.awayScore
+        : effectiveFormValues.homeScore,
+    ) || 0;
   const userScore =
-    Number(isUserHome ? formValues.homeScore : formValues.awayScore) || 0;
-  const opponentCardCount = Number(formValues.opponentCardCount) || 0;
-  const opponentOwnGoalCount = Number(formValues.opponentOwnGoalCount) || 0;
+    Number(
+      isUserHome
+        ? effectiveFormValues.homeScore
+        : effectiveFormValues.awayScore,
+    ) || 0;
+  const opponentCardCount = Number(effectiveFormValues.opponentCardCount) || 0;
+  const opponentOwnGoalCount =
+    Number(effectiveFormValues.opponentOwnGoalCount) || 0;
 
   const opponentPlayerOptions = useMemo(() => {
     return combinedOpponentPlayers.map((p) => p.name);
@@ -378,7 +561,7 @@ export const useAddDetails = ({
 
       const { updatedMatch } = buildMatchPayload(
         match,
-        formValues,
+        effectiveFormValues,
         booleanValues,
         isUserHome,
         undefined,
@@ -422,6 +605,7 @@ export const useAddDetails = ({
       setIsSaving(false);
     }
   }, [
+    effectiveFormValues,
     formValues,
     booleanValues,
     match,
@@ -438,14 +622,14 @@ export const useAddDetails = ({
 
   const opponentGoalOptions = useMemo(() => {
     return Array.from({ length: opponentScore }).map((_, i) => {
-      const min = formValues[`opponentGoalMinute_${i}`];
-      const player = formValues[`opponentGoalPlayer_${i}`];
+      const min = effectiveFormValues[`opponentGoalMinute_${i}`];
+      const player = effectiveFormValues[`opponentGoalPlayer_${i}`];
       if (player && min) return `${player} - ${min}'`;
       if (player) return player;
       if (min) return `${min}'`;
       return `Gol ${i + 1}`;
     });
-  }, [opponentScore, formValues]);
+  }, [opponentScore, effectiveFormValues]);
 
   const fields = useMemo(
     () =>
@@ -485,6 +669,7 @@ export const useAddDetails = ({
     isSaving,
     fields,
     formValues,
+    activePlaceholderValues,
     handleInputChange: handleLocalInputChange,
     handleBooleanChange: handleLocalBooleanChange,
     handleSelectOption,

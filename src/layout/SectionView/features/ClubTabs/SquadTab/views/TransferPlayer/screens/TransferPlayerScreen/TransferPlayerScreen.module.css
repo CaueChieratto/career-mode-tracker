@@ -12,3 +12,27 @@
   gap: 20px;
   width: 100%;
 }
+
+.exit_banner {
+  background-color: var(--card-background);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exit_banner_title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blackColor);
+  margin: 0;
+}
+
+.exit_banner_desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-add-player);
+  margin: 0;
+}

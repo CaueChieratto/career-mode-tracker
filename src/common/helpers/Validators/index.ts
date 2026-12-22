@@ -1,16 +1,5 @@
 import { Players } from "../../interfaces/playersInfo/players";
 
-export const validateMonetaryInput = (
-  value: string | null,
-  fieldName: string
-): void => {
-  if (value && !/[kmb]$/i.test(value.trim())) {
-    throw new Error(
-      `O campo "${fieldName}" deve terminar com 'k', 'm' ou 'b'. Ex: 50k, 10M, 1.2B`
-    );
-  }
-};
-
 export const validateCaptainLimit = (
   isBecomingCaptain: boolean,
   playerBeingEdited: Players | undefined,

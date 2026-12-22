@@ -26,6 +26,7 @@ const AddSeason_Player_Form = forwardRef<
 
   const {
     mergedFormValues,
+    leaguePlaceholderValues,
     leagues,
     isGoalkeeper,
     originalLeagueNameToEdit,
@@ -50,20 +51,28 @@ const AddSeason_Player_Form = forwardRef<
           <div key={index}>
             <FormSection
               ref={item.title === "Selecione a Liga" ? leagueFormRef : null}
+              variant="grouped"
               title={item.title}
               rows={item.fields}
               isGoalkeeper={isGoalkeeper}
               formValues={mergedFormValues}
+              activePlaceholderValues={
+                item.title === "Selecione a Liga"
+                  ? leaguePlaceholderValues
+                  : undefined
+              }
+              footer={
+                item.title === "Selecione a Liga" ? (
+                  <AddOrEditLeagueButton
+                    variant="grouped-footer"
+                    isEditing={!!originalLeagueNameToEdit}
+                    onClick={handleAddOrEditLeague}
+                  />
+                ) : undefined
+              }
               onInputChange={handleInputChange}
               onBooleanChange={handleBooleanChange}
             />
-
-            {item.title === "Selecione a Liga" && (
-              <AddOrEditLeagueButton
-                isEditing={!!originalLeagueNameToEdit}
-                onClick={handleAddOrEditLeague}
-              />
-            )}
           </div>
         ))}
 

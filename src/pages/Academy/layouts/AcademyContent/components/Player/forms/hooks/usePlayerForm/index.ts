@@ -55,7 +55,13 @@ export const usePlayerForm = ({
   const parsePlayerData = (formData: FormData): Partial<PlayerDataPayload> => {
     const playerData: Partial<PlayerDataPayload> = {};
 
-    if (formData.has("name")) playerData.name = formData.get("name") as string;
+    const nameValue = formData.get("name")?.toString().trim() ?? "";
+    if (nameValue !== "") {
+      playerData.name = nameValue;
+    } else if (initialData?.name) {
+      playerData.name = initialData.name;
+    }
+
     if (formData.has("nationality"))
       playerData.nationality = formData.get("nationality") as string;
 
@@ -89,28 +95,61 @@ export const usePlayerForm = ({
       playerData.age = 0;
     }
 
-    const shirtValue = formData.get("shirtNumber");
-    if (shirtValue && shirtValue.toString().trim() !== "") {
+    const shirtValue = formData.get("shirtNumber")?.toString().trim() ?? "";
+    if (shirtValue !== "") {
       playerData.shirtNumber = Number(shirtValue);
+    } else if (initialData?.shirtNumber !== undefined) {
+      playerData.shirtNumber = initialData.shirtNumber;
     }
-    if (formData.has("height"))
-      playerData.height = Number(formData.get("height"));
-    if (formData.has("weight"))
-      playerData.weight = Number(formData.get("weight"));
+
+    const heightValue = formData.get("height")?.toString().trim() ?? "";
+    if (heightValue !== "") {
+      playerData.height = Number(heightValue);
+    } else if (initialData?.height !== undefined) {
+      playerData.height = initialData.height;
+    }
+
+    const weightValue = formData.get("weight")?.toString().trim() ?? "";
+    if (weightValue !== "") {
+      playerData.weight = Number(weightValue);
+    } else if (initialData?.weight !== undefined) {
+      playerData.weight = initialData.weight;
+    }
+
     if (formData.has("sector"))
       playerData.sector = formData.get("sector") as string;
     if (formData.has("position"))
       playerData.position = formData.get("position") as string;
-    if (formData.has("overall"))
-      playerData.overall = Number(formData.get("overall"));
-    if (formData.has("potential"))
-      playerData.potential = formData.get("potential") as string;
+
+    const overallValue = formData.get("overall")?.toString().trim() ?? "";
+    if (overallValue !== "") {
+      playerData.overall = Number(overallValue);
+    } else if (initialData?.overall !== undefined) {
+      playerData.overall = initialData.overall;
+    }
+
+    const potentialValue = formData.get("potential")?.toString().trim() ?? "";
+    if (potentialValue !== "") {
+      playerData.potential = potentialValue;
+    } else if (initialData?.potential) {
+      playerData.potential = initialData.potential;
+    }
     if (formData.has("annotations"))
       playerData.annotations = (formData.get("annotations") as string) || "";
-    if (formData.has("arrivalDate"))
-      playerData.arrivalDate = formData.get("arrivalDate") as string;
-    if (formData.has("evolutionDate"))
-      playerData.evolutionDate = formData.get("evolutionDate") as string;
+    const arrivalValue = formData.get("arrivalDate")?.toString().trim() ?? "";
+    if (arrivalValue !== "") {
+      playerData.arrivalDate = arrivalValue;
+    } else if (initialData?.arrivalDate) {
+      playerData.arrivalDate = initialData.arrivalDate;
+    }
+
+    const evolutionValue =
+      formData.get("evolutionDate")?.toString().trim() ?? "";
+    if (evolutionValue !== "") {
+      playerData.evolutionDate = evolutionValue;
+    } else if (initialData?.evolutionDate) {
+      playerData.evolutionDate = initialData.evolutionDate;
+    }
 
     return playerData;
   };

@@ -2,8 +2,171 @@ import { Players } from "../../../../interfaces/playersInfo/players";
 import { Contract } from "../../../../interfaces/playersInfo/contract";
 import { Career } from "../../../../interfaces/Career";
 import { getSeasonDateRange } from "../../../../utils/GetSeasonDateRange";
-import { parseBrasilDate } from "../../../../utils/Date";
+import {
+  getValidDate,
+  parseBrasilDate,
+  parseFullBrasilDate,
+} from "../../../../utils/Date";
+import { TransferProposal } from "../../../../interfaces/proposals/transferProposal";
 import { parseValue } from "../../../../utils/FormatValue";
+
+export const SPECIAL_EXIT_CLUBS = new Set([
+  "Aposentadoria",
+  "Aposentou",
+  "Encerrou a Carreira",
+  "Fim de Contrato",
+  "Passes Livres",
+  "Rescisão de Contrato",
+]);
+
+export const isSpecialExitClub = (club?: string | null): boolean =>
+  Boolean(club && SPECIAL_EXIT_CLUBS.has(club.trim()));
+
+const isSameCalendarDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+const parseAgreementDateWithRange = (
+  rawDate: string | undefined,
+  seasonRange?: { startDate: Date; endDate: Date } | null,
+): Date | null => {
+  if (!rawDate || !rawDate.trim()) return null;
+  const trimmed = rawDate.trim();
+  const parsedFull = parseFullBrasilDate(trimmed);
+  if (parsedFull) return parsedFull;
+
+  if (trimmed.includes("/")) {
+    const [, monthStr] = trimmed.split("/");
+    const month = Number(monthStr);
+    if (!isNaN(month) && month >= 1 && month <= 12) {
+      const startDate = seasonRange?.startDate;
+      const endDate = seasonRange?.endDate;
+      const year =
+        startDate && endDate
+          ? month - 1 < startDate.getMonth()
+            ? endDate.getFullYear()
+            : startDate.getFullYear()
+          : new Date().getFullYear();
+      const parsedShort = parseBrasilDate(trimmed, year);
+      if (parsedShort) return parsedShort;
+    }
+  }
+
+  const parsedFallback = getValidDate(trimmed);
+  return parsedFallback.getTime() === 0 ? null : parsedFallback;
+};
+
+/**
+ * Resolve a data efetiva de uma renovação contratual, inclusive para registros
+ * antigos em que `contract.dataArrival` foi gravado como `startDate` da temporada (`01/07`).
+ */
+export const resolveEffectiveRenewalDate = (
+  contract: Partial<Contract> | null | undefined,
+  player: Partial<Players> | null | undefined,
+  contractIndex: number,
+  proposals: TransferProposal[] = [],
+  seasonId?: string,
+  seasonRange?: { startDate: Date; endDate: Date } | null,
+): Date | null => {
+  if (!contract) return null;
+
+  const existingDate = contract.dataArrival
+    ? getValidDate(contract.dataArrival)
+    : null;
+  const hasValidExisting = Boolean(
+    existingDate && existingDate.getTime() !== 0,
+  );
+  const matchesSeasonStartDefault = Boolean(
+    hasValidExisting &&
+      existingDate &&
+      seasonRange?.startDate &&
+      isSameCalendarDay(existingDate, seasonRange.startDate),
+  );
+
+  // Se já existe uma data real diferente do default de início de temporada, respeita-a
+  if (hasValidExisting && existingDate && !matchesSeasonStartDefault) {
+    return existingDate;
+  }
+
+  const resolvedSeasonId = contract.seasonId || seasonId;
+  const normalizedName = (player?.name || "").trim().toLowerCase();
+
+  // 1. Proposta de renovação concluída (cobre renovações antigas com agreementDate/finalizedAt)
+  const matchingProposals = (proposals || [])
+    .filter((prop) => {
+      if (prop.type !== "renovacao") return false;
+      if (prop.overallStatus !== "concluida") return false;
+      const matchesId =
+        Boolean(prop.playerId) &&
+        Boolean(player?.id) &&
+        prop.playerId === player?.id;
+      const matchesName =
+        Boolean(normalizedName) &&
+        Boolean(prop.playerName) &&
+        prop.playerName.trim().toLowerCase() === normalizedName;
+      return matchesId || matchesName;
+    })
+    .sort(
+      (a, b) =>
+        (b.finalizedAt || b.updatedAt || b.createdAt || 0) -
+        (a.finalizedAt || a.updatedAt || a.createdAt || 0),
+    );
+
+  const matchedProposal = matchingProposals[0];
+  if (matchedProposal) {
+    const fromAgreement = parseAgreementDateWithRange(
+      matchedProposal.agreementDate,
+      seasonRange,
+    );
+    if (
+      fromAgreement &&
+      (!seasonRange?.startDate ||
+        !isSameCalendarDay(fromAgreement, seasonRange.startDate))
+    ) {
+      return fromAgreement;
+    }
+
+    if (matchedProposal.finalizedAt) {
+      const fromFinalized = new Date(matchedProposal.finalizedAt);
+      if (!isNaN(fromFinalized.getTime())) {
+        return new Date(
+          fromFinalized.getFullYear(),
+          fromFinalized.getMonth(),
+          fromFinalized.getDate(),
+        );
+      }
+    }
+  }
+
+  // 2. Histórico de evolução do atleta (`renewal:${seasonId}:${playerId}:${contractIndex}`)
+  const targetEventId =
+    resolvedSeasonId && player?.id
+      ? `renewal:${resolvedSeasonId}:${player.id}:${contractIndex}`
+      : null;
+  const historyList = [
+    ...(player?.evolutionHistory || []),
+    ...(player?.academyHistory || []),
+  ];
+  const matchedEvent = targetEventId
+    ? historyList.find((evt) => evt.id === targetEventId)
+    : undefined;
+  if (matchedEvent?.date) {
+    const fromEvent = parseAgreementDateWithRange(
+      matchedEvent.date,
+      seasonRange,
+    );
+    if (
+      fromEvent &&
+      (!seasonRange?.startDate ||
+        !isSameCalendarDay(fromEvent, seasonRange.startDate))
+    ) {
+      return fromEvent;
+    }
+  }
+
+  return hasValidExisting && existingDate ? existingDate : null;
+};
 
 export const mergeUpdatedContracts = (
   player: Partial<Players>,

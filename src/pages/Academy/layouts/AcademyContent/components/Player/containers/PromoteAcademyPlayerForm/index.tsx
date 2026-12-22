@@ -5,7 +5,8 @@ import SearchableSelect from "../../../../../../../../components/SearchableSelec
 import { useAcademyContext } from "../../../../../contexts/AcademyContext/hooks/useAcademyContext";
 import { AcademyService } from "../../../../services/AcademyService";
 import { getSeasonStartYear } from "../../../../utils/getSeasonStartYear";
-import { FormInput } from "../../../FormInput";
+import MaskedNumberInput from "../../../../../../../../components/MaskedNumberInput";
+import FormInputStyles from "../../../FormInput/FormInput.module.css";
 import { toSingular } from "../../../../../../../../common/utils/toSingular";
 import { isEuropeanSeason } from "../../../../utils/isEuropeanSeason";
 import { toast } from "../../../../../../../../common/services/ToastService";
@@ -103,14 +104,21 @@ export const PromoteAcademyPlayerForm = ({
             className={Styles.selectTrigger}
           />
         </div>
-        <FormInput
-          label="Data da Promoção"
-          placeholder="DD/MM"
-          value={promotionDate}
-          onChange={handleDateChange}
-          maxLength={5}
-          required
-        />
+        <div className={FormInputStyles.inputGroup}>
+          <label htmlFor="promotionDate">Data da Promoção</label>
+          <MaskedNumberInput
+            id="promotionDate"
+            name="promotionDate"
+            mode="date-short"
+            maxDigits={4}
+            placeholder="DD/MM"
+            value={promotionDate}
+            onChange={handleDateChange}
+            className={FormInputStyles.maskedInput}
+            maxLength={5}
+            required
+          />
+        </div>
       </div>
       <Button
         className={Styles.submitBtn}

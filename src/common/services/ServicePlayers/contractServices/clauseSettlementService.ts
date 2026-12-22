@@ -9,7 +9,13 @@ import {
   INSTALLMENT_REVENUE_CATEGORY,
 } from "../../../interfaces/finance";
 import { ServiceFinance } from "../../ServiceFinance";
-import { calculatePlayerSeasonStats } from "../../ServiceFinance/clauseAutoEvaluator";
+import { ServiceProposals } from "../../ServiceProposals";
+import { getSeasonDateRange } from "../../../utils/GetSeasonDateRange";
+import { resolveEffectiveRenewalDate } from "../helpers/contractHelpers";
+import {
+  BonusSinceDate,
+  calculatePlayerSeasonStats,
+} from "../../ServiceFinance/clauseAutoEvaluator";
 import {
   calculatePerOccurrenceBonusTotal,
   getEffectivePerformanceMetric,
@@ -379,7 +385,34 @@ export const clauseSettlementService = {
 
     let settledBonus: TransferBonus | undefined;
 
-    const buildSettledBonus = (currentBonus: TransferBonus): TransferBonus => {
+    const hasRenewalContract = (player.contract || []).some(
+      (c) => Boolean(c.isRenewal || c.contractDetails?.isRenewal),
+    );
+    let seasonProposals: Awaited<
+      ReturnType<typeof ServiceProposals.getProposalsBySeason>
+    > = [];
+    if (hasRenewalContract) {
+      try {
+        seasonProposals =
+          (await ServiceProposals.getProposalsBySeason(careerId, seasonId)) ||
+          [];
+      } catch {
+        seasonProposals = [];
+      }
+    }
+    const seasonRange =
+      career.createdAt && career.nation && seasonToUpdate.seasonNumber
+        ? getSeasonDateRange(
+            seasonToUpdate.seasonNumber,
+            career.createdAt,
+            career.nation,
+          )
+        : null;
+
+    const buildSettledBonus = (
+      currentBonus: TransferBonus,
+      sinceDate?: BonusSinceDate,
+    ): TransferBonus => {
       const isPerOcc = isPerOccurrencePerformanceBonus(currentBonus);
       let paidAmount: number | undefined;
       let progress: number | undefined;
@@ -389,6 +422,7 @@ export const clauseSettlementService = {
           playerId,
           seasonToUpdate.matches || [],
           career.clubName,
+          sinceDate,
         );
         const metric = getEffectivePerformanceMetric(currentBonus) || "matches";
         progress = getPerformanceMetricProgress(metric, stats);
@@ -418,7 +452,24 @@ export const clauseSettlementService = {
       const bonuses = [...player.contractDetails.performanceBonuses];
       const bIdx = bonuses.findIndex((b) => b.id === bonusId);
       if (bIdx >= 0) {
-        bonuses[bIdx] = buildSettledBonus(bonuses[bIdx]);
+        const latestIdx =
+          player.contract && player.contract.length > 0
+            ? player.contract.length - 1
+            : -1;
+        const latestContract =
+          latestIdx >= 0 ? player.contract![latestIdx] : undefined;
+        const renewalSinceDate =
+          latestContract?.isRenewal || latestContract?.contractDetails?.isRenewal
+            ? resolveEffectiveRenewalDate(
+                latestContract,
+                player,
+                latestIdx,
+                seasonProposals,
+                seasonId,
+                seasonRange,
+              ) ?? latestContract.dataArrival
+            : undefined;
+        bonuses[bIdx] = buildSettledBonus(bonuses[bIdx], renewalSinceDate);
         settledBonus = bonuses[bIdx];
         player.contractDetails = {
           ...player.contractDetails,
@@ -432,7 +483,19 @@ export const clauseSettlementService = {
         const bonuses = [...(contracts[cIdx].bonuses || [])];
         const bIdx = bonuses.findIndex((b) => b.id === bonusId);
         if (bIdx >= 0) {
-          bonuses[bIdx] = buildSettledBonus(bonuses[bIdx]);
+          const targetContract = contracts[cIdx];
+          const renewalSinceDate =
+            targetContract.isRenewal || targetContract.contractDetails?.isRenewal
+              ? resolveEffectiveRenewalDate(
+                  targetContract,
+                  player,
+                  cIdx,
+                  seasonProposals,
+                  seasonId,
+                  seasonRange,
+                ) ?? targetContract.dataArrival
+              : undefined;
+          bonuses[bIdx] = buildSettledBonus(bonuses[bIdx], renewalSinceDate);
           settledBonus = bonuses[bIdx];
           if (contracts[cIdx].contractDetails?.performanceBonuses) {
             const pIdx = contracts[cIdx].contractDetails!.performanceBonuses!.findIndex((b) => b.id === bonusId);

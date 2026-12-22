@@ -27,6 +27,7 @@ export interface PlayerStatsFormProps {
   match: Match;
   season: ClubData;
   playerId: string;
+  isGoalkeeper: boolean;
   playerIsInLineup: boolean;
   substitutionData: {
     isStarter: boolean;

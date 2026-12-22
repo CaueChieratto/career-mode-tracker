@@ -135,7 +135,10 @@ export const buildRenewalBonusSection = (
         inputType: "searchable-select",
         options: objectiveOptions,
         placeholder: "Selecione ou digite o objetivo",
+        colSpan: 12,
       },
+    ],
+    [
       ...(currentCategory === "Objetivo atingido"
         ? [
             {
@@ -145,17 +148,19 @@ export const buildRenewalBonusSection = (
               inputType: "custom-select" as const,
               options: availableLeagueOptions,
               placeholder: "Selecione a liga",
+              colSpan: 7,
             },
           ]
         : []),
-    ],
-    [
       {
         id: "bonusValue",
         name: "Valor do bônus",
         icon: <FaMoneyBillWave />,
         placeholder: "Ex: 5M, 500k",
+        numberMode: "currency-compact",
+        maxDigits: 12,
         maxLength: 7,
+        colSpan: currentCategory === "Objetivo atingido" ? 5 : 12,
       },
     ],
   ];
@@ -212,6 +217,8 @@ export const buildRenewalSpecialClausesSection = (
         name: "Multa rescisória",
         icon: <FaFileContract />,
         placeholder: "Ex: 250M",
+        numberMode: "currency-compact",
+        maxDigits: 12,
         maxLength: 7,
       },
     ],
@@ -228,7 +235,7 @@ export const buildRenewalSpecialClausesSection = (
     ],
   ];
 
-  // 3ª Fileira condicional: Na mesma linha, Critério de ajuste + Competição / Liga
+  // 3ª Fileira condicional: Critério de ajuste
   if (wageAdjustmentType === "Aumentar" || wageAdjustmentType === "Diminuir") {
     rows.push([
       {
@@ -239,7 +246,12 @@ export const buildRenewalSpecialClausesSection = (
         placeholder: "Selecione o critério...",
         options: objectiveOptions,
         isMatch: true,
+        colSpan: 12,
       },
+    ]);
+
+    // 4ª Fileira condicional: Competição / Liga + Porcentagem de ajuste
+    rows.push([
       {
         id: "wageAdjustmentLeague",
         name: "Competição / Liga",
@@ -248,11 +260,8 @@ export const buildRenewalSpecialClausesSection = (
         options: availableLeagueOptions,
         placeholder: "Selecione a liga",
         isMatch: true,
+        colSpan: 6,
       },
-    ]);
-
-    // 4ª Fileira condicional: Porcentagem de ajuste
-    rows.push([
       {
         id: "wageAdjustmentPercentage",
         name: "Porcentagem de ajuste",
@@ -260,6 +269,7 @@ export const buildRenewalSpecialClausesSection = (
         inputType: "custom-select",
         options: ["5%", "10%", "15%", "20%", "25%"],
         placeholder: "Selecione a %",
+        colSpan: 6,
       },
     ]);
 

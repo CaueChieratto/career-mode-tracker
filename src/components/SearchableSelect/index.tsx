@@ -14,6 +14,57 @@ type SearchableSelectProps = {
   disabled?: boolean;
   className?: string;
   useAlternateStyle?: boolean;
+  getOptionBadge?: (option: string) => string | undefined;
+};
+
+const getClubInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+};
+
+const OptionBadge = ({
+  name,
+  badgeUrl,
+  size = 22,
+}: {
+  name: string;
+  badgeUrl?: string;
+  size?: number;
+}) => {
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [badgeUrl]);
+
+  if (!name.trim()) return null;
+
+  if (badgeUrl && !hasError) {
+    return (
+      <span
+        className={Styles.option_badge}
+        style={{ width: size, height: size, backgroundColor: "#ffffff" }}
+      >
+        <img
+          src={badgeUrl}
+          alt={name}
+          className={Styles.option_badge_img}
+          onError={() => setHasError(true)}
+        />
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={Styles.option_badge_fallback}
+      style={{ width: size, height: size }}
+    >
+      {getClubInitials(name)}
+    </span>
+  );
 };
 
 const normalize = (str: string) =>
@@ -32,6 +83,7 @@ const SearchableSelect = ({
   className,
   disabled = false,
   useAlternateStyle,
+  getOptionBadge,
 }: SearchableSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -136,6 +188,13 @@ const SearchableSelect = ({
         className={className ? className : Styles.select_trigger}
         onClick={handleTriggerClick}
       >
+        {getOptionBadge && value.trim() && (
+          <OptionBadge
+            name={value}
+            badgeUrl={getOptionBadge(value)}
+            size={24}
+          />
+        )}
         <input
           ref={inputRef}
           type="text"
@@ -174,7 +233,18 @@ const SearchableSelect = ({
                 }}
                 onMouseEnter={() => setHighlightedIndex(index)}
               >
-                {option}
+                {getOptionBadge ? (
+                  <span className={Styles.option_with_badge}>
+                    <OptionBadge
+                      name={option}
+                      badgeUrl={getOptionBadge(option)}
+                      size={22}
+                    />
+                    <span>{option}</span>
+                  </span>
+                ) : (
+                  option
+                )}
               </li>
             ))
           ) : (

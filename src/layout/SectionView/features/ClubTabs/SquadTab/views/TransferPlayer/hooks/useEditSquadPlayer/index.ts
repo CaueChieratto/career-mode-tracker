@@ -1,7 +1,6 @@
 import { mapFormDataToPlayerData } from "../../../../../../../../../common/helpers/Mappers";
 import {
   validateCaptainLimit,
-  validateMonetaryInput,
   validateRequiredFields,
 } from "../../../../../../../../../common/helpers/Validators";
 import { Career } from "../../../../../../../../../common/interfaces/Career";
@@ -31,14 +30,6 @@ export const useEditSquadPlayer = ({
   season,
 }: UseEditSquadPlayerProps) => {
   const editPlayer = async (formData: FormData) => {
-    validateMonetaryInput(
-      formData.get("playerValue") as string,
-      "Valor de mercado",
-    );
-    validateMonetaryInput(
-      formData.get("salary") as string,
-      "Salário semanal",
-    );
     validateRequiredFields(formData);
 
     const isBecomingCaptain = (formData.get("isCaptain") as string) === "true";
