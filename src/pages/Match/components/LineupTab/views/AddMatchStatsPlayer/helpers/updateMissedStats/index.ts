@@ -4,7 +4,12 @@ const calculateMissedValue = (
   total: string | number | undefined,
   precision: string | number | undefined,
 ): string => {
-  if (!total || !precision) {
+  if (
+    total === undefined ||
+    total === "" ||
+    precision === undefined ||
+    precision === ""
+  ) {
     return "";
   }
 

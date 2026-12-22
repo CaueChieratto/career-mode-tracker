@@ -39,6 +39,8 @@ export type Match = {
   awayPasses?: number;
   homePassesCompleted?: number;
   awayPassesCompleted?: number;
+  homePassAccuracy?: number;
+  awayPassAccuracy?: number;
   homeDefenses?: number;
   awayDefenses?: number;
   homeYellowCards?: number;

@@ -141,14 +141,14 @@ export const usePlayerStatsForm = ({
           return {
             ...previousValues,
             [field.id]: value,
-            ...(updated.missedPasses !== undefined && {
-              missedPasses: updated.missedPasses,
+            ...(updated.passesMissed !== undefined && {
+              passesMissed: updated.passesMissed,
             }),
-            ...(updated.missedFinishings !== undefined && {
-              missedFinishings: updated.missedFinishings,
+            ...(updated.finishingsMissed !== undefined && {
+              finishingsMissed: updated.finishingsMissed,
             }),
-            ...(updated.missedDribbles !== undefined && {
-              missedDribbles: updated.missedDribbles,
+            ...(updated.dribblesMissed !== undefined && {
+              dribblesMissed: updated.dribblesMissed,
             }),
           };
         });

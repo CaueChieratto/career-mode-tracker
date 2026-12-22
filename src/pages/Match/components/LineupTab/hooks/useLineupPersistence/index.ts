@@ -52,6 +52,7 @@ export const useLineupPersistence = ({
         currentSavedLineup,
         updatedPlayerStats,
         removedPlayerIds,
+        match.playerStats,
       );
       if (!saved) return;
 

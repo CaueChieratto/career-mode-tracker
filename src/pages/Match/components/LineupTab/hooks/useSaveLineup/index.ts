@@ -20,6 +20,7 @@ export const useSaveLineup = ({
       savedLineup: SavedLineup,
       playerStats: PlayerMatchStat[],
       removedPlayerIds: string[],
+      previousPlayerStats?: PlayerMatchStat[],
     ): Promise<PlayerMatchStat[] | null> => {
       if (!careerId || !seasonId) return null;
 
@@ -31,6 +32,7 @@ export const useSaveLineup = ({
           savedLineup,
           playerStats,
           removedPlayerIds,
+          previousPlayerStats,
         );
         return persistedStats || playerStats;
       } catch (error) {

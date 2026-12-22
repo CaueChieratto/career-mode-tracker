@@ -8,7 +8,12 @@ export type CircularStatRowProps = {
   homeTotal: number;
   awaySuccess: number;
   awayTotal: number;
+  homePercentage?: number;
+  awayPercentage?: number;
 };
+
+const clampPercentage = (value: number): number =>
+  Math.min(100, Math.max(0, Math.round(value)));
 
 export const CircularStatRow = ({
   label,
@@ -16,16 +21,24 @@ export const CircularStatRow = ({
   homeTotal,
   awaySuccess,
   awayTotal,
+  homePercentage: homePercentageProp,
+  awayPercentage: awayPercentageProp,
 }: CircularStatRowProps) => {
-  const homePercentage = getPercentage({
-    success: homeSuccess,
-    total: homeTotal,
-  });
+  const homePercentage =
+    homePercentageProp !== undefined && Number.isFinite(homePercentageProp)
+      ? clampPercentage(homePercentageProp)
+      : getPercentage({
+          success: homeSuccess,
+          total: homeTotal,
+        });
 
-  const awayPercentage = getPercentage({
-    success: awaySuccess,
-    total: awayTotal,
-  });
+  const awayPercentage =
+    awayPercentageProp !== undefined && Number.isFinite(awayPercentageProp)
+      ? clampPercentage(awayPercentageProp)
+      : getPercentage({
+          success: awaySuccess,
+          total: awayTotal,
+        });
 
   const homeWins = homePercentage >= awayPercentage;
   const awayWins = awayPercentage >= homePercentage;

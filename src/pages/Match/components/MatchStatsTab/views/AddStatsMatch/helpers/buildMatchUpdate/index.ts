@@ -33,14 +33,14 @@ export const buildMatchUpdate = (
   const homePassesCompleted =
     hPasses !== undefined && hPassAcc !== undefined
       ? Math.round((hPasses * hPassAcc) / 100)
-      : match.homePassesCompleted;
+      : undefined;
 
   const aPasses = parseNum(formValues.awayPasses);
   const aPassAcc = parseNum(formValues.awayPassAccuracy);
   const awayPassesCompleted =
     aPasses !== undefined && aPassAcc !== undefined
       ? Math.round((aPasses * aPassAcc) / 100)
-      : match.awayPassesCompleted;
+      : undefined;
 
   const homeYellowCards = parseNum(formValues.homeYellowCards);
   const awayYellowCards = parseNum(formValues.awayYellowCards);
@@ -63,6 +63,8 @@ export const buildMatchUpdate = (
     awayPasses: aPasses,
     homePassesCompleted,
     awayPassesCompleted,
+    homePassAccuracy: hPassAcc,
+    awayPassAccuracy: aPassAcc,
     homeDefenses: parseNum(formValues.homeDefenses),
     awayDefenses: parseNum(formValues.awayDefenses),
     homeYellowCards,

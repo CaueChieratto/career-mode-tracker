@@ -48,6 +48,8 @@ const MATCH_STATS_FIELDS = [
   "awayPasses",
   "homePassesCompleted",
   "awayPassesCompleted",
+  "homePassAccuracy",
+  "awayPassAccuracy",
   "homeDefenses",
   "awayDefenses",
   "homeYellowCards",

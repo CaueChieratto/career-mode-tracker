@@ -3,7 +3,7 @@ import { ServiceLineup } from "../pages/Match/services/ServiceLineup";
 import { PlayerMatchStat } from "../common/interfaces/PlayerMatchStat";
 import { lineup, stat } from "./factories/domain";
 import {
-  markQuotaExceeded,
+  isQuotaExceededActive,
   resetQuotaExceeded,
 } from "../common/utils/firestoreRetry";
 
@@ -45,7 +45,7 @@ vi.mock("../common/helpers/Setters", () => ({
   updateCareerFirestore: vi.fn().mockResolvedValue(undefined),
 }));
 
-describe("ServiceLineup fallback em caso de quota exceeded", () => {
+describe("ServiceLineup persistência sem batchGet e fallback em caso de quota exceeded", () => {
   beforeEach(() => {
     resetQuotaExceeded();
     vi.clearAllMocks();
@@ -61,12 +61,7 @@ describe("ServiceLineup fallback em caso de quota exceeded", () => {
     stat({ playerId: "removed-1", minutesPlayed: 0 }),
   ];
 
-  it("executa fallback com writeBatch quando runTransaction estoura quota (code resource-exhausted)", async () => {
-    mockRunTransaction.mockRejectedValue({
-      code: "resource-exhausted",
-      message: "Quota exceeded.",
-    });
-
+  it("salva com writeBatch diretamente sem invocar runTransaction (evita batchGet 429)", async () => {
     const result = await ServiceLineup.saveLineupToMatch(
       "career-1",
       "season-1",
@@ -77,14 +72,17 @@ describe("ServiceLineup fallback em caso de quota exceeded", () => {
     );
 
     expect(result).toBeDefined();
-    // Removed player must not be in finalStats
+    expect(mockRunTransaction).not.toHaveBeenCalled();
     expect(result.some((s) => s.playerId === "removed-1")).toBe(false);
     expect(result.some((s) => s.playerId === "p1")).toBe(true);
     expect(result.some((s) => s.playerId === "g1")).toBe(true);
 
-    // Batch operations must have been performed
-    expect(mockBatchCommit).toHaveBeenCalled();
-    expect(mockBatchSet).toHaveBeenCalledWith(
+    expect(mockBatchDelete).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "playerStats/removed-1",
+      }),
+    );
+    expect(mockBatchUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         path: "users/user-123/careers/career-1/seasons/season-1/matches/match-1",
       }),
@@ -92,49 +90,51 @@ describe("ServiceLineup fallback em caso de quota exceeded", () => {
         lineup: testLineup,
         _playerStatsVersion: 1,
       }),
-      { merge: true },
     );
+    expect(mockBatchCommit).toHaveBeenCalledTimes(1);
   });
 
-  it("executa fallback quando erro contém 429 Too Many Requests", async () => {
-    mockRunTransaction.mockRejectedValue(
-      new Error("POST https://firestore.googleapis.com/... 429 (Too Many Requests)"),
-    );
+  it("escreve apenas o delta na subcoleção playerStats quando previousPlayerStats é informado", async () => {
+    const previousStats: PlayerMatchStat[] = [
+      stat({ playerId: "g1", minutesPlayed: 90 }),
+      stat({ playerId: "p1", minutesPlayed: 90 }),
+      stat({ playerId: "p2", minutesPlayed: 0 }),
+      stat({ playerId: "removed-1", minutesPlayed: 0 }),
+    ];
 
-    const result = await ServiceLineup.saveLineupToMatch(
+    const updatedStats: PlayerMatchStat[] = [
+      stat({ playerId: "g1", minutesPlayed: 90 }),
+      stat({ playerId: "p1", minutesPlayed: 90 }),
+      stat({ playerId: "p2", minutesPlayed: 45 }),
+    ];
+
+    await ServiceLineup.saveLineupToMatch(
       "career-1",
       "season-1",
-      "match-2",
+      "match-delta",
       testLineup,
-      testStats,
-      [],
+      updatedStats,
+      ["removed-1"],
+      previousStats,
     );
 
-    expect(result).toBeDefined();
-    expect(mockBatchCommit).toHaveBeenCalled();
+    expect(mockBatchSet).toHaveBeenCalledTimes(1);
+    expect(mockBatchSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "playerStats/p2",
+      }),
+      expect.objectContaining({ playerId: "p2", minutesPlayed: 45 }),
+      { merge: true },
+    );
+    expect(mockBatchDelete).toHaveBeenCalledTimes(1);
+    expect(mockBatchCommit).toHaveBeenCalledTimes(1);
   });
 
-  it("repassa o erro caso NÃO seja relacionado a quota (ex: permission-denied)", async () => {
-    const permError = { code: "permission-denied", message: "Missing permissions" };
-    mockRunTransaction.mockRejectedValue(permError);
-
-    await expect(
-      ServiceLineup.saveLineupToMatch(
-        "career-1",
-        "season-1",
-        "match-err",
-        testLineup,
-        testStats,
-      ),
-    ).rejects.toEqual(permError);
-
-    expect(mockBatchCommit).not.toHaveBeenCalled();
-    expect(mockSetDoc).not.toHaveBeenCalled();
-  });
-
-  it("salva partida diretamente via setDoc se writeBatch.commit falhar no fallback de quota", async () => {
-    mockRunTransaction.mockRejectedValue({ code: "resource-exhausted" });
-    mockBatchCommit.mockRejectedValue(new Error("Batch write limit reached"));
+  it("executa fallback via setDoc quando writeBatch.commit estoura quota (resource-exhausted / 429)", async () => {
+    mockBatchCommit.mockRejectedValue({
+      code: "resource-exhausted",
+      message: "POST https://firestore.googleapis.com/... 429 (Too Many Requests)",
+    });
 
     const result = await ServiceLineup.saveLineupToMatch(
       "career-1",
@@ -146,6 +146,7 @@ describe("ServiceLineup fallback em caso de quota exceeded", () => {
     );
 
     expect(result).toBeDefined();
+    expect(isQuotaExceededActive()).toBe(true);
     expect(mockSetDoc).toHaveBeenCalledWith(
       expect.objectContaining({
         path: "users/user-123/careers/career-1/seasons/season-1/matches/match-batch-fail",
@@ -158,20 +159,20 @@ describe("ServiceLineup fallback em caso de quota exceeded", () => {
     );
   });
 
-  it("salva diretamente e NÃO invoca runTransaction se circuit breaker de quota já estiver ativo", async () => {
-    markQuotaExceeded();
+  it("repassa o erro caso NÃO seja relacionado a quota (ex: permission-denied)", async () => {
+    const permError = { code: "permission-denied", message: "Missing permissions" };
+    mockBatchCommit.mockRejectedValue(permError);
 
-    const result = await ServiceLineup.saveLineupToMatch(
-      "career-1",
-      "season-1",
-      "match-circuit-breaker",
-      testLineup,
-      testStats,
-      [],
-    );
+    await expect(
+      ServiceLineup.saveLineupToMatch(
+        "career-1",
+        "season-1",
+        "match-err",
+        testLineup,
+        testStats,
+      ),
+    ).rejects.toEqual(permError);
 
-    expect(result).toBeDefined();
-    expect(mockRunTransaction).not.toHaveBeenCalled();
-    expect(mockBatchCommit).toHaveBeenCalled();
+    expect(mockSetDoc).not.toHaveBeenCalled();
   });
 });

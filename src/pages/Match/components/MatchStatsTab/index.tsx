@@ -8,6 +8,7 @@ import { Match } from "../../../../common/interfaces/Match";
 import { ClubData } from "../../../../common/interfaces/club/clubData";
 import { Career } from "../../../../common/interfaces/Career";
 import { getOpponentCardsProjection } from "../../../../common/services/ServiceOpponentPlayers/helpers/opponentCards";
+import { isClubNameMatch } from "../../../../common/helpers/clubMatching";
 
 type MixedStat =
   | ({ type: "standard" } & StatRowProps)
@@ -30,6 +31,32 @@ export const MatchStatsTab = ({ match, career }: MatchStatsTabProps) => {
     match.awayYellowCards ?? cardProjection.awayYellowCards ?? 0;
   const homeRedCards = match.homeRedCards ?? cardProjection.homeRedCards ?? 0;
   const awayRedCards = match.awayRedCards ?? cardProjection.awayRedCards ?? 0;
+
+  const isUserHome = isClubNameMatch(match.homeTeam, career?.clubName);
+  const isUserAway =
+    Boolean(career?.clubName) && isClubNameMatch(match.awayTeam, career?.clubName);
+  const playerStats = match.playerStats || [];
+  const playerTotalPasses = playerStats.reduce(
+    (acc, s) => acc + (s.totalPasses || 0),
+    0,
+  );
+  const playerPassesCompleted = playerStats.reduce((acc, s) => {
+    const total = s.totalPasses || 0;
+    if (total <= 0) return acc;
+    const missed = s.passesMissed || 0;
+    if (missed > 0) return acc + Math.max(0, total - missed);
+    if (s.passPrecision !== undefined && s.passPrecision < 100) {
+      return acc + Math.round((total * s.passPrecision) / 100);
+    }
+    return acc + total;
+  }, 0);
+
+  const homePasses = match.homePasses ?? (isUserHome ? playerTotalPasses : 0);
+  const awayPasses = match.awayPasses ?? (isUserAway ? playerTotalPasses : 0);
+  const homePassesCompleted =
+    match.homePassesCompleted ?? (isUserHome ? playerPassesCompleted : 0);
+  const awayPassesCompleted =
+    match.awayPassesCompleted ?? (isUserAway ? playerPassesCompleted : 0);
 
   const STATS_DATA: MixedStat[] = [
     {
@@ -55,8 +82,8 @@ export const MatchStatsTab = ({ match, career }: MatchStatsTabProps) => {
     {
       type: "standard",
       label: "Passes",
-      home: match.homePasses || 0,
-      away: match.awayPasses || 0,
+      home: homePasses,
+      away: awayPasses,
     },
     {
       type: "circular",
@@ -69,10 +96,12 @@ export const MatchStatsTab = ({ match, career }: MatchStatsTabProps) => {
     {
       type: "circular",
       label: "Precisão nos passes",
-      homeSuccess: match.homePassesCompleted || 0,
-      homeTotal: match.homePasses || 0,
-      awaySuccess: match.awayPassesCompleted || 0,
-      awayTotal: match.awayPasses || 0,
+      homeSuccess: homePassesCompleted,
+      homeTotal: homePasses,
+      awaySuccess: awayPassesCompleted,
+      awayTotal: awayPasses,
+      homePercentage: match.homePassAccuracy ?? undefined,
+      awayPercentage: match.awayPassAccuracy ?? undefined,
     },
     {
       type: "standard",

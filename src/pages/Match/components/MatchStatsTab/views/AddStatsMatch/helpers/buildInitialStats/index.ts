@@ -33,11 +33,16 @@ export const buildInitialStats = (
   );
 
   const userPasses = stats.reduce((acc, s) => acc + (s.totalPasses || 0), 0);
-  const userPassesMissed = stats.reduce(
-    (acc, s) => acc + (s.passesMissed || 0),
-    0,
-  );
-  const userPassesCompleted = Math.max(0, userPasses - userPassesMissed);
+  const userPassesCompleted = stats.reduce((acc, s) => {
+    const total = s.totalPasses || 0;
+    if (total <= 0) return acc;
+    const missed = s.passesMissed || 0;
+    if (missed > 0) return acc + Math.max(0, total - missed);
+    if (s.passPrecision !== undefined && s.passPrecision < 100) {
+      return acc + Math.round((total * s.passPrecision) / 100);
+    }
+    return acc + total;
+  }, 0);
 
   const userDefenses = stats.reduce((acc, s) => acc + (s.defenses || 0), 0);
   const userYellows = stats.reduce(
@@ -96,9 +101,11 @@ export const buildInitialStats = (
     awayPasses:
       safeStr(match.awayPasses) || (!isUserHome ? formatSum(userPasses) : ""),
     homePassAccuracy:
+      safeStr(match.homePassAccuracy) ||
       calcAcc(match.homePassesCompleted, match.homePasses) ||
       (isUserHome ? userPassAccuracy : ""),
     awayPassAccuracy:
+      safeStr(match.awayPassAccuracy) ||
       calcAcc(match.awayPassesCompleted, match.awayPasses) ||
       (!isUserHome ? userPassAccuracy : ""),
     homeDefenses:
