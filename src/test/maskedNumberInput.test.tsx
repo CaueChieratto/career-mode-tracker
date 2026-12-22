@@ -24,6 +24,7 @@ describe("MaskedNumberInput", () => {
       );
       const input = getByTestId(`input-${mode}`) as HTMLInputElement;
       expect(input.getAttribute("type")).toBe("number");
+      expect(input.getAttribute("inputmode")).toBeNull();
       unmount();
     });
   });

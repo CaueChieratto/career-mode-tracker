@@ -35,7 +35,7 @@ const FormField = ({
   const resolvedPlaceholder = activePlaceholderValue || field.placeholder;
   const resolvedInputMode =
     field.inputMode ??
-    (field.inputType === "number" || NUMERIC_TEXT_FIELDS.has(field.id)
+    (field.inputType !== "number" && NUMERIC_TEXT_FIELDS.has(field.id)
       ? "numeric"
       : undefined);
 

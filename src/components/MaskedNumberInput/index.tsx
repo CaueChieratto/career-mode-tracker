@@ -69,8 +69,6 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
     const hasActivePlaceholder = Boolean(activePlaceholderValue);
     const useHiddenNamedInput = isMasked || hasActivePlaceholder;
     const resolvedStep = step ?? (mode === "currency-compact" ? "any" : "1");
-    const resolvedInputMode =
-      mode === "currency-compact" ? "decimal" : "numeric";
     const effectiveName = name || id || "";
 
     const inputRef = useRef<HTMLInputElement>(null);
@@ -400,7 +398,6 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
             id={id}
             name={hasActivePlaceholder ? undefined : name}
             type="number"
-            inputMode={resolvedInputMode}
             step={resolvedStep}
             min={inputMin}
             max={inputMax}
@@ -464,7 +461,6 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
           id={id}
           name={undefined}
           type="number"
-          inputMode={resolvedInputMode}
           step={resolvedStep}
           value={rawValue}
           placeholder={activePlaceholderValue || placeholder}
