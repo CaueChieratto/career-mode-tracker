@@ -167,15 +167,35 @@ const PlayerDetailedStatsTab = ({
       ]);
     }
 
+    const defenseBars: EfficiencyBarItem[] = [];
+    if ((fullPlayerStats.totalTackles || 0) > 0) {
+      const pct = Math.round(
+        ((fullPlayerStats.tacklesCompleted || 0) /
+          fullPlayerStats.totalTackles) *
+          100,
+      );
+      defenseBars.push({
+        id: "eff_tackles",
+        label: "Precisão nas Divididas",
+        pct,
+      });
+    }
+
     const totalBalls =
       (fullPlayerStats.ballsRecovered || 0) + (fullPlayerStats.ballsLost || 0);
     if (totalBalls > 0) {
       const pct = Math.round(
         ((fullPlayerStats.ballsRecovered || 0) / totalBalls) * 100,
       );
-      efficiencyByCategory.set("defesa", [
-        { id: "eff_balls", label: "Recuperação vs Perda de Bola", pct },
-      ]);
+      defenseBars.push({
+        id: "eff_balls",
+        label: "Recuperação vs Perda de Bola",
+        pct,
+      });
+    }
+
+    if (defenseBars.length > 0) {
+      efficiencyByCategory.set("defesa", defenseBars);
     }
 
     return STAT_CATEGORIES_ORDER.filter(

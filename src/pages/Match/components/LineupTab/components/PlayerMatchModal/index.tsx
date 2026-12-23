@@ -61,17 +61,28 @@ export const PlayerMatchModal = ({
     {
       title: "Ataque",
       stats: [
+        {
+          label: "xG",
+          value: pStat?.xG !== undefined ? pStat.xG.toFixed(2) : "0.00",
+        },
         { label: "Finalizações", value: pStat?.totalFinishings || 0 },
         {
           label: "Finalizações certas",
           value: (pStat?.totalFinishings || 0) - (pStat?.finishingsMissed || 0),
         },
         { label: "Finalizações erradas", value: pStat?.finishingsMissed || 0 },
+        { label: "Impedimentos", value: pStat?.offsides || 0 },
+        { label: "Faltas sofridas", value: pStat?.foulsSuffered || 0 },
+        { label: "Pênaltis sofridos", value: pStat?.penaltiesWon || 0 },
       ],
     },
     {
       title: "Distribuição",
       stats: [
+        {
+          label: "xA",
+          value: pStat?.xA !== undefined ? pStat.xA.toFixed(2) : "0.00",
+        },
         { label: "Passes", value: pStat?.totalPasses || 0 },
         {
           label: "Passes certos",
@@ -79,10 +90,11 @@ export const PlayerMatchModal = ({
         },
         { label: "Passes errados", value: pStat?.passesMissed || 0 },
         {
-          label: "Passes decisivos",
+          label: "Passes importantes",
           value: pStat?.keyPasses || 0,
           hasInfo: true,
         },
+        { label: "Pré-assistências", value: pStat?.preAssists || 0 },
         { label: "Conduções", value: pStat?.totalDribbles || 0 },
         {
           label: "Conduções certas",
@@ -94,6 +106,12 @@ export const PlayerMatchModal = ({
     {
       title: "Defesa",
       stats: [
+        { label: "Divididas", value: pStat?.totalTackles || 0 },
+        {
+          label: "Divididas ganhas",
+          value: (pStat?.totalTackles || 0) - (pStat?.tacklesMissed || 0),
+        },
+        { label: "Divididas perdidas", value: pStat?.tacklesMissed || 0 },
         { label: "Bolas recuperadas", value: pStat?.ballsRecovered || 0 },
         { label: "Bolas perdidas", value: pStat?.ballsLost || 0 },
       ],
@@ -107,6 +125,8 @@ export const PlayerMatchModal = ({
             ? `${pStat.distanceKm.toFixed(1)}km`
             : "0.0km",
         },
+        { label: "Faltas cometidas", value: pStat?.foulsCommitted || 0 },
+        { label: "Pênaltis cometidos", value: pStat?.penaltiesCommitted || 0 },
         {
           label: "Cartões amarelos",
           value: countPlayerMatchCards(pStat).yellowCards,

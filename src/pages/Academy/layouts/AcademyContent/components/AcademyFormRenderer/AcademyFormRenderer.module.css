@@ -85,6 +85,12 @@
   font-weight: 500;
 }
 
+.grouped_input_active_placeholder::placeholder {
+  color: var(--blackColor);
+  font-weight: 600;
+  opacity: 1;
+}
+
 .grouped_input[type="number"] {
   appearance: textfield;
   -moz-appearance: textfield;

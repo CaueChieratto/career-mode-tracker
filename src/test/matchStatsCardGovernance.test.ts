@@ -115,8 +115,10 @@ describe("Governança Centralizada do MatchStatsCard via metricsRegistry", () =>
   });
 
   it("5. Quando todas as métricas de uma categoria são desativadas, a seção inteira é omitida", () => {
-    // Desativa todas as métricas de "Outros" (avgRating, yellowCards, redCards)
+    // Desativa todas as métricas de "Outros" (avgRating, foulsCommitted, penaltiesCommitted, yellowCards, redCards)
     METRICS_REGISTRY.avgRating.screens.matchStatsCard = false;
+    METRICS_REGISTRY.foulsCommitted.screens.matchStatsCard = false;
+    METRICS_REGISTRY.penaltiesCommitted.screens.matchStatsCard = false;
     METRICS_REGISTRY.yellowCards.screens.matchStatsCard = false;
     METRICS_REGISTRY.redCards.screens.matchStatsCard = false;
 

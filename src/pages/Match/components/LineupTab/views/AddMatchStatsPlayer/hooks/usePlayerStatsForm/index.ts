@@ -12,6 +12,7 @@ const PERCENTAGE_FIELD_IDS: readonly string[] = [
   "passPrecision",
   "finishingPrecision",
   "dribblePrecision",
+  "tacklePrecision",
 ];
 
 const RATING_FIELD_IDS: readonly string[] = ["rating", "xG", "xA"];
@@ -23,6 +24,8 @@ const PRECISION_FIELD_IDS: readonly string[] = [
   "finishingPrecision",
   "totalDribbles",
   "dribblePrecision",
+  "totalTackles",
+  "tacklePrecision",
 ];
 
 const isPlayerStatsSelectField = (key: string): boolean =>
@@ -149,6 +152,9 @@ export const usePlayerStatsForm = ({
             }),
             ...(updated.dribblesMissed !== undefined && {
               dribblesMissed: updated.dribblesMissed,
+            }),
+            ...(updated.tacklesMissed !== undefined && {
+              tacklesMissed: updated.tacklesMissed,
             }),
           };
         });

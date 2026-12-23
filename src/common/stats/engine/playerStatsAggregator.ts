@@ -44,6 +44,16 @@ interface PlayerInternalAccumulator {
   keyPasses: number;
   totalDribbles: number;
   dribblesMissed: number;
+  totalTackles: number;
+  tacklesMissed: number;
+  offsides: number;
+  foulsCommitted: number;
+  foulsSuffered: number;
+  penaltiesWon: number;
+  penaltiesCommitted: number;
+  xG: number;
+  xA: number;
+  preAssists: number;
   ballsRecovered: number;
   ballsLost: number;
   yellowCards: number;
@@ -137,6 +147,16 @@ export const aggregateAllPlayersStats = ({
           keyPasses: 0,
           totalDribbles: 0,
           dribblesMissed: 0,
+          totalTackles: 0,
+          tacklesMissed: 0,
+          offsides: 0,
+          foulsCommitted: 0,
+          foulsSuffered: 0,
+          penaltiesWon: 0,
+          penaltiesCommitted: 0,
+          xG: 0,
+          xA: 0,
+          preAssists: 0,
           ballsRecovered: 0,
           ballsLost: 0,
           yellowCards: 0,
@@ -206,6 +226,16 @@ export const aggregateAllPlayersStats = ({
         acc.keyPasses += pStat.keyPasses || 0;
         acc.totalDribbles += pStat.totalDribbles || 0;
         acc.dribblesMissed += pStat.dribblesMissed || 0;
+        acc.totalTackles += pStat.totalTackles || 0;
+        acc.tacklesMissed += pStat.tacklesMissed || 0;
+        acc.offsides += pStat.offsides || 0;
+        acc.foulsCommitted += pStat.foulsCommitted || 0;
+        acc.foulsSuffered += pStat.foulsSuffered || 0;
+        acc.penaltiesWon += pStat.penaltiesWon || 0;
+        acc.penaltiesCommitted += pStat.penaltiesCommitted || 0;
+        acc.xG += pStat.xG || 0;
+        acc.xA += pStat.xA || 0;
+        acc.preAssists += pStat.preAssists || 0;
         acc.ballsRecovered += pStat.ballsRecovered || 0;
         acc.ballsLost += pStat.ballsLost || 0;
         const { yellowCards: matchYellows, redCards: matchReds } =
@@ -233,6 +263,7 @@ export const aggregateAllPlayersStats = ({
     const onTargetFinishings = acc.totalFinishings - acc.finishingsMissed;
     const completedPasses = acc.totalPasses - acc.passesMissed;
     const completedDribbles = acc.totalDribbles - acc.dribblesMissed;
+    const completedTackles = acc.totalTackles - acc.tacklesMissed;
     const goalParticipations = acc.goals + acc.assists;
 
     return {
@@ -290,6 +321,39 @@ export const aggregateAllPlayersStats = ({
       dribblesMissed: acc.dribblesMissed,
       dribblesMissedPerGame: perGame(acc.dribblesMissed),
       dribblesMissedPer90: per90(acc.dribblesMissed),
+      totalTackles: acc.totalTackles,
+      tacklesPerGame: perGame(acc.totalTackles),
+      tacklesPer90: per90(acc.totalTackles),
+      tacklesCompleted: completedTackles,
+      tacklesCompletedPerGame: perGame(completedTackles),
+      tacklesCompletedPer90: per90(completedTackles),
+      tacklesMissed: acc.tacklesMissed,
+      tacklesMissedPerGame: perGame(acc.tacklesMissed),
+      tacklesMissedPer90: per90(acc.tacklesMissed),
+      offsides: acc.offsides,
+      offsidesPerGame: perGame(acc.offsides),
+      offsidesPer90: per90(acc.offsides),
+      foulsCommitted: acc.foulsCommitted,
+      foulsCommittedPerGame: perGame(acc.foulsCommitted),
+      foulsCommittedPer90: per90(acc.foulsCommitted),
+      foulsSuffered: acc.foulsSuffered,
+      foulsSufferedPerGame: perGame(acc.foulsSuffered),
+      foulsSufferedPer90: per90(acc.foulsSuffered),
+      penaltiesWon: acc.penaltiesWon,
+      penaltiesWonPerGame: perGame(acc.penaltiesWon),
+      penaltiesWonPer90: per90(acc.penaltiesWon),
+      penaltiesCommitted: acc.penaltiesCommitted,
+      penaltiesCommittedPerGame: perGame(acc.penaltiesCommitted),
+      penaltiesCommittedPer90: per90(acc.penaltiesCommitted),
+      xG: acc.xG,
+      xGPerGame: perGame(acc.xG),
+      xGPer90: per90(acc.xG),
+      xA: acc.xA,
+      xAPerGame: perGame(acc.xA),
+      xAPer90: per90(acc.xA),
+      preAssists: acc.preAssists,
+      preAssistsPerGame: perGame(acc.preAssists),
+      preAssistsPer90: per90(acc.preAssists),
       ballsRecovered: acc.ballsRecovered,
       ballsRecoveredPerGame: perGame(acc.ballsRecovered),
       ballsRecoveredPer90: per90(acc.ballsRecovered),
@@ -375,6 +439,16 @@ export const aggregateSinglePlayerStats = (
   let finishingsMissed = 0;
   let totalDribbles = 0;
   let dribblesMissed = 0;
+  let totalTackles = 0;
+  let tacklesMissed = 0;
+  let offsides = 0;
+  let foulsCommitted = 0;
+  let foulsSuffered = 0;
+  let penaltiesWon = 0;
+  let penaltiesCommitted = 0;
+  let xG = 0;
+  let xA = 0;
+  let preAssists = 0;
   let keyPasses = 0;
   let ballsRecovered = 0;
   let ballsLost = 0;
@@ -413,6 +487,16 @@ export const aggregateSinglePlayerStats = (
         finishingsMissed += pStat.finishingsMissed || 0;
         totalDribbles += pStat.totalDribbles || 0;
         dribblesMissed += pStat.dribblesMissed || 0;
+        totalTackles += pStat.totalTackles || 0;
+        tacklesMissed += pStat.tacklesMissed || 0;
+        offsides += pStat.offsides || 0;
+        foulsCommitted += pStat.foulsCommitted || 0;
+        foulsSuffered += pStat.foulsSuffered || 0;
+        penaltiesWon += pStat.penaltiesWon || 0;
+        penaltiesCommitted += pStat.penaltiesCommitted || 0;
+        xG += pStat.xG || 0;
+        xA += pStat.xA || 0;
+        preAssists += pStat.preAssists || 0;
         keyPasses += pStat.keyPasses || 0;
         ballsRecovered += pStat.ballsRecovered || 0;
         ballsLost += pStat.ballsLost || 0;
@@ -434,6 +518,7 @@ export const aggregateSinglePlayerStats = (
   const onTargetFinishings = totalFinishings - finishingsMissed;
   const completedPasses = totalPasses - passesMissed;
   const completedDribbles = totalDribbles - dribblesMissed;
+  const completedTackles = totalTackles - tacklesMissed;
 
   return {
     player,
@@ -505,6 +590,39 @@ export const aggregateSinglePlayerStats = (
     dribblesMissed,
     dribblesMissedPerGame: perGame(dribblesMissed),
     dribblesMissedPer90: per90(dribblesMissed),
+    totalTackles,
+    tacklesPerGame: perGame(totalTackles),
+    tacklesPer90: per90(totalTackles),
+    tacklesCompleted: completedTackles,
+    tacklesCompletedPerGame: perGame(completedTackles),
+    tacklesCompletedPer90: per90(completedTackles),
+    tacklesMissed,
+    tacklesMissedPerGame: perGame(tacklesMissed),
+    tacklesMissedPer90: per90(tacklesMissed),
+    offsides,
+    offsidesPerGame: perGame(offsides),
+    offsidesPer90: per90(offsides),
+    foulsCommitted,
+    foulsCommittedPerGame: perGame(foulsCommitted),
+    foulsCommittedPer90: per90(foulsCommitted),
+    foulsSuffered,
+    foulsSufferedPerGame: perGame(foulsSuffered),
+    foulsSufferedPer90: per90(foulsSuffered),
+    penaltiesWon,
+    penaltiesWonPerGame: perGame(penaltiesWon),
+    penaltiesWonPer90: per90(penaltiesWon),
+    penaltiesCommitted,
+    penaltiesCommittedPerGame: perGame(penaltiesCommitted),
+    penaltiesCommittedPer90: per90(penaltiesCommitted),
+    xG,
+    xGPerGame: perGame(xG),
+    xGPer90: per90(xG),
+    xA,
+    xAPerGame: perGame(xA),
+    xAPer90: per90(xA),
+    preAssists,
+    preAssistsPerGame: perGame(preAssists),
+    preAssistsPer90: per90(preAssists),
 
     ballsRecovered,
     ballsRecoveredPerGame: perGame(ballsRecovered),

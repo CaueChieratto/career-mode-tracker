@@ -104,6 +104,7 @@ export const AcademyFormRenderer = ({
       fieldType,
       numberMode,
       maxDigits,
+      activePlaceholderValue,
       ...inputProps
     } = field;
 
@@ -117,7 +118,14 @@ export const AcademyFormRenderer = ({
           value={field.value}
           defaultValue={field.defaultValue}
           placeholder={field.placeholder}
-          className={isGrouped ? Styles.grouped_input : FormInputStyles.maskedInput}
+          activePlaceholderValue={isGrouped ? activePlaceholderValue : undefined}
+          className={
+            isGrouped
+              ? activePlaceholderValue
+                ? `${Styles.grouped_input} ${Styles.grouped_input_active_placeholder}`
+                : Styles.grouped_input
+              : FormInputStyles.maskedInput
+          }
           disabled={field.disabled}
           required={field.required}
           min={field.min}
@@ -153,7 +161,15 @@ export const AcademyFormRenderer = ({
       return (
         <div className={FormSectionStyles.grouped_cell} key={field.name}>
           <label className={FormSectionStyles.grouped_label}>{label}</label>
-          <input {...inputProps} className={Styles.grouped_input} />
+          <input
+            {...inputProps}
+            placeholder={activePlaceholderValue || inputProps.placeholder}
+            className={
+              activePlaceholderValue
+                ? `${Styles.grouped_input} ${Styles.grouped_input_active_placeholder}`
+                : Styles.grouped_input
+            }
+          />
         </div>
       );
     }

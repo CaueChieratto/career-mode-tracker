@@ -1,5 +1,6 @@
 import { UnifiedCardConfig } from "../types";
 import {
+  formatDec,
   formatTotal,
   formatTotalParts,
   formatFrequency,
@@ -172,6 +173,132 @@ export const ataqueCards: UnifiedCardConfig[] = [
         format: (v) => formatPer90(v, "chute para fora", "chutes para fora"),
         formatParts: (v) =>
           formatPer90Parts(v, "chute para fora", "chutes para fora"),
+      },
+    ],
+  },
+  {
+    id: "xG",
+    title: "xG (Gols Esperados)",
+    category: "ataque",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "xG",
+        format: (v) => `${formatDec(v)} xG`,
+        formatParts: (v) => ({ value: `${formatDec(v)} xG` }),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "xGPerGame",
+        format: (v) => `${formatDec(v)} xG por partida`,
+        formatParts: (v) => ({
+          value: `${formatDec(v)} xG`,
+          description: "por partida",
+        }),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "xGPer90",
+        format: (v) => `${formatDec(v)} xG a cada 90 minutos`,
+        formatParts: (v) => ({
+          value: `${formatDec(v)} xG`,
+          description: "a cada 90 min",
+        }),
+      },
+    ],
+  },
+  {
+    id: "offsides",
+    title: "Impedimentos",
+    category: "ataque",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "offsides",
+        format: (v) => formatTotal(v, "impedimento", "impedimentos"),
+        formatParts: (v) => formatTotalParts(v, "impedimento", "impedimentos"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "offsidesPerGame",
+        format: (v) => formatPerGame(v, "impedimento", "impedimentos"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "impedimento", "impedimentos"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "offsidesPer90",
+        format: (v) => formatPer90(v, "impedimento", "impedimentos"),
+        formatParts: (v) => formatPer90Parts(v, "impedimento", "impedimentos"),
+      },
+    ],
+  },
+  {
+    id: "foulsSuffered",
+    title: "Faltas Sofridas",
+    category: "ataque",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "foulsSuffered",
+        format: (v) => formatTotal(v, "falta sofrida", "faltas sofridas"),
+        formatParts: (v) =>
+          formatTotalParts(v, "falta sofrida", "faltas sofridas"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "foulsSufferedPerGame",
+        format: (v) => formatPerGame(v, "falta sofrida", "faltas sofridas"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "falta sofrida", "faltas sofridas"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "foulsSufferedPer90",
+        format: (v) => formatPer90(v, "falta sofrida", "faltas sofridas"),
+        formatParts: (v) =>
+          formatPer90Parts(v, "falta sofrida", "faltas sofridas"),
+      },
+    ],
+  },
+  {
+    id: "penaltiesWon",
+    title: "Pênaltis Sofridos",
+    category: "ataque",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "penaltiesWon",
+        format: (v) => formatTotal(v, "pênalti sofrido", "pênaltis sofridos"),
+        formatParts: (v) =>
+          formatTotalParts(v, "pênalti sofrido", "pênaltis sofridos"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "penaltiesWonPerGame",
+        format: (v) =>
+          formatPerGame(v, "pênalti sofrido", "pênaltis sofridos"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "pênalti sofrido", "pênaltis sofridos"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "penaltiesWonPer90",
+        format: (v) => formatPer90(v, "pênalti sofrido", "pênaltis sofridos"),
+        formatParts: (v) =>
+          formatPer90Parts(v, "pênalti sofrido", "pênaltis sofridos"),
       },
     ],
   },

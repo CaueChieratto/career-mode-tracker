@@ -623,6 +623,10 @@ describe("Cálculos de Stats e Curiosidades - Suíte de Testes Automatizados", (
         "totalFinishings",
         "finishingsOnTarget",
         "finishingsMissed",
+        "xG",
+        "offsides",
+        "foulsSuffered",
+        "penaltiesWon",
       ]);
     });
 
@@ -636,6 +640,8 @@ describe("Cálculos de Stats e Curiosidades - Suíte de Testes Automatizados", (
         "passesCompleted",
         "passesMissed",
         "keyPasses",
+        "xA",
+        "preAssists",
       ]);
     });
 

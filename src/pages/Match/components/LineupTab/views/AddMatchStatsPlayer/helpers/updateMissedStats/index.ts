@@ -41,5 +41,10 @@ export const updateMissedStats = (
     updatedValues.dribblePrecision,
   );
 
+  updatedValues.tacklesMissed = calculateMissedValue(
+    updatedValues.totalTackles,
+    updatedValues.tacklePrecision,
+  );
+
   return updatedValues;
 };

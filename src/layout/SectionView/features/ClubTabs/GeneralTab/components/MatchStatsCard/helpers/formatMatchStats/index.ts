@@ -69,6 +69,21 @@ export const formatMatchStats = (
           value: avgFinishingsOffTarget,
           metricId: "finishingsMissed",
         },
+        {
+          name: "Impedimentos por jogo",
+          value: avg(stats.totalOffsides ?? 0),
+          metricId: "offsides",
+        },
+        {
+          name: "Faltas sofridas por jogo",
+          value: avg(stats.totalFoulsSuffered ?? 0),
+          metricId: "foulsSuffered",
+        },
+        {
+          name: "Pênaltis sofridos",
+          value: stats.totalPenaltiesWon ?? 0,
+          metricId: "penaltiesWon",
+        },
       ],
     },
     {
@@ -92,6 +107,11 @@ export const formatMatchStats = (
           name: "Passes decisivos por jogo",
           value: avg(stats.totalKeyPasses),
           metricId: "keyPasses",
+        },
+        {
+          name: "Pré-assistências",
+          value: stats.totalPreAssists ?? 0,
+          metricId: "preAssists",
         },
       ],
     },
@@ -121,12 +141,32 @@ export const formatMatchStats = (
           value: avg(stats.totalBallsLost),
           metricId: "ballsLost",
         },
+        {
+          name: "Divididas por jogo",
+          value: avg(stats.totalTackles ?? 0),
+          metricId: "totalTackles",
+        },
+        {
+          name: "Divididas ganhas por jogo",
+          value: avg(stats.totalTacklesCompleted ?? 0),
+          metricId: "tacklesCompleted",
+        },
       ],
     },
     {
       title: "Outros",
       stats: [
         { name: "Nota média do time", value: avgRating, metricId: "avgRating" },
+        {
+          name: "Faltas cometidas por jogo",
+          value: avg(stats.totalFoulsCommitted ?? 0),
+          metricId: "foulsCommitted",
+        },
+        {
+          name: "Pênaltis cometidos",
+          value: stats.totalPenaltiesCommitted ?? 0,
+          metricId: "penaltiesCommitted",
+        },
         {
           name: "Cartões amarelos",
           value: `${stats.totalYellowCards} (${avg(stats.totalYellowCards)})`,

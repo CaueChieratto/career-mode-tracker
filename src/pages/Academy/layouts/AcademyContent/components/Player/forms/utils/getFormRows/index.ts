@@ -51,6 +51,10 @@ export const getFormRows = ({
       isPlaceholderMode && initialData?.age !== undefined
         ? String(initialData.age)
         : texts.agePlaceholder,
+    activePlaceholderValue:
+      isPlaceholderMode && initialData?.age !== undefined
+        ? String(initialData.age)
+        : undefined,
     type: "number",
     required: !isPlaceholderMode,
     min: 13,
@@ -72,6 +76,8 @@ export const getFormRows = ({
       isPlaceholderMode && birthDateDefault
         ? birthDateDefault
         : texts.birthDatePlaceholder || "DD/MM/AAAA",
+    activePlaceholderValue:
+      isPlaceholderMode && birthDateDefault ? birthDateDefault : undefined,
     numberMode: "date-full",
     maxDigits: 8,
     maxLength: 10,
@@ -86,6 +92,10 @@ export const getFormRows = ({
       isPlaceholderMode && initialData?.shirtNumber !== undefined
         ? String(initialData.shirtNumber)
         : texts.shirtNumberPlaceholder || "Ex: 10",
+    activePlaceholderValue:
+      isPlaceholderMode && initialData?.shirtNumber !== undefined
+        ? String(initialData.shirtNumber)
+        : undefined,
     type: "number",
     min: 1,
     max: 99,
@@ -101,6 +111,8 @@ export const getFormRows = ({
       isPlaceholderMode && initialData?.name
         ? initialData.name
         : texts.namePlaceholder,
+    activePlaceholderValue:
+      isPlaceholderMode && initialData?.name ? initialData.name : undefined,
     type: "text",
     required: !isPlaceholderMode,
     defaultValue: isPlaceholderMode ? undefined : initialData?.name,
@@ -152,6 +164,10 @@ export const getFormRows = ({
       isPlaceholderMode && initialData?.overall !== undefined
         ? String(initialData.overall)
         : texts.overallPlaceholder,
+    activePlaceholderValue:
+      isPlaceholderMode && initialData?.overall !== undefined
+        ? String(initialData.overall)
+        : undefined,
     type: "number",
     required: !isPlaceholderMode,
     min: 30,
@@ -167,6 +183,10 @@ export const getFormRows = ({
       isPlaceholderMode && initialData?.potential
         ? String(initialData.potential)
         : texts.potentialPlaceholder,
+    activePlaceholderValue:
+      isPlaceholderMode && initialData?.potential
+        ? String(initialData.potential)
+        : undefined,
     numberMode: "range-pair",
     maxDigits: 4,
     required: !isPlaceholderMode,
@@ -182,6 +202,10 @@ export const getFormRows = ({
       isPlaceholderMode && initialData?.height !== undefined
         ? String(initialData.height)
         : texts.heightPlaceholder,
+    activePlaceholderValue:
+      isPlaceholderMode && initialData?.height !== undefined
+        ? String(initialData.height)
+        : undefined,
     type: "number",
     required: !isPlaceholderMode,
     min: 100,
@@ -197,6 +221,10 @@ export const getFormRows = ({
       isPlaceholderMode && initialData?.weight !== undefined
         ? String(initialData.weight)
         : texts.weightPlaceholder,
+    activePlaceholderValue:
+      isPlaceholderMode && initialData?.weight !== undefined
+        ? String(initialData.weight)
+        : undefined,
     type: "number",
     required: !isPlaceholderMode,
     min: 1,
@@ -213,6 +241,8 @@ export const getFormRows = ({
       isPlaceholderMode && arrivalDefault
         ? arrivalDefault
         : texts.arrivalDatePlaceholder,
+    activePlaceholderValue:
+      isPlaceholderMode && arrivalDefault ? arrivalDefault : undefined,
     numberMode: "date-short",
     maxDigits: 4,
     required: !isPlaceholderMode,
@@ -230,6 +260,9 @@ export const getFormRows = ({
     placeholder: hasInitialEvolutionDate
       ? String(initialData?.evolutionDate)
       : texts.evolutionDatePlaceholder,
+    activePlaceholderValue: hasInitialEvolutionDate
+      ? String(initialData?.evolutionDate)
+      : undefined,
     numberMode: "date-short",
     maxDigits: 4,
     required: !hasInitialEvolutionDate,

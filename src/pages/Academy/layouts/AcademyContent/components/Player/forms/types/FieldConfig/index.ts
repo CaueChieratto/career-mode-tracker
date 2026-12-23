@@ -4,6 +4,7 @@ export type FieldConfig = {
   name: string;
   label: string;
   placeholder: string;
+  activePlaceholderValue?: string;
   fieldType?: "input" | "select" | "searchable-select";
   type?: string;
   numberMode?: NumberInputMode;

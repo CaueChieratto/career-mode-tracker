@@ -25,7 +25,18 @@ export interface PlayerMatchStat {
   totalDribbles?: number;
   dribblePrecision?: number;
   dribblesMissed?: number;
+  totalTackles?: number;
+  tacklePrecision?: number;
+  tacklesMissed?: number;
   keyPasses?: number;
+  preAssists?: number;
+  xG?: number;
+  xA?: number;
+  offsides?: number;
+  foulsCommitted?: number;
+  foulsSuffered?: number;
+  penaltiesWon?: number;
+  penaltiesCommitted?: number;
   ballsRecovered?: number;
   ballsLost?: number;
   ownGoals?: number;

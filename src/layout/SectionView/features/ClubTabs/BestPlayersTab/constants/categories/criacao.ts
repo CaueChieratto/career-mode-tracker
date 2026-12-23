@@ -1,5 +1,6 @@
 import { UnifiedCardConfig } from "../types";
 import {
+  formatDec,
   formatTotal,
   formatTotalParts,
   formatFrequency,
@@ -138,32 +139,98 @@ export const criacaoCards: UnifiedCardConfig[] = [
   },
   {
     id: "keyPasses",
-    title: "Passes Decisivos",
+    title: "Passes Importantes",
     category: "criacao",
     tabs: [
       {
         id: "totals",
         label: "Totais",
         key: "keyPasses",
-        format: (v) => formatTotal(v, "passe decisivo", "passes decisivos"),
+        format: (v) => formatTotal(v, "passe importante", "passes importantes"),
         formatParts: (v) =>
-          formatTotalParts(v, "passe decisivo", "passes decisivos"),
+          formatTotalParts(v, "passe importante", "passes importantes"),
       },
       {
         id: "perGame",
         label: "Por Jogo",
         key: "keyPassesPerGame",
-        format: (v) => formatPerGame(v, "passe decisivo", "passes decisivos"),
+        format: (v) => formatPerGame(v, "passe importante", "passes importantes"),
         formatParts: (v) =>
-          formatPerGameParts(v, "passe decisivo", "passes decisivos"),
+          formatPerGameParts(v, "passe importante", "passes importantes"),
       },
       {
         id: "per90",
         label: "Por 90 min",
         key: "keyPassesPer90",
-        format: (v) => formatPer90(v, "passe decisivo", "passes decisivos"),
+        format: (v) => formatPer90(v, "passe importante", "passes importantes"),
         formatParts: (v) =>
-          formatPer90Parts(v, "passe decisivo", "passes decisivos"),
+          formatPer90Parts(v, "passe importante", "passes importantes"),
+      },
+    ],
+  },
+  {
+    id: "xA",
+    title: "xA (Assistências Esperadas)",
+    category: "criacao",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "xA",
+        format: (v) => `${formatDec(v)} xA`,
+        formatParts: (v) => ({ value: `${formatDec(v)} xA` }),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "xAPerGame",
+        format: (v) => `${formatDec(v)} xA por partida`,
+        formatParts: (v) => ({
+          value: `${formatDec(v)} xA`,
+          description: "por partida",
+        }),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "xAPer90",
+        format: (v) => `${formatDec(v)} xA a cada 90 minutos`,
+        formatParts: (v) => ({
+          value: `${formatDec(v)} xA`,
+          description: "a cada 90 min",
+        }),
+      },
+    ],
+  },
+  {
+    id: "preAssists",
+    title: "Pré-Assistências",
+    category: "criacao",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "preAssists",
+        format: (v) => formatTotal(v, "pré-assistência", "pré-assistências"),
+        formatParts: (v) =>
+          formatTotalParts(v, "pré-assistência", "pré-assistências"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "preAssistsPerGame",
+        format: (v) =>
+          formatPerGame(v, "pré-assistência", "pré-assistências"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "pré-assistência", "pré-assistências"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "preAssistsPer90",
+        format: (v) => formatPer90(v, "pré-assistência", "pré-assistências"),
+        formatParts: (v) =>
+          formatPer90Parts(v, "pré-assistência", "pré-assistências"),
       },
     ],
   },

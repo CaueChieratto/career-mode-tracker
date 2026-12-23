@@ -23,6 +23,14 @@ export interface AggregatedStats {
   totalBallsRecovered: number;
   totalBallsLost: number;
   totalKeyPasses: number;
+  totalPreAssists?: number;
+  totalTackles?: number;
+  totalTacklesCompleted?: number;
+  totalOffsides?: number;
+  totalFoulsCommitted?: number;
+  totalFoulsSuffered?: number;
+  totalPenaltiesWon?: number;
+  totalPenaltiesCommitted?: number;
   wins: number;
   draws: number;
   losses: number;
@@ -55,6 +63,14 @@ export const calculateMatchStats = (
     totalBallsRecovered: 0,
     totalBallsLost: 0,
     totalKeyPasses: 0,
+    totalPreAssists: 0,
+    totalTackles: 0,
+    totalTacklesCompleted: 0,
+    totalOffsides: 0,
+    totalFoulsCommitted: 0,
+    totalFoulsSuffered: 0,
+    totalPenaltiesWon: 0,
+    totalPenaltiesCommitted: 0,
     wins: 0,
     draws: 0,
     losses: 0,
@@ -142,6 +158,21 @@ export const calculateMatchStats = (
       match.playerStats.forEach((p) => {
         stats.totalAssists += p.assists ?? 0;
         stats.totalKeyPasses += p.keyPasses ?? 0;
+        stats.totalPreAssists = (stats.totalPreAssists ?? 0) + (p.preAssists ?? 0);
+        const tackles = p.totalTackles ?? 0;
+        const tacklesMissed = p.tacklesMissed ?? 0;
+        stats.totalTackles = (stats.totalTackles ?? 0) + tackles;
+        stats.totalTacklesCompleted =
+          (stats.totalTacklesCompleted ?? 0) + Math.max(0, tackles - tacklesMissed);
+        stats.totalOffsides = (stats.totalOffsides ?? 0) + (p.offsides ?? 0);
+        stats.totalFoulsCommitted =
+          (stats.totalFoulsCommitted ?? 0) + (p.foulsCommitted ?? 0);
+        stats.totalFoulsSuffered =
+          (stats.totalFoulsSuffered ?? 0) + (p.foulsSuffered ?? 0);
+        stats.totalPenaltiesWon =
+          (stats.totalPenaltiesWon ?? 0) + (p.penaltiesWon ?? 0);
+        stats.totalPenaltiesCommitted =
+          (stats.totalPenaltiesCommitted ?? 0) + (p.penaltiesCommitted ?? 0);
         stats.totalBallsRecovered += p.ballsRecovered ?? 0;
         stats.totalBallsLost += p.ballsLost ?? 0;
 

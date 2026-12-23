@@ -65,4 +65,69 @@ export const disciplinaCards: UnifiedCardConfig[] = [
       },
     ],
   },
+  {
+    id: "foulsCommitted",
+    title: "Faltas Cometidas",
+    category: "disciplina",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "foulsCommitted",
+        format: (v) => formatTotal(v, "falta cometida", "faltas cometidas"),
+        formatParts: (v) =>
+          formatTotalParts(v, "falta cometida", "faltas cometidas"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "foulsCommittedPerGame",
+        format: (v) => formatPerGame(v, "falta cometida", "faltas cometidas"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "falta cometida", "faltas cometidas"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "foulsCommittedPer90",
+        format: (v) => formatPer90(v, "falta cometida", "faltas cometidas"),
+        formatParts: (v) =>
+          formatPer90Parts(v, "falta cometida", "faltas cometidas"),
+      },
+    ],
+  },
+  {
+    id: "penaltiesCommitted",
+    title: "Pênaltis Cometidos",
+    category: "disciplina",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "penaltiesCommitted",
+        format: (v) =>
+          formatTotal(v, "pênalti cometido", "pênaltis cometidos"),
+        formatParts: (v) =>
+          formatTotalParts(v, "pênalti cometido", "pênaltis cometidos"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "penaltiesCommittedPerGame",
+        format: (v) =>
+          formatPerGame(v, "pênalti cometido", "pênaltis cometidos"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "pênalti cometido", "pênaltis cometidos"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "penaltiesCommittedPer90",
+        format: (v) =>
+          formatPer90(v, "pênalti cometido", "pênaltis cometidos"),
+        formatParts: (v) =>
+          formatPer90Parts(v, "pênalti cometido", "pênaltis cometidos"),
+      },
+    ],
+  },
 ];
