@@ -83,6 +83,13 @@ export const useLineup = (
       return;
     }
 
+    const isSeasonTemporarilyUnhydrated =
+      !Array.isArray(season.matches) && (season.players || []).length === 0;
+
+    if (!contextChanged && isSeasonTemporarilyUnhydrated) {
+      return;
+    }
+
     const nextFormation = resolveInitialFormation(initialLineup);
     const nextLineup = resolveInitialState(nextFormation, season, initialLineup);
 

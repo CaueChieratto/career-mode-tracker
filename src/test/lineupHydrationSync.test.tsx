@@ -231,4 +231,82 @@ describe("useLineup - sincronização após hidratação de season.players", () 
     expect(result.current.selectedFormation.name).toBe("4-4-2");
     expect(result.current.lineup.goalkeeper.player?.id).toBe("gavi");
   });
+
+  it("não zera uma escalação já preenchida ao receber temporada temporariamente desidratada", () => {
+    const hydratedSeason = {
+      id: "s1",
+      seasonNumber: 1,
+      players: [yamal, pedri],
+      matches: [],
+    } as unknown as ClubData;
+
+    const unhydratedSeason = {
+      id: "s1",
+      seasonNumber: 1,
+      players: [],
+    } as unknown as ClubData;
+
+    const { result, rerender } = renderHook(
+      ({ season, initialLineup, matchId }) =>
+        useLineup(season, initialLineup, matchId),
+      {
+        initialProps: {
+          season: hydratedSeason,
+          initialLineup: savedLineup433,
+          matchId: "m1",
+        },
+      },
+    );
+
+    expect(countAssigned(result.current.lineup)).toBe(2);
+
+    // Recebe temporada temporariamente desidratada (matches undefined, players [])
+    rerender({
+      season: unhydratedSeason,
+      initialLineup: savedLineup433,
+      matchId: "m1",
+    });
+
+    // Os jogadores devem permanecer no estado interno sem piscar para vazio
+    expect(countAssigned(result.current.lineup)).toBe(2);
+    expect(result.current.lineup.goalkeeper.player?.id).toBe("yamal");
+  });
+
+  it("sincroniza corretamente uma escalação intencionalmente vazia quando a temporada está hidratada", () => {
+    const hydratedSeason = {
+      id: "s1",
+      seasonNumber: 1,
+      players: [yamal, pedri],
+      matches: [],
+    } as unknown as ClubData;
+
+    const emptySavedLineup: SavedLineup = {
+      formation: "4-3-3",
+      goalkeeper: { slotId: "gk-0", playerId: null, playerName: null },
+      lines: [],
+      bench: [],
+    };
+
+    const { result, rerender } = renderHook(
+      ({ season, initialLineup, matchId }) =>
+        useLineup(season, initialLineup, matchId),
+      {
+        initialProps: {
+          season: hydratedSeason,
+          initialLineup: savedLineup433,
+          matchId: "m1",
+        },
+      },
+    );
+
+    expect(countAssigned(result.current.lineup)).toBe(2);
+
+    rerender({
+      season: hydratedSeason,
+      initialLineup: emptySavedLineup,
+      matchId: "m1",
+    });
+
+    expect(countAssigned(result.current.lineup)).toBe(0);
+  });
 });

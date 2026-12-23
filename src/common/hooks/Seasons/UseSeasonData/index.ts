@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ClubData } from "../../../interfaces/club/clubData";
 import { useCareers } from "../../Career/UseCareer";
 
 export const useSeasonData = (careerId?: string, seasonId?: string) => {
@@ -15,15 +16,37 @@ export const useSeasonData = (careerId?: string, seasonId?: string) => {
     [career, seasonId],
   );
 
-  const isSeasonHydrated = Boolean(
+  const contextKey = `${careerId ?? ""}:${seasonId ?? ""}`;
+  const lastHydratedRef = useRef<{ key: string; season: ClubData } | null>(
+    null,
+  );
+  const [hydrationFailedKey, setHydrationFailedKey] = useState<string | null>(
+    null,
+  );
+
+  if (lastHydratedRef.current && lastHydratedRef.current.key !== contextKey) {
+    lastHydratedRef.current = null;
+  }
+
+  const isRawSeasonHydrated = Boolean(
     season && Array.isArray(season.matches) && Array.isArray(season.players),
   );
 
+  if (isRawSeasonHydrated && season && careerId && seasonId) {
+    lastHydratedRef.current = { key: contextKey, season };
+  } else if (!loading && (!career || !season)) {
+    lastHydratedRef.current = null;
+  }
+
   const needsHydration = Boolean(
-    career && season && !isSeasonHydrated && ensureSeasonHydrated,
+    career && season && !isRawSeasonHydrated && ensureSeasonHydrated,
   );
 
   const [hydrating, setHydrating] = useState(false);
+
+  useEffect(() => {
+    setHydrationFailedKey((prev) => (prev === contextKey ? prev : null));
+  }, [contextKey]);
 
   useEffect(() => {
     if (!career?.id || !seasonId || !needsHydration || !ensureSeasonHydrated) {
@@ -33,10 +56,20 @@ export const useSeasonData = (careerId?: string, seasonId?: string) => {
 
     let active = true;
     setHydrating(true);
+    setHydrationFailedKey((prev) => (prev === contextKey ? null : prev));
 
     Promise.resolve(ensureSeasonHydrated(career.id, seasonId))
+      .then((hydrated) => {
+        if (active && hydrated) {
+          setHydrationFailedKey(null);
+        }
+      })
       .catch((error) => {
         console.error("Erro ao hidratar dados da temporada:", error);
+        if (active) {
+          lastHydratedRef.current = null;
+          setHydrationFailedKey(contextKey);
+        }
       })
       .finally(() => {
         if (active) setHydrating(false);
@@ -45,24 +78,47 @@ export const useSeasonData = (careerId?: string, seasonId?: string) => {
     return () => {
       active = false;
     };
-  }, [career?.id, seasonId, needsHydration, ensureSeasonHydrated]);
+  }, [career?.id, seasonId, contextKey, needsHydration, ensureSeasonHydrated]);
 
   const storeHydrationStatus =
     careerId && seasonId
       ? hydrationByCareer?.[careerId]?.[seasonId]
       : undefined;
 
+  const hasHydrationError =
+    storeHydrationStatus === "error" || hydrationFailedKey === contextKey;
+
+  if (hasHydrationError) {
+    lastHydratedRef.current = null;
+  }
+
   const isHydrating =
     Boolean(ensureSeasonHydrated) &&
     (hydrating ||
       storeHydrationStatus === "hydrating" ||
-      (needsHydration && storeHydrationStatus !== "error"));
+      (needsHydration && !hasHydrationError));
+
+  const preservedSeason =
+    !isRawSeasonHydrated &&
+    season &&
+    isHydrating &&
+    !hasHydrationError &&
+    lastHydratedRef.current?.key === contextKey
+      ? lastHydratedRef.current.season
+      : undefined;
+
+  const effectiveSeason = preservedSeason ?? season;
+  const effectiveIsSeasonHydrated = Boolean(
+    effectiveSeason &&
+      Array.isArray(effectiveSeason.matches) &&
+      Array.isArray(effectiveSeason.players),
+  );
 
   return {
     career,
-    season,
-    loading: loading || isHydrating,
+    season: effectiveSeason,
+    loading: loading || (isHydrating && !preservedSeason),
     hydrating: isHydrating,
-    isSeasonHydrated,
+    isSeasonHydrated: effectiveIsSeasonHydrated,
   };
 };
