@@ -14,6 +14,7 @@ import { db } from "../../../../../../common/services/Firebase";
 import { AcademyPlayers, AcademyTournaments } from "../../../../../../common/interfaces/AcademyData";
 
 import { Career } from "../../../../../../common/interfaces/Career";
+import { ClubData } from "../../../../../../common/interfaces/club/clubData";
 import {
   getAsyncUser,
   getAcademyCollection,
@@ -25,6 +26,7 @@ import { buildPlayerAcademyTournaments } from "./helpers/buildPlayerAcademyTourn
 import { buildPromotedPlayer } from "./helpers/buildPromotedPlayer";
 import { buildReleasedAcademyPlayerUpdate } from "./helpers/buildReleasedAcademyPlayerUpdate";
 import { withFirestoreRetry } from "../../../../../../common/utils/firestoreRetry";
+import { invalidateCareerHydration } from "../../../../../../common/hooks/Career/UseCareer";
 
 export const AcademyService = {
   async getPlayersAcademy(
@@ -53,9 +55,37 @@ export const AcademyService = {
     careerId: string,
     seasonIds: string[],
     academyPlayerId: string,
+    clubData?: ClubData[],
   ): Promise<string> => {
+    const seasonsToFetch: string[] = [];
+
+    if (clubData && clubData.length > 0) {
+      const seasonMap = new Map(clubData.map((s) => [s.id, s]));
+      for (const seasonId of seasonIds) {
+        const season = seasonMap.get(seasonId);
+        if (season && Array.isArray(season.academyPlayers)) {
+          const found = season.academyPlayers.find(
+            (p) => p.id === academyPlayerId,
+          );
+          if (found?.annotations) {
+            return found.annotations;
+          }
+          // Temporada já hidratada em memória sem anotações para este jogador;
+          // evita leitura redundante no Firestore.
+          continue;
+        }
+        seasonsToFetch.push(seasonId);
+      }
+    } else {
+      seasonsToFetch.push(...seasonIds);
+    }
+
+    if (seasonsToFetch.length === 0) {
+      return "";
+    }
+
     const user = await getAsyncUser();
-    for (const seasonId of seasonIds) {
+    for (const seasonId of seasonsToFetch) {
       const docRef = getAcademyDoc(
         user.uid,
         careerId,
@@ -101,6 +131,7 @@ export const AcademyService = {
       ),
       newAcademyPlayer,
     );
+    invalidateCareerHydration(careerId, seasonId);
   },
 
   addTournamentToAcademy: async (
@@ -140,6 +171,7 @@ export const AcademyService = {
     );
 
     await updateDoc(docRef, { ...updatedPlayer });
+    invalidateCareerHydration(careerId, seasonId);
   },
 
   updateTournamentAcademy: async (
@@ -281,6 +313,7 @@ export const AcademyService = {
       updatedAt: Math.max(Date.now(), (career.updatedAt || 0) + 1),
     });
     await withFirestoreRetry(() => batch.commit());
+    invalidateCareerHydration(careerId, seasonId);
 
     return { academyPlayer: promotedAcademyPlayer, professional };
   },
@@ -308,6 +341,7 @@ export const AcademyService = {
         deleteField(),
       ),
     );
+    invalidateCareerHydration(careerId, seasonId);
   },
 
   deletePlayerAcademy: async (
@@ -319,6 +353,7 @@ export const AcademyService = {
     await deleteDoc(
       getAcademyDoc(user.uid, careerId, seasonId, "academyPlayers", playerId),
     );
+    invalidateCareerHydration(careerId, seasonId);
   },
 
   deleteTournamentAcademy: async (

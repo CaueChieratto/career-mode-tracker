@@ -2,13 +2,15 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import Welcome from "./pages/Welcome";
 import CareersPage from "./pages/CareersPage";
 import { createElement, lazy, Suspense, useEffect } from "react";
-import Season from "./pages/Season";
-import Geral from "./pages/Geral";
 import { useIsMobile } from "./common/hooks/useIsMobile";
+import { CareersProvider } from "./common/hooks/Career/UseCareer";
 import Load from "./components/Load";
 import { toast } from "./common/services/ToastService";
 import { NavigationSessionStore } from "./common/services/NavigationSessionStore";
 import { classifyMacroRoute } from "./common/hooks/useMacroNavigationSession";
+
+const Season = lazy(() => import("./pages/Season"));
+const Geral = lazy(() => import("./pages/Geral"));
 
 const Academy = lazy(() =>
   import("./pages/Academy").then((m) => ({ default: m.Academy })),
@@ -35,9 +37,9 @@ const withSuspense = (element: React.ReactNode) => (
 const router = createBrowserRouter([
   { path: "/", element: <Welcome /> },
   { path: "/Career/:careerId/Academy", element: withSuspense(<Academy />) },
-  { path: "/Career/:careerId/Geral", element: <Geral /> },
+  { path: "/Career/:careerId/Geral", element: withSuspense(<Geral />) },
 
-  { path: "/Career/:careerId/Season/:seasonId", element: <Season /> },
+  { path: "/Career/:careerId/Season/:seasonId", element: withSuspense(<Season />) },
   {
     path: "/CareersPage",
     element: createElement(
@@ -172,5 +174,9 @@ export default function App() {
     );
   }
 
-  return <RouterProvider router={router} />;
+  return (
+    <CareersProvider>
+      <RouterProvider router={router} />
+    </CareersProvider>
+  );
 }

@@ -91,6 +91,7 @@ const AcademyPlayerTab: React.FC<AcademyPlayerTabProps> = ({
         career.id,
         seasonIds,
         player.academyData.id,
+        career.clubData,
       );
       if (notes) {
         setRealAnnotations(notes);

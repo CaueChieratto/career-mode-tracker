@@ -112,11 +112,15 @@ export function useAcademyTabData({
         const results = await Promise.all(
           seasonsToLoad.map(async (s) => {
             const [players, tourns, mainSquad] = await Promise.all([
-              AcademyService.getPlayersAcademy(career.id, s.id),
+              Array.isArray(s.academyPlayers)
+                ? Promise.resolve(s.academyPlayers)
+                : AcademyService.getPlayersAcademy(career.id, s.id),
               AcademyService.getTournamentsAcademy(career.id, s.id),
-              Promise.resolve(
-                PlayersCrudService.getPlayersBySeason(career.id, s.id),
-              ).catch(() => [] as Players[]),
+              Array.isArray(s.players)
+                ? Promise.resolve(s.players)
+                : Promise.resolve(
+                    PlayersCrudService.getPlayersBySeason(career.id, s.id),
+                  ).catch(() => [] as Players[]),
             ]);
 
             const fallbackPlayers =

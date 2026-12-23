@@ -1,4 +1,8 @@
-import { getCareerById, updateCachedCareer } from "../../helpers/Getters";
+import {
+  getCareerById,
+  hydrateSeasonOnDemand,
+  updateCachedCareer,
+} from "../../helpers/Getters";
 import { updateCareerFirestore } from "../../helpers/Setters";
 import { removeAllTrophiesForSeason } from "../../helpers/Deleters";
 import { getSeasonName } from "../../utils/GetSeasonName";
@@ -64,9 +68,25 @@ export const ServiceSeasons = {
     let seasonNumber = 1;
     while (existingNumbers.includes(seasonNumber)) seasonNumber++;
 
-    const previousSeason = career.clubData.find(
+    let previousSeason = career.clubData.find(
       (season) => season.seasonNumber === seasonNumber - 1,
     );
+    if (
+      previousSeason &&
+      (!Array.isArray(previousSeason.players) ||
+        (career.academy && previousSeason.academyPlayers === undefined))
+    ) {
+      previousSeason = await hydrateSeasonOnDemand(
+        user.uid,
+        career.id,
+        previousSeason,
+        {
+          includeAcademy: Boolean(career.academy),
+          careerUpdatedAt: career.updatedAt,
+          failOnHydrationError: true,
+        },
+      );
+    }
     if (
       previousSeason &&
       career.academy &&

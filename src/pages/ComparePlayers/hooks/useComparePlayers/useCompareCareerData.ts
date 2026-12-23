@@ -1,15 +1,39 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AugmentedCareer } from "../../../../common/interfaces/ComparePlayers";
 import { useCareers } from "../../../../common/hooks/Career/UseCareer";
 import { augmentCareerWithMatchStats } from "../../../../common/stats/helpers/mergeMatchStats";
 
 export const useCompareCareerData = (careerId?: string) => {
-  const { careers, loading } = useCareers();
+  const { careers, loading, ensureCareerHydrated } = useCareers();
+  const [hydrating, setHydrating] = useState(false);
 
   const career = useMemo(
     () => careers.find((c) => c.id === careerId),
     [careers, careerId],
   );
+
+  const needsHydration = useMemo(() => {
+    if (!career?.clubData?.length) return false;
+    return career.clubData.some(
+      (s) => !Array.isArray(s.matches) || !Array.isArray(s.players),
+    );
+  }, [career]);
+
+  useEffect(() => {
+    if (!career?.id || !needsHydration) return;
+    let active = true;
+    setHydrating(true);
+    Promise.resolve(ensureCareerHydrated?.(career.id))
+      .catch((err) => {
+        console.error("Erro ao hidratar carreira para comparador:", err);
+      })
+      .finally(() => {
+        if (active) setHydrating(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [career?.id, needsHydration, ensureCareerHydrated]);
 
   const augmentedCareer = useMemo(
     () =>
@@ -43,7 +67,7 @@ export const useCompareCareerData = (careerId?: string) => {
     career,
     augmentedCareer,
     latestSeasonPlayerIds,
-    isLoading: loading,
+    isLoading: loading || hydrating || needsHydration,
   };
 };
 

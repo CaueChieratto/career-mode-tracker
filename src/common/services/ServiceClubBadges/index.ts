@@ -245,16 +245,90 @@ function collectClubsCatalogFromCareers(
   }
 }
 
-export const ServiceClubBadges = {
+export const ServiceClubBadges = (() => {
+  const CACHE_TTL_MS = 5 * 60 * 1000;
+  const userCareersCache = new Map<
+    string,
+    { careers: Career[]; cachedAt: number }
+  >();
+  const inFlightUserCareers = new Map<string, Promise<Career[]>>();
+  const specialCareersCache = new Map<
+    string,
+    { careers: Career[]; cachedAt: number }
+  >();
+  const inFlightSpecialCareers = new Map<string, Promise<Career[]>>();
+  let userCacheEpoch = 0;
+  let specialCacheEpoch = 0;
+
+  const fetchCareersList = async (
+    uid: string,
+    cache: Map<string, { careers: Career[]; cachedAt: number }>,
+    inFlight: Map<string, Promise<Career[]>>,
+    getEpoch: () => number,
+  ): Promise<Career[]> => {
+    const cached = cache.get(uid);
+    if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
+      return cached.careers;
+    }
+
+    const existingFlight = inFlight.get(uid);
+    if (existingFlight) return existingFlight;
+
+    const startEpoch = getEpoch();
+    const promise = (async () => {
+      const careersRef = collection(db, `users/${uid}/careers`);
+      const snapshot = await getDocs(careersRef);
+      const careers = snapshot.docs.map((d) => d.data() as Career);
+      if (startEpoch === getEpoch()) {
+        cache.set(uid, { careers, cachedAt: Date.now() });
+      }
+      return careers;
+    })().finally(() => {
+      if (inFlight.get(uid) === promise) {
+        inFlight.delete(uid);
+      }
+    });
+
+    inFlight.set(uid, promise);
+    return promise;
+  };
+
+  return {
+  invalidateUserCache: (uid?: string): void => {
+    userCacheEpoch += 1;
+    if (uid) {
+      specialCacheEpoch += 1;
+      userCareersCache.delete(uid);
+      inFlightUserCareers.delete(uid);
+      specialCareersCache.delete(uid);
+      inFlightSpecialCareers.delete(uid);
+    } else {
+      userCareersCache.clear();
+      inFlightUserCareers.clear();
+    }
+  },
+
+  clearCache: (): void => {
+    userCacheEpoch += 1;
+    specialCacheEpoch += 1;
+    userCareersCache.clear();
+    inFlightUserCareers.clear();
+    specialCareersCache.clear();
+    inFlightSpecialCareers.clear();
+  },
+
   findTeamAcrossUserCareers: async (
     teamName: string,
   ): Promise<Teams | null> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
 
-    const careersRef = collection(db, `users/${user.uid}/careers`);
-    const snapshot = await getDocs(careersRef);
-    const careers = snapshot.docs.map((d) => d.data() as Career);
+    const careers = await fetchCareersList(
+      user.uid,
+      userCareersCache,
+      inFlightUserCareers,
+      () => userCacheEpoch,
+    );
 
     return extractTeamFromCareers(careers, teamName);
   },
@@ -267,9 +341,12 @@ export const ServiceClubBadges = {
       return null;
     }
 
-    const careersRef = collection(db, `users/${specialUserId}/careers`);
-    const snapshot = await getDocs(careersRef);
-    const careers = snapshot.docs.map((d) => d.data() as Career);
+    const careers = await fetchCareersList(
+      specialUserId,
+      specialCareersCache,
+      inFlightSpecialCareers,
+      () => specialCacheEpoch,
+    );
 
     return extractTeamFromCareers(careers, teamName);
   },
@@ -288,9 +365,12 @@ export const ServiceClubBadges = {
     // 1. Carrega o catálogo do usuário especial primeiro (define a cor "Real" de referência e badges)
     if (specialUserId && !isSpecialUser) {
       try {
-        const careersRef = collection(db, `users/${specialUserId}/careers`);
-        const snapshot = await getDocs(careersRef);
-        const careers = snapshot.docs.map((d) => d.data() as Career);
+        const careers = await fetchCareersList(
+          specialUserId,
+          specialCareersCache,
+          inFlightSpecialCareers,
+          () => specialCacheEpoch,
+        );
         collectClubsCatalogFromCareers(careers, catalogMap, true);
       } catch (err) {
         console.warn("Erro ao buscar catálogo do usuário especial:", err);
@@ -300,9 +380,12 @@ export const ServiceClubBadges = {
     // 2. Carrega as carreiras do usuário atual (cores customizadas do usuário têm prioridade para ele)
     if (currentUser) {
       try {
-        const careersRef = collection(db, `users/${currentUser.uid}/careers`);
-        const snapshot = await getDocs(careersRef);
-        const careers = snapshot.docs.map((d) => d.data() as Career);
+        const careers = await fetchCareersList(
+          currentUser.uid,
+          userCareersCache,
+          inFlightUserCareers,
+          () => userCacheEpoch,
+        );
         collectClubsCatalogFromCareers(careers, catalogMap, true);
       } catch (err) {
         console.warn("Erro ao buscar clubes do usuário:", err);
@@ -426,4 +509,5 @@ export const ServiceClubBadges = {
     // Se o usuário especial ainda não definiu a cor "Real", mas foi a primeira seleção de cor do clube:
     return userColors || null;
   },
-};
+  };
+})();

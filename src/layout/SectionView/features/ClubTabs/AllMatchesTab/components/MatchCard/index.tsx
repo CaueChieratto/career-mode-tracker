@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { ClubData } from "../../../../../../../common/interfaces/club/clubData";
 import Card from "../../../../../../../ui/Card";
 import { Match } from "../../../../../../../common/interfaces/Match";
@@ -17,7 +18,7 @@ type MatchCardProps = {
   playerStat?: PlayerMatchStat;
 };
 
-export const MatchCard = ({ match, season, playerStat }: MatchCardProps) => {
+export const MatchCard = memo(({ match, season, playerStat }: MatchCardProps) => {
   const { career, isGeralPage, onOpenScreen } = useMatchesContext();
   const teams = season.teams || [];
 
@@ -92,4 +93,4 @@ export const MatchCard = ({ match, season, playerStat }: MatchCardProps) => {
       </Card>
     </>
   );
-};
+});

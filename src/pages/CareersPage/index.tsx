@@ -113,11 +113,25 @@ const CareersPage = () => {
       requestMerge(sourceId, targetId);
     });
 
-  const onOpenModal = (modalType: ModalType, career?: Career) => {
-    setSaveClick(window.scrollY);
-    if (career) setSelectedCareer(career);
-    openModal(modalType);
-  };
+  const onOpenModal = useCallback(
+    (modalType: ModalType, career?: Career) => {
+      setSaveClick(window.scrollY);
+      if (career) setSelectedCareer(career);
+      openModal(modalType);
+    },
+    [openModal, setSaveClick, setSelectedCareer],
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      onOpenModal,
+      setSelectedCareer,
+      onDragStart: handleDragStart,
+      buttons,
+      requestRemoval,
+    }),
+    [onOpenModal, setSelectedCareer, handleDragStart, buttons, requestRemoval],
+  );
 
   const hidden =
     activeModal !== ModalType.NONE &&
@@ -136,14 +150,6 @@ const CareersPage = () => {
       />
     );
   }
-
-  const contextValue = {
-    onOpenModal,
-    setSelectedCareer,
-    onDragStart: handleDragStart,
-    buttons,
-    requestRemoval,
-  };
 
   return (
     <CareerPageContext.Provider value={contextValue}>

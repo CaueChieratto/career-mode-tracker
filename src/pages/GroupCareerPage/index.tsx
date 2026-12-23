@@ -27,23 +27,42 @@ export const GroupCareerPage = () => {
   useEffect(() => {
     if (!groupId) return;
 
+    let active = true;
     const unsubscribe = auth.onAuthStateChanged((user) => {
+      if (!active) return;
       if (user) {
         if (!stateSave) {
           setFetching(true);
+          ServiceCareerGroup.getById(groupId)
+            .then((data) => {
+              if (active) setSave(data ?? undefined);
+            })
+            .catch((error) => {
+              console.error("Erro ao buscar grupo:", error);
+            })
+            .finally(() => {
+              if (active) setFetching(false);
+            });
+        } else {
+          ServiceCareerGroup.revalidateIfStale(groupId, stateSave)
+            .then((fresh) => {
+              if (active && fresh && fresh !== stateSave) {
+                setSave(fresh);
+              }
+            })
+            .catch((error) => {
+              console.error("Erro ao revalidar grupo:", error);
+            });
         }
-        ServiceCareerGroup.getById(groupId)
-          .then((data) => setSave(data ?? undefined))
-          .catch((error) => {
-            console.error("Erro ao buscar grupo:", error);
-          })
-          .finally(() => setFetching(false));
       } else {
         setFetching(false);
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [groupId, stateSave]);
 
   const { loading, groupPlayers, seasonsByCareer, groupCareer } =

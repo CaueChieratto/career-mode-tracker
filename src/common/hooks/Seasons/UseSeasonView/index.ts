@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ClubData } from "../../../interfaces/club/clubData";
 import { useCareers } from "../../Career/UseCareer";
@@ -13,12 +13,59 @@ export const useSeasonView = (isGeralPage: boolean, isPlayer?: boolean) => {
     seasonId?: string;
   }>();
   const navigate = useNavigate();
-  const { careers, loading } = useCareers();
+  const { careers, loading, ensureSeasonHydrated, ensureCareerHydrated } =
+    useCareers();
 
   const career = useMemo(
     () => careers.find((c) => c.id === careerId),
     [careers, careerId],
   );
+
+  const [hydrating, setHydrating] = useState(false);
+
+  const needsHydration = useMemo(() => {
+    if (!career || !career.clubData || career.clubData.length === 0) {
+      return false;
+    }
+    if (isGeralPage) {
+      return career.clubData.some(
+        (s) => !Array.isArray(s.matches) || !Array.isArray(s.players),
+      );
+    }
+    const target = career.clubData.find((s) => s.id === seasonId);
+    if (!target) return false;
+    return !Array.isArray(target.matches) || !Array.isArray(target.players);
+  }, [career, isGeralPage, seasonId]);
+
+  useEffect(() => {
+    if (!career?.id || !needsHydration) return;
+    let active = true;
+    setHydrating(true);
+    const task = isGeralPage
+      ? ensureCareerHydrated?.(career.id)
+      : seasonId
+        ? ensureSeasonHydrated?.(career.id, seasonId)
+        : Promise.resolve(undefined);
+
+    Promise.resolve(task)
+      .catch((error) => {
+        console.error("Erro ao hidratar dados da temporada:", error);
+      })
+      .finally(() => {
+        if (active) setHydrating(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    career?.id,
+    needsHydration,
+    isGeralPage,
+    seasonId,
+    ensureCareerHydrated,
+    ensureSeasonHydrated,
+  ]);
 
   const aggregatedPlayers = useAggregatedPlayers(career);
 
@@ -70,7 +117,7 @@ export const useSeasonView = (isGeralPage: boolean, isPlayer?: boolean) => {
   );
 
   return {
-    loading,
+    loading: loading || hydrating || needsHydration,
     career,
     careers,
     season: seasonData,

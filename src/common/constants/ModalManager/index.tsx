@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction } from "react";
+import { Dispatch, SetStateAction, Suspense, lazy } from "react";
 import Modal from "../../../components/Modal";
 import DeleteConfirmModal from "../../../ui/modals/DeleteConfirmModal";
 import { Career } from "../../interfaces/Career";
@@ -6,14 +6,31 @@ import { ModalType } from "../../types/enums/ModalType";
 import SlideUpModal from "../../../ui/modals/SlideUpModal";
 import { UseCloseModal } from "../../hooks/Modal/UseCloseModal";
 import { Players } from "../../interfaces/playersInfo/players";
-import TrophiesPanel from "../../../components/TrophiesPanel";
 import { ClubData } from "../../interfaces/club/clubData";
-import { SeasonConfigs } from "../../../ui/modals/SeasonConfigs";
 import { getSeasonName } from "../../utils/GetSeasonName";
 import ReturnLoanConfirmModal from "../../../ui/modals/ReturnLoanConfirmModal";
-import { AddBadgeClub } from "../../../ui/modals/AddBadgeClub";
-import { EditCareerModal } from "../../../ui/modals/EditCareerModal";
-import { EditTeams } from "../../../ui/modals/EditTeams";
+
+const TrophiesPanel = lazy(() => import("../../../components/TrophiesPanel"));
+const SeasonConfigs = lazy(() =>
+  import("../../../ui/modals/SeasonConfigs").then((m) => ({
+    default: m.SeasonConfigs,
+  })),
+);
+const AddBadgeClub = lazy(() =>
+  import("../../../ui/modals/AddBadgeClub").then((m) => ({
+    default: m.AddBadgeClub,
+  })),
+);
+const EditCareerModal = lazy(() =>
+  import("../../../ui/modals/EditCareerModal").then((m) => ({
+    default: m.EditCareerModal,
+  })),
+);
+const EditTeams = lazy(() =>
+  import("../../../ui/modals/EditTeams").then((m) => ({
+    default: m.EditTeams,
+  })),
+);
 
 type ModalManagerProps = {
   activeModal: ModalType;
@@ -66,7 +83,9 @@ const ModalManager = ({
           animationContainer="left"
           text="Adicionar Carreira"
         >
-          <EditCareerModal mode="create" closeModal={closeModal} />
+          <Suspense fallback={null}>
+            <EditCareerModal mode="create" closeModal={closeModal} />
+          </Suspense>
         </Modal>
       );
     case ModalType.EDIT_TEAMS:
@@ -78,7 +97,9 @@ const ModalManager = ({
           animationContainer="right"
           text="Editar Times"
         >
-          <EditTeams />
+          <Suspense fallback={null}>
+            <EditTeams />
+          </Suspense>
         </Modal>
       );
     case ModalType.DELETE_CONFIRM:
@@ -103,12 +124,14 @@ const ModalManager = ({
           text="Estilizar Clube"
           animationContainer="right"
         >
-          <EditCareerModal
-            closeModal={closeModal}
-            mode="style"
-            setSelectedCareer={setSelectedCareer}
-            selectedCareer={selectedCareer!}
-          />
+          <Suspense fallback={null}>
+            <EditCareerModal
+              closeModal={closeModal}
+              mode="style"
+              setSelectedCareer={setSelectedCareer}
+              selectedCareer={selectedCareer!}
+            />
+          </Suspense>
         </Modal>
       );
     case ModalType.EDIT_CLUB:
@@ -120,12 +143,14 @@ const ModalManager = ({
           text="Editar Clube"
           animationContainer="left"
         >
-          <EditCareerModal
-            closeModal={closeModal}
-            mode="edit"
-            setSelectedCareer={setSelectedCareer}
-            selectedCareer={selectedCareer!}
-          />
+          <Suspense fallback={null}>
+            <EditCareerModal
+              closeModal={closeModal}
+              mode="edit"
+              setSelectedCareer={setSelectedCareer}
+              selectedCareer={selectedCareer!}
+            />
+          </Suspense>
         </Modal>
       );
     case ModalType.SLIDE_UP_PANEL:
@@ -138,10 +163,12 @@ const ModalManager = ({
           animationContainer="left"
         >
           <SlideUpModal>
-            <TrophiesPanel
-              setSelectedCareer={setSelectedCareer}
-              selectedCareer={selectedCareer!}
-            />
+            <Suspense fallback={null}>
+              <TrophiesPanel
+                setSelectedCareer={setSelectedCareer}
+                selectedCareer={selectedCareer!}
+              />
+            </Suspense>
           </SlideUpModal>
         </Modal>
       );
@@ -193,17 +220,19 @@ const ModalManager = ({
           }
         >
           {selectedSeason && career && (
-            <SeasonConfigs
-              season={selectedSeason}
-              career={career}
-              setSelectedCareer={setSelectedCareer}
-              seasonName={formattedSeasonName}
-              isGeral={isGeral}
-              onNavigate={() => {
-                closeModal();
-                if (onNavigateSeason) onNavigateSeason(selectedSeason.id);
-              }}
-            />
+            <Suspense fallback={null}>
+              <SeasonConfigs
+                season={selectedSeason}
+                career={career}
+                setSelectedCareer={setSelectedCareer}
+                seasonName={formattedSeasonName}
+                isGeral={isGeral}
+                onNavigate={() => {
+                  closeModal();
+                  if (onNavigateSeason) onNavigateSeason(selectedSeason.id);
+                }}
+              />
+            </Suspense>
           )}
         </Modal>
       );
@@ -216,12 +245,14 @@ const ModalManager = ({
           animationContainer="grow"
           text="Adicione o escudo"
         >
-          <AddBadgeClub
-            closeModal={closeModal}
-            teamName={teamName || ""}
-            careerId={selectedCareer?.id || career?.id || ""}
-            seasonId={selectedSeason?.id || ""}
-          />
+          <Suspense fallback={null}>
+            <AddBadgeClub
+              closeModal={closeModal}
+              teamName={teamName || ""}
+              careerId={selectedCareer?.id || career?.id || ""}
+              seasonId={selectedSeason?.id || ""}
+            />
+          </Suspense>
         </Modal>
       );
 

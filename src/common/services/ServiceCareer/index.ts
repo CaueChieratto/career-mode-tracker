@@ -18,16 +18,20 @@ import {
 import { mergeTrophies, syncSeasonTrophies } from "../../helpers/Mergers";
 import { CareerGroup } from "../../interfaces/CareerGroup";
 import { notifyCareersUpdated } from "../../hooks/Career/UseCareer";
+import { ServiceClubBadges } from "../ServiceClubBadges";
 
 export const ServiceCareer = {
-  getAll: (callback: (careers: Career[]) => void) => {
+  getAll: (
+    callback: (careers: Career[]) => void,
+    onError?: (error: Error) => void,
+  ) => {
     const user = auth.currentUser;
     if (!user) {
       callback([]);
       return;
     }
 
-    return getAllCareers(user.uid, callback);
+    return getAllCareers(user.uid, callback, onError);
   },
 
   saveCareer: async (career: Career): Promise<void> => {
@@ -37,6 +41,7 @@ export const ServiceCareer = {
     const response = collection(db, `users/${user.uid}/careers`);
     const careerDoc = doc(response, career.id);
     await setDoc(careerDoc, sanitizeFirestoreData(career));
+    ServiceClubBadges.invalidateUserCache(user.uid);
   },
 
   deleteCareer: async (careerId: string) => {
@@ -45,6 +50,7 @@ export const ServiceCareer = {
 
     await deleteCareerFromFirestore(careerId);
     deleteCareerLocalStorage(careerId);
+    ServiceClubBadges.invalidateUserCache(user.uid);
   },
 
   editCareer: async (
@@ -70,6 +76,7 @@ export const ServiceCareer = {
 
     try {
       await updateCareerFirestore(user.uid, careerId, updates);
+      ServiceClubBadges.invalidateUserCache(user.uid);
       notifyCareersUpdated((prev) =>
         prev.map((c) =>
           c.id === careerId

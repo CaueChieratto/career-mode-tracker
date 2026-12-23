@@ -56,42 +56,56 @@ export const useDragAndDrop = (
     }
   }, [updateDropTarget]);
 
-  const handleDragStart = (
-    params: {
-      element: HTMLElement;
-      clientX: number;
-      clientY: number;
-      pointerId: number;
+  const handleDragMoveRef = useRef<(e: PointerEvent) => void>(() => {});
+  const handleDragEndRef = useRef<() => void>(() => {});
+
+  const onPointerMove = useCallback((e: PointerEvent) => {
+    handleDragMoveRef.current(e);
+  }, []);
+
+  const onPointerUp = useCallback(() => {
+    handleDragEndRef.current();
+  }, []);
+
+  const handleDragStart = useCallback(
+    (
+      params: {
+        element: HTMLElement;
+        clientX: number;
+        clientY: number;
+        pointerId: number;
+      },
+      career: Career,
+    ) => {
+      const rect = params.element.getBoundingClientRect();
+      dragInfoRef.current = {
+        id: career.id,
+        offsetX: params.clientX - rect.left,
+        offsetY: params.clientY - rect.top,
+      };
+
+      setDragId(career.id);
+      setDragSource(career);
+      setDragPos({ x: params.clientX, y: params.clientY });
+      pointerPosRef.current = { x: params.clientX, y: params.clientY };
+
+      try {
+        params.element.setPointerCapture(params.pointerId);
+      } catch (error) {
+        console.debug("Pointer capture not supported", error);
+      }
+
+      unlockScrollRef.current ??= lockBodyScroll();
+      document.body.style.touchAction = "none";
+
+      window.addEventListener("touchmove", preventTouchScroll, {
+        passive: false,
+      });
+      window.addEventListener("pointermove", onPointerMove, { passive: false });
+      window.addEventListener("pointerup", onPointerUp);
     },
-    career: Career,
-  ) => {
-    const rect = params.element.getBoundingClientRect();
-    dragInfoRef.current = {
-      id: career.id,
-      offsetX: params.clientX - rect.left,
-      offsetY: params.clientY - rect.top,
-    };
-
-    setDragId(career.id);
-    setDragSource(career);
-    setDragPos({ x: params.clientX, y: params.clientY });
-    pointerPosRef.current = { x: params.clientX, y: params.clientY };
-
-    try {
-      params.element.setPointerCapture(params.pointerId);
-    } catch (error) {
-      console.debug("Pointer capture not supported", error);
-    }
-
-    unlockScrollRef.current ??= lockBodyScroll();
-    document.body.style.touchAction = "none";
-
-    window.addEventListener("touchmove", preventTouchScroll, {
-      passive: false,
-    });
-    window.addEventListener("pointermove", handleDragMove, { passive: false });
-    window.addEventListener("pointerup", handleDragEnd);
-  };
+    [onPointerMove, onPointerUp],
+  );
 
   const handleDragMove = (e: PointerEvent) => {
     if (!dragInfoRef.current) return;
@@ -129,8 +143,8 @@ export const useDragAndDrop = (
     document.body.style.touchAction = "";
 
     window.removeEventListener("touchmove", preventTouchScroll);
-    window.removeEventListener("pointermove", handleDragMove);
-    window.removeEventListener("pointerup", handleDragEnd);
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
 
     scrollSpeedRef.current = 0;
     if (scrollFrameRef.current) {
@@ -153,17 +167,19 @@ export const useDragAndDrop = (
     setOverId(null);
   };
 
+  handleDragMoveRef.current = handleDragMove;
+  handleDragEndRef.current = handleDragEnd;
+
   useEffect(() => {
     return () => {
       unlockScroll();
       document.body.style.touchAction = "";
       if (scrollFrameRef.current) cancelAnimationFrame(scrollFrameRef.current);
       window.removeEventListener("touchmove", preventTouchScroll);
-      window.removeEventListener("pointermove", handleDragMove);
-      window.removeEventListener("pointerup", handleDragEnd);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [onPointerMove, onPointerUp]);
 
   return {
     dragId,

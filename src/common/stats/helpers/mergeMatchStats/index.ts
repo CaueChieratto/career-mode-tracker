@@ -4,39 +4,110 @@ import { Players } from "../../../interfaces/playersInfo/players";
 import { LeagueStats } from "../../../interfaces/playersStats/leagueStats";
 import { League } from "../../../interfaces/League";
 import { Match } from "../../../interfaces/Match";
+import { PlayerMatchStat } from "../../../interfaces/PlayerMatchStat";
 import {
   getPlayerIdentityKey,
   isSamePlayerId,
 } from "../../../utils/playerIdentity";
 import { getResilientMatchKey } from "../getResilientMatchKey";
 
-const getUnifiedPlayerLeagueStats = (
-  player: Players,
+const cleanAcademyPrefix = (id: string): string =>
+  id.startsWith("academy-") ? id.slice(8) : id;
+
+interface SeasonMatchStatEntry {
+  matchIndex: number;
+  match: Match;
+  pStat: PlayerMatchStat;
+}
+
+interface SeasonMatchIndex {
+  statsByCleanId: Map<string, SeasonMatchStatEntry[]>;
+  leagueImageMap: Map<string, string>;
+}
+
+const buildSeasonMatchIndex = (
   matches: Match[],
   seasonLeagues: League[],
-  clubName: string,
-): LeagueStats[] => {
-  const manualStats = player.statsLeagues || [];
-  const matchStatsMap: Record<string, LeagueStats & { ratingSum: number }> = {};
-
+): SeasonMatchIndex => {
   const uniqueMatchesMap = new Map<string, Match>();
   (matches || []).forEach((m, idx) => {
     const key = getResilientMatchKey(m, idx);
     uniqueMatchesMap.set(key, m);
   });
-  const uniqueMatches = Array.from(uniqueMatchesMap.values());
 
-  uniqueMatches.forEach((match) => {
-    if (match.status !== "FINISHED") return;
-    const pStat = match.playerStats?.find((p) =>
-      isSamePlayerId(p.playerId, player),
-    );
-    if (!pStat) return;
+  const leagueImageMap = new Map<string, string>();
+  for (const l of seasonLeagues || []) {
+    if (l.name && !leagueImageMap.has(l.name)) {
+      leagueImageMap.set(l.name, l.logo || "");
+    }
+  }
 
+  const statsByCleanId = new Map<string, SeasonMatchStatEntry[]>();
+  let matchIndex = 0;
+
+  for (const match of uniqueMatchesMap.values()) {
+    if (match.status !== "FINISHED" || !match.playerStats) {
+      matchIndex++;
+      continue;
+    }
+    for (const pStat of match.playerStats) {
+      if (!pStat?.playerId) continue;
+      const cleanId = cleanAcademyPrefix(String(pStat.playerId));
+      let list = statsByCleanId.get(cleanId);
+      if (!list) {
+        list = [];
+        statsByCleanId.set(cleanId, list);
+      }
+      list.push({ matchIndex, match, pStat });
+    }
+    matchIndex++;
+  }
+
+  return { statsByCleanId, leagueImageMap };
+};
+
+const getUnifiedPlayerLeagueStatsFromIndex = (
+  player: Players,
+  index: SeasonMatchIndex,
+  clubName: string,
+): LeagueStats[] => {
+  const manualStats = player.statsLeagues || [];
+  const matchStatsMap: Record<string, LeagueStats & { ratingSum: number }> = {};
+
+  const candidateIds = new Set<string>();
+  if (player.id) candidateIds.add(cleanAcademyPrefix(player.id));
+  if (player.playedWithUs) {
+    candidateIds.add(cleanAcademyPrefix(player.playedWithUs));
+  }
+  if (player.academyData?.id) {
+    candidateIds.add(cleanAcademyPrefix(player.academyData.id));
+  }
+
+  const matchedEntries: SeasonMatchStatEntry[] = [];
+  const seenMatches = new Set<number>();
+
+  for (const cid of candidateIds) {
+    const entries = index.statsByCleanId.get(cid);
+    if (!entries) continue;
+    for (const entry of entries) {
+      if (
+        !seenMatches.has(entry.matchIndex) &&
+        isSamePlayerId(entry.pStat.playerId, player)
+      ) {
+        seenMatches.add(entry.matchIndex);
+        matchedEntries.push(entry);
+      }
+    }
+  }
+
+  if (matchedEntries.length > 1) {
+    matchedEntries.sort((a, b) => a.matchIndex - b.matchIndex);
+  }
+
+  for (const { match, pStat } of matchedEntries) {
     const leagueName = match.league;
     if (!matchStatsMap[leagueName]) {
-      const leagueImage =
-        seasonLeagues?.find((l) => l.name === leagueName)?.logo || "";
+      const leagueImage = index.leagueImageMap.get(leagueName) || "";
       matchStatsMap[leagueName] = {
         leagueName,
         leagueImage,
@@ -66,7 +137,7 @@ const getUnifiedPlayerLeagueStats = (
       (ms.stats.minutesPlayed || 0) + (pStat.minutesPlayed || 0);
     ms.stats.defenses = (ms.stats.defenses || 0) + (pStat.defenses || 0);
     ms.ratingSum += pStat.rating || 0;
-  });
+  }
 
   const mergedMap: Record<string, LeagueStats & { ratingSum: number }> = {};
 
@@ -136,9 +207,64 @@ export const filterSupersededPlayers = <T extends Players>(
 ): T[] => {
   const { absorbContracts = false, matchByIdentity = true } = options;
 
+  const byAlias = new Map<string, T[]>();
+  const addAlias = (key: string | undefined, item: T) => {
+    if (!key) return;
+    let list = byAlias.get(key);
+    if (!list) {
+      list = [];
+      byAlias.set(key, list);
+    }
+    list.push(item);
+  };
+
+  for (const other of players) {
+    if (matchByIdentity) {
+      if (other.id) addAlias(cleanAcademyPrefix(other.id), other);
+      if (other.playedWithUs) {
+        addAlias(cleanAcademyPrefix(other.playedWithUs), other);
+      }
+      if (other.academyData?.id) {
+        addAlias(cleanAcademyPrefix(other.academyData.id), other);
+      }
+    } else {
+      if (other.playedWithUs) {
+        addAlias(other.playedWithUs, other);
+      }
+    }
+  }
+
   return players.filter((p) => {
-    const isSuperseded = players.some((other) => {
-      if (other.id === p.id) return false;
+    const candidates = new Set<T>();
+    if (matchByIdentity) {
+      if (p.id) {
+        for (const c of byAlias.get(cleanAcademyPrefix(p.id)) || []) {
+          candidates.add(c);
+        }
+      }
+      if (p.playedWithUs) {
+        for (const c of byAlias.get(cleanAcademyPrefix(p.playedWithUs)) || []) {
+          candidates.add(c);
+        }
+      }
+      if (p.academyData?.id) {
+        for (const c of byAlias.get(cleanAcademyPrefix(p.academyData.id)) ||
+          []) {
+          candidates.add(c);
+        }
+      }
+    } else {
+      if (p.id) {
+        for (const c of byAlias.get(p.id) || []) candidates.add(c);
+      }
+      if (p.playedWithUs) {
+        for (const c of byAlias.get(p.playedWithUs) || []) candidates.add(c);
+      }
+    }
+
+    let isSuperseded = false;
+    for (const other of candidates) {
+      if (other.id === p.id) continue;
 
       const isLinked = matchByIdentity
         ? isSamePlayerId(other, p)
@@ -165,12 +291,14 @@ export const filterSupersededPlayers = <T extends Players>(
 
       if (other.playedWithUs === p.id) {
         absorbMissingContracts();
-        return true;
+        isSuperseded = true;
+        break;
       }
 
       if (!other.sell && p.sell && isLinked) {
         absorbMissingContracts();
-        return true;
+        isSuperseded = true;
+        break;
       }
 
       if (
@@ -179,14 +307,19 @@ export const filterSupersededPlayers = <T extends Players>(
         (!other.sell || (other.overall || 0) >= (p.overall || 0))
       ) {
         absorbMissingContracts();
-        return true;
+        isSuperseded = true;
+        break;
       }
-
-      return false;
-    });
+    }
     return !isSuperseded;
   });
 };
+
+const augmentedSeasonCache = new WeakMap<
+  ClubData,
+  { clubName: string; result: ClubData }
+>();
+const augmentedCareerCache = new WeakMap<Career, Career>();
 
 export const augmentSeasonWithMatchStats = (
   season: ClubData,
@@ -194,6 +327,16 @@ export const augmentSeasonWithMatchStats = (
 ): ClubData => {
   const currentSeason = season as AugmentedClubData;
   if (currentSeason._isAugmented) return season;
+
+  const cached = augmentedSeasonCache.get(season);
+  if (cached && cached.clubName === clubName) {
+    return cached.result;
+  }
+
+  const matchIndex = buildSeasonMatchIndex(
+    season.matches || [],
+    season.leagues || [],
+  );
 
   const augmentedPlayers = (season.players || []).map((player) => {
     const currentPlayer = player as AugmentedPlayer;
@@ -204,10 +347,9 @@ export const augmentSeasonWithMatchStats = (
     return {
       ...player,
       manualStatsLeagues: baseManual,
-      statsLeagues: getUnifiedPlayerLeagueStats(
+      statsLeagues: getUnifiedPlayerLeagueStatsFromIndex(
         { ...player, statsLeagues: baseManual },
-        season.matches || [],
-        season.leagues || [],
+        matchIndex,
         clubName,
       ),
       _isAugmented: true,
@@ -219,20 +361,27 @@ export const augmentSeasonWithMatchStats = (
     matchByIdentity: false,
   });
 
-  return {
+  const result = {
     ...season,
     players: activeFilteredPlayers,
     _isAugmented: true,
   } as ClubData;
+  augmentedSeasonCache.set(season, { clubName, result });
+  return result;
 };
 
 export const augmentCareerWithMatchStats = (career: Career): Career => {
-  return {
+  const cached = augmentedCareerCache.get(career);
+  if (cached) return cached;
+
+  const result: Career = {
     ...career,
     clubData: career.clubData.map((season) =>
       augmentSeasonWithMatchStats(season, career.clubName),
     ),
   };
+  augmentedCareerCache.set(career, result);
+  return result;
 };
 
 export const areLeagueStatsIdentical = (

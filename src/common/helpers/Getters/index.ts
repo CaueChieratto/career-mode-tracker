@@ -23,22 +23,115 @@ const getAcademyPlayersBySeason = async (
 };
 
 interface CachedCareerEntry {
+  uid?: string;
   updatedAt: number | string;
   career: Career;
 }
 
+interface CachedSeasonEntry {
+  uid: string;
+  careerUpdatedAt?: number | string;
+  includeAcademy: boolean;
+  season: ClubData;
+}
+
 const listCareersCache = new Map<string, CachedCareerEntry>();
+const seasonHydrationCache = new Map<string, CachedSeasonEntry>();
+const inFlightSeasonPromises = new Map<string, Promise<ClubData>>();
+const seasonInvalidationEpochs = new Map<string, number>();
+let globalCacheEpoch = 0;
+let lastCacheUid: string | null = null;
+
+const getSeasonCacheKey = (uid: string, careerId: string, seasonId: string) =>
+  `${uid}:${careerId}:${seasonId}`;
+
+const getEffectiveSeasonEpoch = (careerId: string, seasonId: string): number =>
+  globalCacheEpoch +
+  (seasonInvalidationEpochs.get(`${careerId}:${seasonId}`) || 0) +
+  (seasonInvalidationEpochs.get(`${careerId}:*`) || 0);
+
+const isSeasonObjectHydrated = (
+  season: ClubData,
+  includeAcademy: boolean,
+): boolean => {
+  const baseHydrated =
+    Array.isArray(season.matches) && Array.isArray(season.players);
+  if (!baseHydrated) return false;
+  if (includeAcademy) {
+    return Array.isArray(season.academyPlayers);
+  }
+  return true;
+};
 
 export const clearGettersCache = (): void => {
+  globalCacheEpoch += 1;
   listCareersCache.clear();
+  seasonHydrationCache.clear();
+  inFlightSeasonPromises.clear();
+  lastCacheUid = null;
+};
+
+export const invalidateSeasonCache = (
+  careerId: string,
+  seasonId?: string,
+): void => {
+  listCareersCache.delete(careerId);
+  if (seasonId) {
+    const epochKey = `${careerId}:${seasonId}`;
+    seasonInvalidationEpochs.set(
+      epochKey,
+      (seasonInvalidationEpochs.get(epochKey) || 0) + 1,
+    );
+  } else {
+    const careerEpochKey = `${careerId}:*`;
+    seasonInvalidationEpochs.set(
+      careerEpochKey,
+      (seasonInvalidationEpochs.get(careerEpochKey) || 0) + 1,
+    );
+  }
+
+  for (const key of Array.from(seasonHydrationCache.keys())) {
+    if (seasonId) {
+      if (key.endsWith(`:${careerId}:${seasonId}`)) {
+        seasonHydrationCache.delete(key);
+      }
+    } else if (key.includes(`:${careerId}:`)) {
+      seasonHydrationCache.delete(key);
+    }
+  }
+
+  for (const flightKey of Array.from(inFlightSeasonPromises.keys())) {
+    if (seasonId) {
+      if (flightKey.includes(`:${careerId}:${seasonId}:`)) {
+        inFlightSeasonPromises.delete(flightKey);
+      }
+    } else if (flightKey.includes(`:${careerId}:`)) {
+      inFlightSeasonPromises.delete(flightKey);
+    }
+  }
 };
 
 export const updateCachedCareer = (career: Career): void => {
   if (career.updatedAt) {
+    const existing = listCareersCache.get(career.id);
+    const uid = existing?.uid ?? lastCacheUid ?? undefined;
     listCareersCache.set(career.id, {
+      uid,
       updatedAt: career.updatedAt,
       career,
     });
+    if (uid && Array.isArray(career.clubData)) {
+      for (const s of career.clubData) {
+        if (s?.id && isSeasonObjectHydrated(s, false)) {
+          seasonHydrationCache.set(getSeasonCacheKey(uid, career.id, s.id), {
+            uid,
+            careerUpdatedAt: career.updatedAt,
+            includeAcademy: Array.isArray(s.academyPlayers),
+            season: s,
+          });
+        }
+      }
+    }
   }
 };
 
@@ -103,37 +196,144 @@ async function hydrateSeasonSubcollections(
   );
 }
 
+export const hydrateSeasonOnDemand = async (
+  uid: string,
+  careerId: string,
+  season: ClubData,
+  options?: {
+    includeAcademy?: boolean;
+    force?: boolean;
+    careerUpdatedAt?: number | string;
+    failOnHydrationError?: boolean;
+  },
+): Promise<ClubData> => {
+  const includeAcademy = Boolean(options?.includeAcademy);
+  const force = Boolean(options?.force);
+  const cacheKey = getSeasonCacheKey(uid, careerId, season.id);
+
+  if (!force) {
+    const cached = seasonHydrationCache.get(cacheKey);
+    const updatedAtMatches =
+      options?.careerUpdatedAt === undefined ||
+      cached?.careerUpdatedAt === options.careerUpdatedAt;
+    if (
+      cached &&
+      updatedAtMatches &&
+      (!includeAcademy || cached.includeAcademy)
+    ) {
+      return cached.season;
+    }
+
+    if (
+      options?.careerUpdatedAt === undefined &&
+      isSeasonObjectHydrated(season, includeAcademy)
+    ) {
+      return season;
+    }
+  }
+
+  const flightKey = `${cacheKey}:${includeAcademy ? 1 : 0}`;
+  const existingFlight = inFlightSeasonPromises.get(flightKey);
+  if (existingFlight && !force) {
+    return existingFlight;
+  }
+
+  const startEpoch = getEffectiveSeasonEpoch(careerId, season.id);
+  const promise = (async () => {
+    const [hydrated] = await hydrateSeasonSubcollections(
+      uid,
+      careerId,
+      [season],
+      options?.failOnHydrationError ?? true,
+      includeAcademy,
+    );
+    if (startEpoch === getEffectiveSeasonEpoch(careerId, season.id)) {
+      seasonHydrationCache.set(cacheKey, {
+        uid,
+        careerUpdatedAt: options?.careerUpdatedAt,
+        includeAcademy,
+        season: hydrated,
+      });
+    }
+    return hydrated;
+  })().finally(() => {
+    if (inFlightSeasonPromises.get(flightKey) === promise) {
+      inFlightSeasonPromises.delete(flightKey);
+    }
+  });
+
+  inFlightSeasonPromises.set(flightKey, promise);
+  return promise;
+};
+
+export const hydrateCareerOnDemand = async (
+  uid: string,
+  career: Career,
+  options?: {
+    includeAcademy?: boolean;
+    force?: boolean;
+    failOnHydrationError?: boolean;
+  },
+): Promise<Career> => {
+  if (!career.clubData || career.clubData.length === 0) {
+    return career;
+  }
+
+  const seenSeasons = new Set<string>();
+  const uniqueClubData = career.clubData.filter((s) => {
+    const key = s.id || `season-${s.seasonNumber}`;
+    if (seenSeasons.has(key)) return false;
+    seenSeasons.add(key);
+    return true;
+  });
+
+  const hydratedClubData = await Promise.all(
+    uniqueClubData.map((s) =>
+      hydrateSeasonOnDemand(uid, career.id, s, {
+        includeAcademy: options?.includeAcademy,
+        force: options?.force,
+        careerUpdatedAt: career.updatedAt,
+        failOnHydrationError: options?.failOnHydrationError,
+      }),
+    ),
+  );
+
+  return {
+    ...career,
+    clubData: hydratedClubData,
+  };
+};
+
 export const getAllCareers = (
   uid: string,
   callback: (careers: Career[]) => void,
+  onError?: (error: Error) => void,
 ) => {
+  if (lastCacheUid !== null && lastCacheUid !== uid) {
+    listCareersCache.clear();
+    seasonHydrationCache.clear();
+    inFlightSeasonPromises.clear();
+  }
+  lastCacheUid = uid;
+
   const q = collection(db, `users/${uid}/careers`);
 
-  return onSnapshot(q, async (querySnapshot) => {
-    const careersData = querySnapshot.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        ...data,
-        createdAt: data.createdAt?.toDate
-          ? data.createdAt.toDate()
-          : new Date(data.createdAt),
-      } as Career;
-    });
+  return onSnapshot(
+    q,
+    (querySnapshot) => {
+      const careersData = querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          ...data,
+          createdAt: data.createdAt?.toDate
+            ? data.createdAt.toDate()
+            : new Date(data.createdAt),
+        } as Career;
+      });
 
-    const fullyLoadedCareers = await Promise.all(
-      careersData.map(async (career) => {
+      const preparedCareers = careersData.map((career) => {
         if (!career.clubData || career.clubData.length === 0) {
           return career;
-        }
-
-        // Se a carreira possui updatedAt persistido e idêntico ao cache,
-        // reaproveita os dados hidratados para evitar avalanche de queries
-        // de subcoleções em carreiras inalteradas a cada disparo de snapshot.
-        if (career.updatedAt) {
-          const cached = listCareersCache.get(career.id);
-          if (cached && cached.updatedAt === career.updatedAt) {
-            return cached.career;
-          }
         }
 
         const rawClubData = career.clubData || [];
@@ -145,26 +345,47 @@ export const getAllCareers = (
           return true;
         });
 
-        const updatedClubData = await hydrateSeasonSubcollections(
-          uid,
-          career.id,
-          uniqueClubData,
-          false,
-          true,
-        );
-        const hydratedCareer: Career = { ...career, clubData: updatedClubData };
-        if (career.updatedAt) {
-          listCareersCache.set(career.id, {
-            updatedAt: career.updatedAt,
-            career: hydratedCareer,
-          });
-        }
-        return hydratedCareer;
-      }),
-    );
+        const cachedCareer = listCareersCache.get(career.id);
+        const mergedClubData = uniqueClubData.map((season) => {
+          const cachedSeason = seasonHydrationCache.get(
+            getSeasonCacheKey(uid, career.id, season.id),
+          );
+          if (
+            cachedSeason &&
+            career.updatedAt !== undefined &&
+            cachedSeason.careerUpdatedAt === career.updatedAt
+          ) {
+            return cachedSeason.season;
+          }
+          if (
+            cachedCareer &&
+            (!cachedCareer.uid || cachedCareer.uid === uid) &&
+            career.updatedAt !== undefined &&
+            cachedCareer.updatedAt === career.updatedAt
+          ) {
+            const fromCareerCache = cachedCareer.career.clubData?.find(
+              (cs) => cs.id === season.id,
+            );
+            if (fromCareerCache && isSeasonObjectHydrated(fromCareerCache, false)) {
+              return fromCareerCache;
+            }
+          }
+          return season;
+        });
 
-    callback(fullyLoadedCareers);
-  });
+        return {
+          ...career,
+          clubData: mergedClubData,
+        };
+      });
+
+      callback(preparedCareers);
+    },
+    (error) => {
+      console.error("Erro no listener de carreiras:", error);
+      onError?.(error);
+    },
+  );
 };
 
 export const getCareerById = async (
@@ -196,6 +417,17 @@ export const getCareerById = async (
   // Preserve the persisted payload separately from the hydrated view for metadata writes.
   onReadStoredSeasons?.(careerData.clubData || []);
 
+  if (careerData.updatedAt && !failOnHydrationError) {
+    const cached = listCareersCache.get(careerId);
+    if (
+      cached &&
+      (!cached.uid || cached.uid === uid) &&
+      cached.updatedAt === careerData.updatedAt
+    ) {
+      return cached.career;
+    }
+  }
+
   if (careerData.clubData && careerData.clubData.length > 0) {
     const rawClubData = careerData.clubData || [];
     const seenSeasons = new Set<string>();
@@ -213,6 +445,14 @@ export const getCareerById = async (
       failOnHydrationError,
       false,
     );
+  }
+
+  if (careerData.updatedAt && !failOnHydrationError) {
+    listCareersCache.set(careerId, {
+      uid,
+      updatedAt: careerData.updatedAt,
+      career: careerData,
+    });
   }
 
   return careerData;

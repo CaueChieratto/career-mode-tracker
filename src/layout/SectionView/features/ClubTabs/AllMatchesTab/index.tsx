@@ -6,11 +6,12 @@ import { Players } from "../../../../../common/interfaces/playersInfo/players";
 import { ContainerClubContent } from "../../../../../components/ContainerClubContent";
 import NoStatsMessage from "../../../../../components/NoStatsMessage";
 import { ButtonsSwitch } from "../../../../../components/ButtonsSwitch";
+import Button from "../../../../../components/Button";
 import { MatchCard } from "./components/MatchCard";
 import { MatchStatus } from "../../../../../common/interfaces/MatchStatus";
 import { MONTH_OPTIONS, MONTH_TO_NUM } from "./constants/MONTH_OPTIONS";
 import { getSeasonDateRange } from "../../../../../common/utils/GetSeasonDateRange";
-import { getMatchSeason, processMatches } from "./helpers/processMatches";
+import { processMatches } from "./helpers/processMatches";
 import { SectionScreen } from "../../../config/screens";
 import { MatchesContext } from "./contexts/MatchesContext";
 import {
@@ -27,6 +28,8 @@ type AllMatchesTabProps = {
   player?: Players;
   onOpenScreen?: (screen: SectionScreen) => void;
 };
+
+const PAGE_SIZE = 30;
 
 export const AllMatchesTab = ({
   season,
@@ -232,18 +235,23 @@ export const AllMatchesTab = ({
     storageKeySuffix,
   ]);
 
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const handleActiveTabChange = (nextTab: MatchStatus | string) => {
     setActiveTab(nextTab);
+    setVisibleCount(PAGE_SIZE);
     localStorage.setItem(`matchActiveTab_${storageKeySuffix}`, String(nextTab));
   };
 
   const handleMonthChange = (nextMonth: string) => {
     setSelectedMonth(nextMonth);
+    setVisibleCount(PAGE_SIZE);
     localStorage.setItem(`matchSelectedMonth_${storageKeySuffix}`, nextMonth);
   };
 
   const handleSeasonChange = (nextSeason: string) => {
     setSelectedSeasonLabel(nextSeason);
+    setVisibleCount(PAGE_SIZE);
     localStorage.setItem(
       `matchSelectedSeason_${storageKeySuffix}`,
       nextSeason,
@@ -293,24 +301,79 @@ export const AllMatchesTab = ({
     storageKeySuffix,
   ]);
 
-  const matches = processMatches({
-    season,
-    career,
-    isGeralPage,
-    activeTab,
-    selectedMonth: effectiveMonth,
-    selectedSeasonId: effectiveSeasonId,
-    playerId: player?.id,
-    matchingPlayerIds: playerMatchingIds,
-    forceFinished: isPlayerView,
-  });
+  const matches = useMemo(
+    () =>
+      processMatches({
+        season,
+        career,
+        isGeralPage,
+        activeTab,
+        selectedMonth: effectiveMonth,
+        selectedSeasonId: effectiveSeasonId,
+        playerId: player?.id,
+        matchingPlayerIds: playerMatchingIds,
+        forceFinished: isPlayerView,
+      }),
+    [
+      season,
+      career,
+      isGeralPage,
+      activeTab,
+      effectiveMonth,
+      effectiveSeasonId,
+      player?.id,
+      playerMatchingIds,
+      isPlayerView,
+    ],
+  );
 
-  useScrollAnchorRestore("all_matches", [matches, activeTab, effectiveMonth]);
+  const matchSeasonMap = useMemo(() => {
+    const map = new Map<string | number, ClubData>();
+    if (!isGeralPage || !career.clubData) return map;
+
+    for (const s of career.clubData) {
+      for (const m of s.matches ?? []) {
+        if (m.matchesId !== undefined && !map.has(m.matchesId)) {
+          map.set(m.matchesId, s);
+        }
+      }
+    }
+
+    return map;
+  }, [isGeralPage, career.clubData]);
+
+  const pendingAnchor = NavigationSessionStore.peekClickAnchor("all_matches");
+  let anchorTargetCount = 0;
+  if (pendingAnchor?.anchorSelector?.startsWith("#match-card-")) {
+    const targetId = pendingAnchor.anchorSelector.slice("#match-card-".length);
+    const targetIndex = matches.findIndex(
+      (m) => String(m.matchesId ?? "") === targetId,
+    );
+    if (targetIndex >= 0) {
+      anchorTargetCount = Math.ceil((targetIndex + 1) / PAGE_SIZE) * PAGE_SIZE;
+    }
+  }
+
+  const effectiveVisibleCount = Math.max(visibleCount, anchorTargetCount);
+  const visibleMatches = useMemo(
+    () => matches.slice(0, effectiveVisibleCount),
+    [matches, effectiveVisibleCount],
+  );
+  const hasMoreMatches = visibleMatches.length < matches.length;
+
+  useScrollAnchorRestore("all_matches", [
+    visibleMatches,
+    activeTab,
+    effectiveMonth,
+  ]);
+
+  const matchesContextValue = useMemo(
+    () => ({ career, isGeralPage, onAddBadge, onOpenScreen }),
+    [career, isGeralPage, onAddBadge, onOpenScreen],
+  );
 
   return (
-    <MatchesContext.Provider
-      value={{ career, isGeralPage, onAddBadge, onOpenScreen }}
-    >
+    <MatchesContext.Provider value={matchesContextValue}>
       <ContainerClubContent isMatch>
         <ButtonsSwitch
           isMatches={!isPlayerView}
@@ -334,33 +397,47 @@ export const AllMatchesTab = ({
             }
           />
         ) : (
-          matches.map((match) => {
-            const matchSeason = getMatchSeason(
-              match.matchesId,
-              career,
-              season,
-              isGeralPage,
-            );
-            const playerStat = player
-              ? match.playerStats?.find(
-                  (p) =>
-                    playerMatchingIds.has(p.playerId) ||
-                    isSamePlayerId(p.playerId, player),
-                )
-              : undefined;
+          <>
+            {visibleMatches.map((match) => {
+              const matchSeason =
+                isGeralPage && match.matchesId
+                  ? matchSeasonMap.get(match.matchesId) || season
+                  : season;
+              const playerStat = player
+                ? match.playerStats?.find(
+                    (p) =>
+                      playerMatchingIds.has(p.playerId) ||
+                      isSamePlayerId(p.playerId, player),
+                  )
+                : undefined;
 
-            return (
-              <MatchCard
-                key={
-                  match.matchesId ||
-                  `${match.date}-${match.homeTeam}-${match.awayTeam}`
+              return (
+                <MatchCard
+                  key={
+                    match.matchesId ||
+                    `${match.date}-${match.homeTeam}-${match.awayTeam}`
+                  }
+                  match={match}
+                  season={matchSeason}
+                  playerStat={playerStat}
+                />
+              );
+            })}
+            {hasMoreMatches && (
+              <Button
+                isActive
+                fontSize="medium"
+                fontWeight="bold"
+                onClick={() =>
+                  setVisibleCount(
+                    (prev) => Math.max(prev, effectiveVisibleCount) + PAGE_SIZE,
+                  )
                 }
-                match={match}
-                season={matchSeason}
-                playerStat={playerStat}
-              />
-            );
-          })
+              >
+                Mostrar mais partidas ({matches.length - visibleMatches.length})
+              </Button>
+            )}
+          </>
         )}
       </ContainerClubContent>
     </MatchesContext.Provider>

@@ -24,12 +24,64 @@ const getStorageKeyGroupCategories = (groupId: string) =>
 
 const hydratedReportsSession = new Set<string>();
 const deletedEntryIdsByReport = new Map<string, Set<string>>();
+const reportMemoryCache = new Map<string, SeasonFinancialReport>();
+const inFlightReportRequests = new Map<
+  string,
+  Promise<SeasonFinancialReport>
+>();
+const reportEpochs = new Map<string, number>();
+let globalReportEpoch = 0;
+
+const getReportEpoch = (careerId: string, seasonId: string) =>
+  globalReportEpoch + (reportEpochs.get(`${careerId}:${seasonId}`) || 0);
 
 const getSessionReportKey = (uid: string, careerId: string, seasonId: string) =>
   `${uid}:${careerId}:${seasonId}`;
 
 const getReportKey = (careerId: string, seasonId: string) =>
   `${careerId}:${seasonId}`;
+
+const getMemoryReportKey = (careerId: string, seasonId: string) => {
+  const uid = auth.currentUser?.uid || "anon";
+  return `${uid}:${careerId}:${seasonId}`;
+};
+
+const invalidateReportMemoryCache = (careerId: string, seasonId: string) => {
+  const reportKey = `${careerId}:${seasonId}`;
+  reportEpochs.set(reportKey, (reportEpochs.get(reportKey) || 0) + 1);
+  const suffix = `:${careerId}:${seasonId}`;
+  for (const key of Array.from(reportMemoryCache.keys())) {
+    if (key.endsWith(suffix)) {
+      reportMemoryCache.delete(key);
+    }
+  }
+  for (const key of Array.from(inFlightReportRequests.keys())) {
+    if (key.includes(suffix)) {
+      inFlightReportRequests.delete(key);
+    }
+  }
+};
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  mapper: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(limit, items.length);
+
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (nextIndex < items.length) {
+      const currentIndex = nextIndex++;
+      results[currentIndex] = await mapper(items[currentIndex], currentIndex);
+    }
+  });
+
+  await Promise.all(workers);
+  return results;
+}
 
 const mergeEntriesById = (
   firestoreEntries: FinancialEntry[],
@@ -107,6 +159,7 @@ const safeLocalStorage = {
 };
 
 const notifyFinanceReportUpdated = (careerId: string, seasonId: string): void => {
+  invalidateReportMemoryCache(careerId, seasonId);
   try {
     if (typeof window !== "undefined" && typeof CustomEvent !== "undefined") {
       window.dispatchEvent(
@@ -121,6 +174,14 @@ const notifyFinanceReportUpdated = (careerId: string, seasonId: string): void =>
 };
 
 export const ServiceFinance = {
+  clearMemoryCache(): void {
+    globalReportEpoch += 1;
+    reportEpochs.clear();
+    reportMemoryCache.clear();
+    inFlightReportRequests.clear();
+    hydratedReportsSession.clear();
+  },
+
   calculateTotals(entries: FinancialEntry[] = []): FinancialTotals {
     const totalRevenue = entries
       .filter((e) => e.type === "revenue")
@@ -365,133 +426,175 @@ export const ServiceFinance = {
 
     if (!careerId || !seasonId) return fallbackReport;
 
-    let baseReport = fallbackReport;
-
-    // Ler do localStorage
-    try {
-      const localData = safeLocalStorage.getItem(
-        getStorageKeyReport(careerId, seasonId),
-      );
-      if (localData) {
-        const parsed = JSON.parse(localData) as SeasonFinancialReport;
-        if (parsed && Array.isArray(parsed.entries)) {
-          baseReport = parsed;
-        }
-      }
-    } catch {
-      // Ignora erro
-    }
-
     const user = auth.currentUser;
-    const reportKey = getReportKey(careerId, seasonId);
-    const deletedIds = deletedEntryIdsByReport.get(reportKey);
+    const memoryKey = getMemoryReportKey(careerId, seasonId);
     const sessionKey = user
       ? getSessionReportKey(user.uid, careerId, seasonId)
       : "";
-    const shouldFetchFirestore =
-      Boolean(user) &&
-      (baseReport.entries.length === 0 || !hydratedReportsSession.has(sessionKey));
+    const hasSeasonPayload = Boolean(
+      season && (Array.isArray(season.players) || Array.isArray(season.matches)),
+    );
+    const flightKey = `${memoryKey}:${hasSeasonPayload ? 1 : 0}`;
 
-    if (user && shouldFetchFirestore) {
-      try {
-        const reportDocRef = doc(
-          db,
-          `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/finance/report`,
+    const existingFlight = inFlightReportRequests.get(flightKey);
+    if (existingFlight) {
+      return existingFlight;
+    }
+
+    const startEpoch = getReportEpoch(careerId, seasonId);
+    const run = async (): Promise<SeasonFinancialReport> => {
+      let baseReport = fallbackReport;
+      const cachedMemory = reportMemoryCache.get(memoryKey);
+
+      if (cachedMemory) {
+        baseReport = cachedMemory;
+      } else {
+        // Ler do localStorage apenas em miss do cache em memória
+        try {
+          const localData = safeLocalStorage.getItem(
+            getStorageKeyReport(careerId, seasonId),
+          );
+          if (localData) {
+            const parsed = JSON.parse(localData) as SeasonFinancialReport;
+            if (parsed && Array.isArray(parsed.entries)) {
+              baseReport = parsed;
+            }
+          }
+        } catch {
+          // Ignora erro
+        }
+      }
+
+      const reportKey = getReportKey(careerId, seasonId);
+      const deletedIds = deletedEntryIdsByReport.get(reportKey);
+      const shouldFetchFirestore =
+        Boolean(user) &&
+        (baseReport.entries.length === 0 ||
+          !hydratedReportsSession.has(sessionKey));
+
+      if (user && shouldFetchFirestore) {
+        try {
+          const reportDocRef = doc(
+            db,
+            `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/finance/report`,
+          );
+          const snapshot = await getDoc(reportDocRef);
+          hydratedReportsSession.add(sessionKey);
+          if (snapshot?.exists?.()) {
+            const firestoreData = snapshot.data() as SeasonFinancialReport;
+            if (firestoreData && Array.isArray(firestoreData.entries)) {
+              const mergedEntries =
+                baseReport.entries.length === 0
+                  ? firestoreData.entries.filter(
+                      (e) => e?.id && !deletedIds?.has(e.id),
+                    )
+                  : mergeEntriesById(
+                      firestoreData.entries,
+                      baseReport.entries,
+                      deletedIds,
+                    );
+              baseReport = {
+                ...firestoreData,
+                ...baseReport,
+                seasonId:
+                  baseReport.seasonId || firestoreData.seasonId || seasonId,
+                seasonNumber:
+                  baseReport.seasonNumber ??
+                  firestoreData.seasonNumber ??
+                  seasonNumber,
+                entries: mergedEntries,
+              };
+              if (startEpoch === getReportEpoch(careerId, seasonId)) {
+                safeLocalStorage.setItem(
+                  getStorageKeyReport(careerId, seasonId),
+                  JSON.stringify(baseReport),
+                );
+              }
+            }
+          }
+        } catch (error) {
+          console.error(
+            "Erro ao carregar relatório financeiro do Firestore:",
+            error,
+          );
+        }
+      }
+
+      if (
+        season?.financialReport?.entries &&
+        season.financialReport.entries.length > 0
+      ) {
+        baseReport = {
+          ...baseReport,
+          entries: mergeEntriesById(
+            season.financialReport.entries,
+            baseReport.entries,
+            deletedIds,
+          ),
+        };
+      }
+
+      // Se a temporada for fornecida com jogadores ou partidas, reconcilia deterministicamente
+      if (
+        season &&
+        (Array.isArray(season.players) || Array.isArray(season.matches))
+      ) {
+        let seasonProposals: TransferProposal[] = [];
+        const hasRenewalContracts = (season.players || []).some((p) =>
+          (p.contract || []).some(
+            (c) => Boolean(c.isRenewal || c.contractDetails?.isRenewal),
+          ),
         );
-        const snapshot = await getDoc(reportDocRef);
-        hydratedReportsSession.add(sessionKey);
-        if (snapshot?.exists?.()) {
-          const firestoreData = snapshot.data() as SeasonFinancialReport;
-          if (firestoreData && Array.isArray(firestoreData.entries)) {
-            const mergedEntries =
-              baseReport.entries.length === 0
-                ? firestoreData.entries.filter(
-                    (e) => e?.id && !deletedIds?.has(e.id),
-                  )
-                : mergeEntriesById(
-                    firestoreData.entries,
-                    baseReport.entries,
-                    deletedIds,
-                  );
-            baseReport = {
-              ...firestoreData,
-              ...baseReport,
-              seasonId: baseReport.seasonId || firestoreData.seasonId || seasonId,
-              seasonNumber:
-                baseReport.seasonNumber ??
-                firestoreData.seasonNumber ??
-                seasonNumber,
-              entries: mergedEntries,
-            };
+        if (hasRenewalContracts && auth.currentUser) {
+          try {
+            seasonProposals =
+              (await ServiceProposals.getProposalsBySeason(
+                careerId,
+                seasonId,
+              )) || [];
+          } catch {
+            seasonProposals = [];
+          }
+        }
+        const reconciledEntries = reconcileSeasonFinancialEntries(
+          season,
+          baseReport.entries || [],
+          career,
+          seasonProposals,
+        );
+        baseReport = {
+          ...baseReport,
+          entries: reconciledEntries,
+        };
+        if (startEpoch === getReportEpoch(careerId, seasonId)) {
+          try {
             safeLocalStorage.setItem(
               getStorageKeyReport(careerId, seasonId),
               JSON.stringify(baseReport),
             );
+          } catch {
+            // Ignora erro
           }
         }
-      } catch (error) {
-        console.error("Erro ao carregar relatório financeiro do Firestore:", error);
       }
-    }
 
-    if (
-      season?.financialReport?.entries &&
-      season.financialReport.entries.length > 0
-    ) {
-      baseReport = {
-        ...baseReport,
-        entries: mergeEntriesById(
-          season.financialReport.entries,
-          baseReport.entries,
-          deletedIds,
-        ),
-      };
-    }
-
-    // Se a temporada for fornecida com jogadores ou partidas, reconcilia deterministicamente
-    if (season && (Array.isArray(season.players) || Array.isArray(season.matches))) {
-      let seasonProposals: TransferProposal[] = [];
-      const hasRenewalContracts = (season.players || []).some((p) =>
-        (p.contract || []).some(
-          (c) => Boolean(c.isRenewal || c.contractDetails?.isRenewal),
-        ),
-      );
-      if (hasRenewalContracts && auth.currentUser) {
-        try {
-          seasonProposals =
-            (await ServiceProposals.getProposalsBySeason(careerId, seasonId)) ||
-            [];
-        } catch {
-          seasonProposals = [];
-        }
+      if (startEpoch === getReportEpoch(careerId, seasonId)) {
+        reportMemoryCache.set(memoryKey, baseReport);
       }
-      const reconciledEntries = reconcileSeasonFinancialEntries(
-        season,
-        baseReport.entries || [],
-        career,
-        seasonProposals,
-      );
-      baseReport = {
-        ...baseReport,
-        entries: reconciledEntries,
-      };
-      try {
-        safeLocalStorage.setItem(
-          getStorageKeyReport(careerId, seasonId),
-          JSON.stringify(baseReport),
-        );
-      } catch {
-        // Ignora erro
-      }
-    }
+      return baseReport;
+    };
 
-    return baseReport;
+    const flightPromise = run().finally(() => {
+      if (inFlightReportRequests.get(flightKey) === flightPromise) {
+        inFlightReportRequests.delete(flightKey);
+      }
+    });
+    inFlightReportRequests.set(flightKey, flightPromise);
+    return flightPromise;
   },
 
   async getConsolidatedReport(career: Career): Promise<SeasonFinancialReport> {
-    const allEntries: FinancialEntry[] = [];
-
-    if (!career || !career.clubData) {
+    if (!career || !career.clubData || career.clubData.length === 0) {
       return {
         seasonId: "geral",
         seasonNumber: 0,
@@ -499,37 +602,26 @@ export const ServiceFinance = {
       };
     }
 
-    for (const season of career.clubData) {
-      const report = await this.getReportBySeason(
-        career.id,
-        season.id,
-        season.seasonNumber,
-        season,
-        career,
-      );
-
-      if (
-        season.financialReport?.entries &&
-        season.financialReport.entries.length > 0
-      ) {
-        const mergedMap = new Map<string, FinancialEntry>();
-        for (const entry of season.financialReport.entries) {
-          mergedMap.set(entry.id, entry);
-        }
-        for (const entry of report?.entries || []) {
-          mergedMap.set(entry.id, entry);
-        }
-        const reconciled = reconcileSeasonFinancialEntries(
+    const FINANCE_CONCURRENCY = 4;
+    const seasonEntriesList = await mapWithConcurrency(
+      career.clubData,
+      FINANCE_CONCURRENCY,
+      async (season) => {
+        const report = await this.getReportBySeason(
+          career.id,
+          season.id,
+          season.seasonNumber,
           season,
-          Array.from(mergedMap.values()),
           career,
         );
-        allEntries.push(...reconciled);
-        continue;
-      }
+        return report?.entries || [];
+      },
+    );
 
-      if (report?.entries) {
-        allEntries.push(...report.entries);
+    const allEntries: FinancialEntry[] = [];
+    for (const entries of seasonEntriesList) {
+      if (entries.length > 0) {
+        allEntries.push(...entries);
       }
     }
 

@@ -3,19 +3,6 @@ import * as admin from "firebase-admin";
 
 admin.initializeApp();
 
-async function manualRecursiveDelete(
-  docRef: admin.firestore.DocumentReference,
-) {
-  const collections = await docRef.listCollections();
-  for (const collection of collections) {
-    const docs = await collection.listDocuments();
-    for (const doc of docs) {
-      await manualRecursiveDelete(doc);
-    }
-  }
-  await docRef.delete();
-}
-
 export const deleteCareerRecursive = functions.https.onCall(
   async (data, context) => {
     if (!context.auth) {
@@ -49,10 +36,10 @@ export const deleteCareerRecursive = functions.https.onCall(
       .doc(careerId);
 
     console.log(
-      `Starting manual recursive delete for career ${careerId} of user ${uid}`,
+      `Starting recursive delete for career ${careerId} of user ${uid}`,
     );
     try {
-      await manualRecursiveDelete(careerRef);
+      await db.recursiveDelete(careerRef);
       console.log(`Finished recursive delete for career ${careerId}`);
       return { success: true };
     } catch (error) {

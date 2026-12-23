@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { Career } from "../../../../common/interfaces/Career";
 import {
   BoardItem,
@@ -86,14 +86,17 @@ export const useCareerBoard = (initialCareers: Career[]) => {
 
   const cancelMerge = () => setPendingMerge(null);
 
-  const requestRemoval = (
-    careerId: string,
-    clubName: string,
-    managerName: string,
-    groupId: string,
-  ) => {
-    setPendingRemoval({ careerId, clubName, managerName, groupId });
-  };
+  const requestRemoval = useCallback(
+    (
+      careerId: string,
+      clubName: string,
+      managerName: string,
+      groupId: string,
+    ) => {
+      setPendingRemoval({ careerId, clubName, managerName, groupId });
+    },
+    [],
+  );
 
   const confirmMerge = async () => {
     if (!pendingMerge) return;

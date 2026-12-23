@@ -18,6 +18,119 @@ interface FootballDataResponse {
   teams: FootballDataTeam[];
 }
 
+const TEAMS_CACHE_STORAGE_KEY = "football_data_teams_cache_v1";
+const TEAMS_CACHE_TTL_MS = 1000 * 60 * 30; // 30 minutos
+
+let cachedTeamsList: FootballDataTeam[] | null = null;
+let cachedTeamsAt = 0;
+let inFlightTeamsRequest: Promise<FootballDataTeam[] | null> | null = null;
+
+export function clearFootballDataCache(): void {
+  cachedTeamsList = null;
+  cachedTeamsAt = 0;
+  inFlightTeamsRequest = null;
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.removeItem(TEAMS_CACHE_STORAGE_KEY);
+    }
+  } catch {
+    // Ignora falha de acesso ao sessionStorage
+  }
+}
+
+function readCachedTeamsFromSession(): FootballDataTeam[] | null {
+  try {
+    if (typeof sessionStorage === "undefined") return null;
+    const raw = sessionStorage.getItem(TEAMS_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      timestamp?: number;
+      teams?: FootballDataTeam[];
+    };
+    if (
+      parsed &&
+      Array.isArray(parsed.teams) &&
+      typeof parsed.timestamp === "number" &&
+      Date.now() - parsed.timestamp < TEAMS_CACHE_TTL_MS
+    ) {
+      return parsed.teams;
+    }
+  } catch {
+    // Ignora JSON inválido ou bloqueio de storage
+  }
+  return null;
+}
+
+function saveCachedTeamsToSession(teams: FootballDataTeam[]): void {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    sessionStorage.setItem(
+      TEAMS_CACHE_STORAGE_KEY,
+      JSON.stringify({ timestamp: Date.now(), teams }),
+    );
+  } catch {
+    // Ignora cota excedida ou bloqueio de storage
+  }
+}
+
+async function getTeamsCatalog(apiToken: string): Promise<FootballDataTeam[] | null> {
+  if (
+    cachedTeamsList &&
+    cachedTeamsList.length > 0 &&
+    Date.now() - cachedTeamsAt < TEAMS_CACHE_TTL_MS
+  ) {
+    return cachedTeamsList;
+  }
+
+  const fromSession = readCachedTeamsFromSession();
+  if (fromSession && fromSession.length > 0) {
+    cachedTeamsList = fromSession;
+    cachedTeamsAt = Date.now();
+    return fromSession;
+  }
+
+  if (inFlightTeamsRequest) {
+    return inFlightTeamsRequest;
+  }
+
+  const url = `/api/football-data/teams?limit=500`;
+
+  inFlightTeamsRequest = (async () => {
+    try {
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          "X-Auth-Token": apiToken,
+        },
+      });
+
+      if (res.status === 429) {
+        console.warn("Limite da API football-data atingido (429)");
+        return null;
+      }
+
+      if (!res.ok) {
+        console.warn(`Erro na API football-data (Status: ${res.status})`);
+        return null;
+      }
+
+      const json = (await res.json()) as FootballDataResponse;
+      const teams: FootballDataTeam[] = json.teams;
+
+      if (!teams || teams.length === 0) return null;
+
+      cachedTeamsList = teams;
+      cachedTeamsAt = Date.now();
+      saveCachedTeamsToSession(teams);
+      return teams;
+    } finally {
+      inFlightTeamsRequest = null;
+    }
+  })();
+
+  return inFlightTeamsRequest;
+}
+
 function normalizeText(text: string): string {
   return text
     .normalize("NFD")
@@ -43,32 +156,8 @@ export async function fetchTeamByClubName(
     return null;
   }
 
-  console.log(
-    `[API CALL] 🌐 Chamando a API externa para buscar o time: "${club}"`,
-  );
-
-  const url = `/api/football-data/teams?limit=500`;
-
   try {
-    const res = await fetch(url, {
-      method: "GET",
-      headers: {
-        "X-Auth-Token": apiToken,
-      },
-    });
-
-    if (res.status === 429) {
-      console.warn("Limite da API football-data atingido (429)");
-      return null;
-    }
-
-    if (!res.ok) {
-      console.warn(`Erro na API football-data (Status: ${res.status})`);
-      return null;
-    }
-
-    const json = (await res.json()) as FootballDataResponse;
-    const teams: FootballDataTeam[] = json.teams;
+    const teams = await getTeamsCatalog(apiToken);
 
     if (!teams || teams.length === 0) return null;
 
@@ -127,5 +216,6 @@ export async function fetchTeamByClubName(
 
 export const FootballDataService = {
   fetchTeamByClubName,
+  clearCache: clearFootballDataCache,
 };
 

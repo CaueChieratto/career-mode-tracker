@@ -20,6 +20,8 @@ import { clearAllToasts, toastStore } from "../common/services/ToastService";
 
 describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () => {
   beforeEach(() => {
+    FootballDataService.clearCache();
+    ServiceClubBadges.clearCache();
     clearAllToasts();
     vi.stubGlobal("alert", vi.fn());
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -482,6 +484,7 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
         return querySnapshot([]);
       });
 
+      ServiceClubBadges.clearCache();
       const updatedRealColors = await ServiceClubBadges.resolveClubColors("Girona FC");
       expect(updatedRealColors).toEqual(["#cc0000", "#000066"]);
     });

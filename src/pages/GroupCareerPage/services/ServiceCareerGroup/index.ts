@@ -64,4 +64,50 @@ export const ServiceCareerGroup = {
       updatedAt: data.updatedAt,
     };
   },
+
+  revalidateIfStale: async (
+    groupId: string,
+    currentSave: CareerGroup,
+  ): Promise<CareerGroup | null> => {
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error("Usuário não autenticado");
+    }
+
+    const groupRef = doc(db, `users/${user.uid}/careerGroups/${groupId}`);
+    const snap = await getDoc(groupRef);
+
+    if (!snap.exists()) {
+      return null;
+    }
+
+    const data = snap.data();
+    const remoteIds: string[] = data.careerIds || [];
+    const localIds: string[] = currentSave.careerIds || [];
+    const idsMatch =
+      remoteIds.length === localIds.length &&
+      remoteIds.every((id, idx) => id === localIds[idx]);
+
+    const hasHydratedCareers =
+      currentSave.careers.length === remoteIds.length &&
+      currentSave.careers.every(
+        (c) =>
+          !c.clubData?.length ||
+          c.clubData.every(
+            (s) => Array.isArray(s.matches) && Array.isArray(s.players),
+          ),
+      );
+
+    if (
+      idsMatch &&
+      hasHydratedCareers &&
+      data.updatedAt !== undefined &&
+      currentSave.updatedAt !== undefined &&
+      data.updatedAt === currentSave.updatedAt
+    ) {
+      return currentSave;
+    }
+
+    return ServiceCareerGroup.getById(groupId);
+  },
 };

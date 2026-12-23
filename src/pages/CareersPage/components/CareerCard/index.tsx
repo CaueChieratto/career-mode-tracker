@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Career } from "../../../../common/interfaces/Career";
 import ContainerButton from "../../../../components/ContainerButton";
 import SummarySection from "./components/SummarySection";
@@ -15,7 +16,7 @@ interface CareerCardProps {
   onToggleExpand?: () => void;
 }
 
-const CareerCard = ({
+const CareerCard = memo(({
   career,
   isGroupItem,
   isExpanded,
@@ -71,6 +72,6 @@ const CareerCard = ({
       {content}
     </Card>
   );
-};
+});
 
 export default CareerCard;
