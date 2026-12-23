@@ -17,6 +17,7 @@ import {
 } from "../../../../../../../common/utils/Date";
 import { Copy } from "../../../../../../../common/utils/Copy";
 import { useTotalPlayerTab } from "../useTotalPlayerTab";
+import { aggregatePlayerOpponentStats } from "../../../helpers/aggregatePlayerOpponentStats";
 
 type UseTotalPlayerDataArgs = {
   career: Career;
@@ -49,7 +50,12 @@ export const useTotalPlayerData = ({
     return findPlayerInList(groupPlayers, propPlayer) || propPlayer;
   }, [isNotSeason, isFromGroup, propPlayer, groupPlayers]);
 
-  const { allTrophiesWon, seasonsCount } = useTotalPlayerTab(
+  const {
+    allTrophiesWon,
+    seasonsCount,
+    allSeasonsData,
+    isLoading: isLoadingTotal,
+  } = useTotalPlayerTab(
     career,
     player,
     isNotSeason,
@@ -211,8 +217,30 @@ export const useTotalPlayerData = ({
     await Copy(text, "Estatísticas totais (com a base) copiadas com sucesso!");
   };
 
+  const opponentStats = useMemo(() => {
+    const seasonsScope = isNotSeason
+      ? allSeasonsData
+      : season
+        ? [{ season, career }]
+        : [];
+    return aggregatePlayerOpponentStats(seasonsScope, playerForTotalCalc);
+  }, [isNotSeason, allSeasonsData, season, career, playerForTotalCalc]);
+
+  const handleCopyTotalOpponent = async () => {
+    if (!playerForTotalCalc) return;
+    const text = buildPlayerTabCopyText(
+      "TOTAL_LEAGUE",
+      playerForTotalCalc,
+      displayTrophies,
+      displayIdentifier,
+      opponentStats,
+    );
+    await Copy(text, "Estatísticas por oponente copiadas com sucesso!");
+  };
+
   return {
     isLoadingGroup,
+    isLoadingTotal,
     isNotSeason,
     player,
     playerForTotalCalc,
@@ -220,9 +248,11 @@ export const useTotalPlayerData = ({
     displayTrophies,
     displayTrophiesWithBase,
     hasAcademyStats,
+    opponentStats,
     expand,
     toggleExpand,
     handleCopyTotalLeague,
+    handleCopyTotalOpponent,
     handleCopyTotal,
     handleCopyTotalBase,
   };

@@ -2,12 +2,14 @@ import { Players } from "../../../../../common/interfaces/playersInfo/players";
 import { Trophy } from "../../../../../common/interfaces/club/trophy";
 import { calculateTotalStats } from "../../../../../common/stats/helpers/calculateTotalStats";
 import { Stats } from "../../../../../common/interfaces/playersStats/stats";
+import { LeagueStats } from "../../../../../common/interfaces/playersStats/leagueStats";
 
 export const buildPlayerTabCopyText = (
   type: "SEASON" | "TOTAL_LEAGUE" | "TOTAL",
   player: Players,
   trophies: Trophy[],
   identifier: string | number,
+  statsOverride?: LeagueStats[],
 ): string => {
   const isGoalkeeper = player.position === "GOL";
 
@@ -57,7 +59,8 @@ export const buildPlayerTabCopyText = (
   };
 
   if (type === "SEASON" || type === "TOTAL_LEAGUE") {
-    const leaguesText = (player.statsLeagues || [])
+    const items = statsOverride ?? player.statsLeagues ?? [];
+    const leaguesText = items
       .map((league) => formatLeagueStats(league.stats, league.leagueName))
       .join("\n");
     const header = getHeader();

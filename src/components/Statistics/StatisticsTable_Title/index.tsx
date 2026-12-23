@@ -4,6 +4,7 @@ import { UseOverallColor } from "../../../common/hooks/Colors/GetOverallColor";
 import { ReactNode } from "react";
 import { IoIosArrowUp, IoIosArrowDown } from "react-icons/io";
 import { MdExpandLess, MdExpandMore } from "react-icons/md";
+import { FaShieldAlt } from "react-icons/fa";
 import { OverflowText } from "../../OverflowText";
 
 type StatisticsTable_TitleProps = {
@@ -73,13 +74,19 @@ const StatisticsTable_Title = ({
             onTouchMove={(e) => e.stopPropagation()}
           >
             <h3 className={!isPlayer ? Styles.name : Styles.season}>
-              <OverflowText text={name || ""} className={Styles.no_wrap} />
-              <span
-                className={Styles.over}
-                style={{ color: UseOverallColor(overall ?? 0) }}
-              >
-                {overall}
-              </span>
+              {isPlayer && overall === undefined ? (
+                <span className={Styles.season_label}>{name || ""}</span>
+              ) : (
+                <>
+                  <OverflowText text={name || ""} className={Styles.no_wrap} />
+                  <span
+                    className={Styles.over}
+                    style={{ color: UseOverallColor(overall ?? 0) }}
+                  >
+                    {overall}
+                  </span>
+                </>
+              )}
             </h3>
           </div>
         );
@@ -137,11 +144,15 @@ const StatisticsTable_Title = ({
             onTouchMove={(e) => e.stopPropagation()}
           >
             <div className={Styles.league_image_container}>
-              <img
-                src={leagueImage}
-                alt={leagueName}
-                className={Styles.league_image}
-              />
+              {leagueImage ? (
+                <img
+                  src={leagueImage}
+                  alt={leagueName}
+                  className={Styles.league_image}
+                />
+              ) : (
+                <FaShieldAlt className={Styles.league_image} />
+              )}
             </div>
             <div className={Styles.league_name_container}>
               <OverflowText

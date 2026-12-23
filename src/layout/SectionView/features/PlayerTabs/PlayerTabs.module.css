@@ -82,3 +82,53 @@
   justify-content: center;
   align-items: center;
 }
+
+.selectWrapper {
+  width: 100%;
+  max-height: 48px;
+  margin-bottom: 24px;
+}
+
+.opponentCell {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px;
+}
+
+.opponentBadgeBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--logo-image);
+  border-radius: 6px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.opponentBadgeImg {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.opponentBadgeFallback {
+  width: 22px;
+  height: 22px;
+  color: var(--color-tertiary);
+}
+
+.opponentName {
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+  color: var(--color-tertiary);
+  white-space: normal;
+  word-break: break-word;
+}

@@ -9,6 +9,7 @@ type SeasonRowProps = {
   player?: Players;
   onClickCopy?: () => void;
   teamBadge?: string;
+  isOpponentView?: boolean;
 };
 
 const SeasonRow = ({
@@ -16,6 +17,7 @@ const SeasonRow = ({
   player,
   onClickCopy,
   teamBadge,
+  isOpponentView = false,
 }: SeasonRowProps) => {
   const isGoalkeeper = player?.position === "GOL";
 
@@ -24,12 +26,25 @@ const SeasonRow = ({
       <div className={Styles.copy} onClick={onClickCopy}>
         <BsCopy size={25} />
       </div>
-      <StatisticsTable_Title
-        isPlayer
-        type="info"
-        playerName={seasonString}
-        teamBadge={teamBadge}
-      />
+      {isOpponentView && teamBadge ? (
+        <div className={Styles.opponentCell}>
+          <div className={Styles.opponentBadgeBox}>
+            <img
+              src={teamBadge}
+              alt={seasonString}
+              className={Styles.opponentBadgeImg}
+            />
+          </div>
+          <span className={Styles.opponentName}>{seasonString}</span>
+        </div>
+      ) : (
+        <StatisticsTable_Title
+          isPlayer
+          type="info"
+          playerName={seasonString}
+          teamBadge={teamBadge}
+        />
+      )}
       <CalculatedStatistics
         info
         total

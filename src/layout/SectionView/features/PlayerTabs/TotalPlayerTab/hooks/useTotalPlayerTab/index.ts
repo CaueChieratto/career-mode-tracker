@@ -117,5 +117,5 @@ export const useTotalPlayerTab = (
     };
   }, [allSeasonsData, player]);
 
-  return { allTrophiesWon, seasonsCount, isLoading };
+  return { allTrophiesWon, seasonsCount, allSeasonsData, isLoading };
 };

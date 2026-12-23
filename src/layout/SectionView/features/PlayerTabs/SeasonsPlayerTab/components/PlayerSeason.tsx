@@ -10,6 +10,9 @@ import Card from "../../../../../../ui/Card";
 import { Copy } from "../../../../../../common/utils/Copy";
 import { buildPlayerTabCopyText } from "../../helpers/buildPlayerTabCopyText";
 import { findPlayerInList } from "../../../../../../common/utils/playerIdentity";
+import { LeagueStats } from "../../../../../../common/interfaces/playersStats/leagueStats";
+import OpponentStatsRow from "../../components/OpponentStatsRow";
+import { PlayerStatsViewMode } from "../../components/StatsViewModeSelect";
 
 type PlayerSeasonProps = {
   season: ClubData;
@@ -19,6 +22,8 @@ type PlayerSeasonProps = {
   isExpanded: (key: string) => boolean;
   toggleExpand: (key: string) => void;
   teamBadge?: string;
+  viewMode?: PlayerStatsViewMode;
+  opponentStats?: LeagueStats[];
 };
 
 const PlayerSeason = ({
@@ -29,6 +34,8 @@ const PlayerSeason = ({
   isExpanded,
   toggleExpand,
   teamBadge,
+  viewMode = "Por Ligas",
+  opponentStats = [],
 }: PlayerSeasonProps) => {
   const playerInSeason = findPlayerInList(season.players, player);
 
@@ -43,6 +50,7 @@ const PlayerSeason = ({
       playerInSeason,
       trophiesWonInSeason,
       seasonString,
+      viewMode === "Por Oponentes" ? opponentStats : undefined,
     );
     await Copy(text, "Estatísticas da temporada copiadas com sucesso!");
   };
@@ -54,31 +62,42 @@ const PlayerSeason = ({
         player={player}
         onClickCopy={copySeason}
         teamBadge={teamBadge}
+        isOpponentView={viewMode === "Por Oponentes"}
       />
-      {sortedLeagues.map((leagueStats) => {
-        const trophy = trophiesWonInSeason.find(
-          (t) => t.leagueName === leagueStats.leagueName,
-        );
-        const leagueKey = `${season.id}-${leagueStats.leagueName}`;
-
-        return (
-          <div key={leagueKey}>
-            <TrophyRow
-              trophy={trophy}
-              playerInSeason={playerInSeason}
-              seasonId={season.id}
-              isExpanded={isExpanded(leagueKey)}
-              toggleExpand={toggleExpand}
-              leagueStats={leagueStats}
+      {viewMode === "Por Oponentes"
+        ? opponentStats.map((opponent) => (
+            <OpponentStatsRow
+              key={`${season.id}-${opponent.leagueName}`}
+              opponentStats={opponent}
+              player={playerInSeason}
             />
-          </div>
-        );
-      })}
+          ))
+        : sortedLeagues.map((leagueStats) => {
+            const trophy = trophiesWonInSeason.find(
+              (t) => t.leagueName === leagueStats.leagueName,
+            );
+            const leagueKey = `${season.id}-${leagueStats.leagueName}`;
 
-      <SeasonTotalStats
-        playerInSeason={playerInSeason}
-        trophiesWonInSeason={trophiesWonInSeason}
-      />
+            return (
+              <div key={leagueKey}>
+                <TrophyRow
+                  trophy={trophy}
+                  playerInSeason={playerInSeason}
+                  seasonId={season.id}
+                  isExpanded={isExpanded(leagueKey)}
+                  toggleExpand={toggleExpand}
+                  leagueStats={leagueStats}
+                />
+              </div>
+            );
+          })}
+
+      {viewMode === "Por Ligas" && (
+        <SeasonTotalStats
+          playerInSeason={playerInSeason}
+          trophiesWonInSeason={trophiesWonInSeason}
+        />
+      )}
     </Card>
   );
 };
