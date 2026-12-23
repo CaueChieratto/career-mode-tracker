@@ -40,7 +40,7 @@ export const resolveInitialState = (
   const base = buildEmptyLineup(formation);
   if (!initialLineup) return base;
 
-  const activePlayers = season.players;
+  const activePlayers = season.players || [];
   const findPlayer = (playerId: string | null): Players | null => {
     if (!playerId) return null;
     return activePlayers.find((p) => p.id === playerId) ?? null;

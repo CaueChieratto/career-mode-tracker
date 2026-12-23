@@ -26,6 +26,7 @@ export const useLineupTabController = ({
   const { buildSavedLineup, ...lineupState } = useLineup(
     season,
     effectiveLineup,
+    match.matchesId,
   );
 
   const { getSavedLineup } = useLineupPersistence({
