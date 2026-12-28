@@ -78,8 +78,19 @@ export const playerRenewalService = {
         : undefined;
 
     const previousSalary = player.salary || 0;
-    const previousContractTime = player.contractTime || 1;
     const previousContractUntil = player.contractUntil || "";
+    const previousYearsFromUntil = previousContractUntil
+      ? calculateContractYears(
+          previousContractUntil,
+          career.createdAt,
+          seasonToUpdate.seasonNumber,
+          career.nation,
+        )
+      : 0;
+    const previousContractTime =
+      previousYearsFromUntil > 0
+        ? previousYearsFromUntil
+        : player.contractTime || 1;
 
     if (weeklyWage > 0) {
       player.salary = weeklyWage;

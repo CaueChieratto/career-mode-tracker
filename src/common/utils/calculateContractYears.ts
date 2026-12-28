@@ -121,13 +121,29 @@ export const getPlayerOriginalContractYears = (
     }
     return 0;
   }
-  if (typeof player.contractTime === "number" && player.contractTime > 0) {
-    return player.contractTime;
-  }
   const latestContract =
     player.contract && player.contract.length > 0
       ? player.contract[player.contract.length - 1]
       : undefined;
+
+  if (careerCreatedAt) {
+    const untilSource = player.contractUntil || latestContract?.contractUntil;
+    if (untilSource) {
+      const yearsFromUntil = calculateContractYears(
+        untilSource,
+        careerCreatedAt,
+        seasonNumber,
+        careerNation,
+      );
+      if (yearsFromUntil > 0) {
+        return yearsFromUntil;
+      }
+    }
+  }
+
+  if (typeof player.contractTime === "number" && player.contractTime > 0) {
+    return player.contractTime;
+  }
   if (
     typeof latestContract?.contractTime === "number" &&
     latestContract.contractTime > 0

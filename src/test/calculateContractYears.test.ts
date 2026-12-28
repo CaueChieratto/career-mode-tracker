@@ -105,6 +105,20 @@ describe("getPlayerOriginalContractYears", () => {
     expect(getPlayerOriginalContractYears(player, null, 1, "", 0)).toBe(2);
   });
 
+  it("prioriza contractUntil sobre contractTime defasado quando careerCreatedAt é informado (caso Adilović)", () => {
+    const player = {
+      contractTime: 5,
+      contractUntil: "31/07/2038",
+    };
+    const years = getPlayerOriginalContractYears(
+      player,
+      new Date(2031, 6, 1),
+      4,
+      "Espanha",
+    );
+    expect(years).toBe(4);
+  });
+
   it("retorna 0 para jogador nulo ou indefinido", () => {
     expect(getPlayerOriginalContractYears(null)).toBe(0);
     expect(getPlayerOriginalContractYears(undefined)).toBe(0);

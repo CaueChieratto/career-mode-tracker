@@ -437,50 +437,86 @@ export const useManageClausesTransfers = ({
     void localVersion;
     const list: TransferItem[] = [];
     (season.players || []).forEach((p) => {
+      let latestRenewal: {
+        contract: Contract;
+        contractIndex: number;
+        timestamp: number;
+      } | null = null;
+
       (p.contract || []).forEach((c, idx) => {
         const isRealExit = Boolean(
           c.leftClub && !isSpecialExitClub(c.leftClub),
         );
-        if ((c.isRenewal || c.contractDetails?.isRenewal) && !isRealExit) {
-          const cardKey = `${p.id}_${idx}_renewals`;
-          if (deletedRenewalKeys.has(cardKey)) return;
+        if (!(c.isRenewal || c.contractDetails?.isRenewal) || isRealExit) {
+          return;
+        }
+        const cardKey = `${p.id}_${idx}_renewals`;
+        if (deletedRenewalKeys.has(cardKey)) return;
 
-          const hasPendingClauses = hasRenewalActiveClauses(c);
-          const isCurrentSeason = isContractCurrentSeason(c, "arrivals");
+        const effectiveRenewalDate = resolveEffectiveRenewalDate(
+          c,
+          p,
+          idx,
+          proposals,
+          season.id,
+          seasonRange,
+        );
+        const projectedContract = effectiveRenewalDate
+          ? { ...c, dataArrival: effectiveRenewalDate }
+          : c;
+        const timestamp = toAgreementTimestamp(
+          projectedContract.dataArrival || projectedContract.dataExit,
+        );
 
-          // Verifica se houve algum bônus pago especificamente nesta temporada
-          const hasBonusPaidThisSeason = (c.bonuses || []).some(
-            (b) =>
-              (b.status === "paid" || b.paid) &&
-              (b.paidSeasonId === season.id ||
-                b.paidSeasonNumber === season.seasonNumber),
-          );
-
-          // Uma renovação entra na aba se:
-          // 1. Tem bônus ou reajuste pendente a ser gerenciado
-          // 2. OU foi renovado na temporada atual
-          // 3. OU teve bônus quitado nesta temporada (para compor a projeção da temporada)
-          if (hasPendingClauses || isCurrentSeason || hasBonusPaidThisSeason) {
-            const effectiveRenewalDate = resolveEffectiveRenewalDate(
-              c,
-              p,
-              idx,
-              proposals,
-              season.id,
-              seasonRange,
-            );
-            const projectedContract = effectiveRenewalDate
-              ? { ...c, dataArrival: effectiveRenewalDate }
-              : c;
-            list.push({
-              player: p,
-              contract: projectedContract,
-              contractIndex: idx,
-              direction: "renewals",
-            });
-          }
+        if (
+          !latestRenewal ||
+          timestamp > latestRenewal.timestamp ||
+          (timestamp === latestRenewal.timestamp &&
+            idx > latestRenewal.contractIndex)
+        ) {
+          latestRenewal = {
+            contract: projectedContract,
+            contractIndex: idx,
+            timestamp,
+          };
         }
       });
+
+      if (!latestRenewal) return;
+
+      const { contract: latestContract, contractIndex: latestIdx } =
+        latestRenewal as {
+          contract: Contract;
+          contractIndex: number;
+          timestamp: number;
+        };
+
+      const hasPendingClauses = hasRenewalActiveClauses(latestContract);
+      const isCurrentSeason = isContractCurrentSeason(
+        latestContract,
+        "arrivals",
+      );
+
+      // Verifica se houve algum bônus pago especificamente nesta temporada
+      const hasBonusPaidThisSeason = (latestContract.bonuses || []).some(
+        (b) =>
+          (b.status === "paid" || b.paid) &&
+          (b.paidSeasonId === season.id ||
+            b.paidSeasonNumber === season.seasonNumber),
+      );
+
+      // Uma renovação entra na aba se for a renovação oficial mais recente do atleta e:
+      // 1. Tem bônus ou reajuste pendente a ser gerenciado
+      // 2. OU foi renovado na temporada atual
+      // 3. OU teve bônus quitado nesta temporada (para compor a projeção da temporada)
+      if (hasPendingClauses || isCurrentSeason || hasBonusPaidThisSeason) {
+        list.push({
+          player: p,
+          contract: latestContract,
+          contractIndex: latestIdx,
+          direction: "renewals",
+        });
+      }
     });
     list.sort(
       (a, b) =>

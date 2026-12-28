@@ -3719,5 +3719,140 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
       expect(within(bonusCard).queryByText(/22/)).toBeNull();
       expect(within(bonusCard).queryByText(/Liquidar Bônus/i)).toBeNull();
     });
+
+    it("exibe apenas 1 card por jogador na aba Renovações quando há contrato antigo com bônus pendentes e uma renovação mais recente", () => {
+      const playerWithMultipleRenewals: Players = {
+        id: "academy-adilovic",
+        name: "Ammar Adilović",
+        position: "LD",
+        shirtNumber: "20",
+        overall: 67,
+        potential: 79,
+        age: 19,
+        nation: "BIH",
+        salary: 10500,
+        contractTime: 6,
+        contractUntil: "31/07/2040",
+        playerValue: 4100000,
+        sector: "Defesa",
+        height: "169",
+        weight: "63",
+        statsLeagues: [],
+        manualStatsLeagues: [],
+        buy: false,
+        sell: false,
+        loan: false,
+        captain: false,
+        ballonDor: 0,
+        contract: [
+          {
+            dataArrival: "2032-08-01T03:00:00.000Z",
+            fromClub: "Base",
+            leftClub: "",
+            buyValue: 0,
+            sellValue: 0,
+            dataExit: null,
+          },
+          {
+            seasonId: "season-3",
+            isRenewal: true,
+            dataArrival: "2033-07-01T03:00:00.000Z",
+            dataExit: null,
+            fromClub: "",
+            leftClub: "",
+            buyValue: 0,
+            sellValue: 0,
+            salary: 5500,
+            previousSalary: 2500,
+            contractTime: 5,
+            previousContractTime: 2,
+            contractUntil: "31/07/2038",
+            previousContractUntil: "31/07/2035",
+            bonuses: [
+              {
+                id: "bonus_old_pending_1",
+                name: "Classificar para a Europa",
+                description: "Classificar para a Europa",
+                category: "objective",
+                direction: "payable",
+                value: 80000,
+                status: "pending",
+              },
+            ],
+            contractDetails: {
+              isRenewal: true,
+              weeklyWage: 5500,
+              durationYears: 5,
+            },
+          },
+          {
+            seasonId: "season-4",
+            isRenewal: true,
+            dataArrival: "2034-08-19T03:00:00.000Z",
+            dataExit: null,
+            fromClub: "",
+            leftClub: "",
+            buyValue: 0,
+            sellValue: 0,
+            salary: 10500,
+            previousSalary: 5500,
+            contractTime: 6,
+            previousContractTime: 5,
+            contractUntil: "31/07/2040",
+            previousContractUntil: "31/07/2038",
+            signingBonus: "105000",
+            bonuses: [],
+            contractDetails: {
+              isRenewal: true,
+              weeklyWage: 10500,
+              durationYears: 6,
+              signingBonus: 105000,
+            },
+          },
+        ] as unknown as Contract[],
+      };
+
+      const season4: ClubData = {
+        id: "season-4",
+        seasonNumber: 4,
+        players: [playerWithMultipleRenewals],
+        matches: [],
+      };
+
+      const careerSeason4: Career = {
+        id: "c_renew_dedup",
+        managerName: "Hansi Flick",
+        clubName: "FC Barcelona",
+        teamBadge: "badge.png",
+        nation: "ESP",
+        currency: "EUR",
+        trophies: [],
+        createdAt: new Date("2031-07-01"),
+        colorsTeams: ["#004d98", "#a50044"],
+        clubData: [season4],
+      };
+
+      render(
+        <ToastProvider>
+          <ManageClauses
+            career={careerSeason4}
+            season={season4}
+            onClose={vi.fn()}
+            initialTab="renewals"
+          />
+        </ToastProvider>,
+      );
+
+      expect(screen.getByText(/Renovações \(1\)/)).toBeTruthy();
+      const renewalsTab = screen.getByTestId("clauses-tab-renewals");
+      expect(within(renewalsTab).getAllByText("Ammar Adilović")).toHaveLength(1);
+      expect(
+        document.getElementById("transfer-card-academy-adilovic_2_renewals"),
+      ).not.toBeNull();
+      expect(
+        document.getElementById("transfer-card-academy-adilovic_1_renewals"),
+      ).toBeNull();
+      expect(within(renewalsTab).getByText("31/07/2040")).toBeTruthy();
+    });
   });
 });
