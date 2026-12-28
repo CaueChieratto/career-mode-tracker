@@ -1,5 +1,11 @@
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { getCareerById } from "../../../helpers/Getters";
+import {
+  getCareerById,
+  invalidateSeasonCache,
+} from "../../../helpers/Getters";
+import { parsePlayerDocData } from "../helpers/getPlayersBySeason";
+import { Career } from "../../../interfaces/Career";
+import { ClubData } from "../../../interfaces/club/clubData";
 import { updateCareerFirestore } from "../../../helpers/Setters";
 import { getSeasonDateRange } from "../../../utils/GetSeasonDateRange";
 import { sanitizeFirestoreData } from "../../../utils/sanitizeFirestore";
@@ -42,6 +48,77 @@ import {
   SellPlayerOptions,
   SignPlayerWithTermsParams,
 } from "./types";
+
+async function loadPlayerAndSeasonMetadata(
+  uid: string,
+  careerId: string,
+  seasonId: string,
+  playerId: string,
+) {
+  const playerRef = doc(
+    db,
+    `users/${uid}/careers/${careerId}/seasons/${seasonId}/players`,
+    playerId,
+  );
+  const careerRef = doc(db, `users/${uid}/careers/${careerId}`);
+
+  const [playerSnap, careerSnap] = await Promise.all([
+    getDoc(playerRef),
+    getDoc(careerRef),
+  ]);
+
+  let careerCreatedAt: Date | undefined;
+  let careerNation = "";
+  let seasonToUpdate: ClubData | undefined;
+  let player: Players | undefined;
+
+  if (playerSnap?.exists() && careerSnap?.exists()) {
+    const rawCareer = careerSnap.data() as Record<string, unknown> & {
+      createdAt?: { toDate?: () => Date } | Date | string;
+      nation?: string;
+      clubData?: ClubData[];
+    };
+    const rawCreatedAt = rawCareer.createdAt;
+    careerCreatedAt =
+      rawCreatedAt &&
+      typeof rawCreatedAt === "object" &&
+      "toDate" in rawCreatedAt &&
+      typeof rawCreatedAt.toDate === "function"
+        ? rawCreatedAt.toDate()
+        : new Date(rawCreatedAt as Date | string);
+    careerNation = rawCareer.nation || "";
+    seasonToUpdate = rawCareer.clubData?.find((s) => s.id === seasonId);
+    player = parsePlayerDocData(
+      playerSnap.data() as Record<string, unknown>,
+      playerSnap.id,
+    );
+  }
+
+  if (!seasonToUpdate || !player || !careerCreatedAt) {
+    const career: Career = await getCareerById(
+      uid,
+      careerId,
+      undefined,
+      true,
+    );
+    careerCreatedAt = career.createdAt;
+    careerNation = career.nation || "";
+    seasonToUpdate = career.clubData.find((s) => s.id === seasonId);
+    player = seasonToUpdate?.players.find((p) => p.id === playerId);
+  }
+
+  if (!seasonToUpdate || !player || !careerCreatedAt) {
+    throw new Error("Dados não encontrados");
+  }
+
+  return {
+    playerRef,
+    careerCreatedAt,
+    careerNation,
+    seasonToUpdate,
+    player,
+  };
+}
 
 export const transferExecutionService = {
   sellPlayerFromSeason: async (
@@ -908,10 +985,10 @@ export const transferExecutionService = {
       `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,
       playerId,
     );
-
     await setDoc(playerRef, sanitizeFirestoreData(finalPlayer));
     Object.assign(player, finalPlayer);
     await updateCareerFirestore(user.uid, careerId, { updatedAt: Date.now() });
+    invalidateSeasonCache(careerId, seasonId);
   },
 
   returnPlayerFromLoan: async (
@@ -924,16 +1001,23 @@ export const transferExecutionService = {
       throw new Error(READ_ONLY_GERAL_ERROR);
     }
     const user = requireAuth();
-    const career = await getCareerById(user.uid, careerId);
-    const seasonToUpdate = career.clubData.find((s) => s.id === seasonId);
-    const player = seasonToUpdate?.players.find((p) => p.id === playerId);
-
-    if (!seasonToUpdate || !player) throw new Error("Dados não encontrados");
+    const {
+      playerRef,
+      careerCreatedAt,
+      careerNation,
+      seasonToUpdate,
+      player,
+    } = await loadPlayerAndSeasonMetadata(
+      user.uid,
+      careerId,
+      seasonId,
+      playerId,
+    );
 
     const { startDate, endDate } = getSeasonDateRange(
       seasonToUpdate.seasonNumber,
-      career.createdAt,
-      career.nation,
+      careerCreatedAt,
+      careerNation,
     );
     const { contractHistory } = buildReturnContractHistory(
       player,
@@ -951,14 +1035,9 @@ export const transferExecutionService = {
         }
       : { ...player, loan: false, sell: false, contract: contractHistory };
 
-    const playerRef = doc(
-      db,
-      `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,
-      playerId,
-    );
-
     await setDoc(playerRef, sanitizeFirestoreData(finalPlayer));
     await updateCareerFirestore(user.uid, careerId, { updatedAt: Date.now() });
+    invalidateSeasonCache(careerId, seasonId);
   },
 
   exerciseLoanBuyOption: async (
@@ -972,16 +1051,23 @@ export const transferExecutionService = {
       throw new Error(READ_ONLY_GERAL_ERROR);
     }
     const user = requireAuth();
-    const career = await getCareerById(user.uid, careerId);
-    const seasonToUpdate = career.clubData.find((s) => s.id === seasonId);
-    const player = seasonToUpdate?.players.find((p) => p.id === playerId);
-
-    if (!seasonToUpdate || !player) throw new Error("Dados não encontrados");
+    const {
+      playerRef,
+      careerCreatedAt,
+      careerNation,
+      seasonToUpdate,
+      player,
+    } = await loadPlayerAndSeasonMetadata(
+      user.uid,
+      careerId,
+      seasonId,
+      playerId,
+    );
 
     const { startDate, endDate } = getSeasonDateRange(
       seasonToUpdate.seasonNumber,
-      career.createdAt,
-      career.nation,
+      careerCreatedAt,
+      careerNation,
     );
     const [, month] = exerciseDate.split("/").map(Number);
     const m = (month || 1) - 1;
@@ -1086,15 +1172,10 @@ export const transferExecutionService = {
       contract: cleanedAfterReturn,
     };
 
-    const playerRef = doc(
-      db,
-      `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,
-      playerId,
-    );
-
     await setDoc(playerRef, sanitizeFirestoreData(finalPlayer));
     Object.assign(player, finalPlayer);
     await updateCareerFirestore(user.uid, careerId, { updatedAt: Date.now() });
+    invalidateSeasonCache(careerId, seasonId);
   },
 
   exerciseArrivalLoanBuyOption: async (
@@ -1161,9 +1242,9 @@ export const transferExecutionService = {
       `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,
       playerId,
     );
-
     await setDoc(playerRef, sanitizeFirestoreData(finalPlayer));
     Object.assign(player, finalPlayer);
     await updateCareerFirestore(user.uid, careerId, { updatedAt: Date.now() });
+    invalidateSeasonCache(careerId, seasonId);
   },
 };

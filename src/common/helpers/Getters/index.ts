@@ -141,6 +141,7 @@ async function hydrateSeasonSubcollections(
   clubData: ClubData[],
   failOnHydrationError = false,
   includeAcademy = false,
+  onSeasonHydrationError?: () => void,
 ): Promise<ClubData[]> {
   return Promise.all(
     clubData.map(async (season) => {
@@ -185,6 +186,7 @@ async function hydrateSeasonSubcollections(
         };
       } catch (error) {
         if (failOnHydrationError) throw error;
+        onSeasonHydrationError?.();
         console.error("Erro: ", error);
         return {
           ...season,
@@ -428,6 +430,7 @@ export const getCareerById = async (
     }
   }
 
+  let hadHydrationError = false;
   if (careerData.clubData && careerData.clubData.length > 0) {
     const rawClubData = careerData.clubData || [];
     const seenSeasons = new Set<string>();
@@ -444,10 +447,13 @@ export const getCareerById = async (
       uniqueClubData,
       failOnHydrationError,
       false,
+      () => {
+        hadHydrationError = true;
+      },
     );
   }
 
-  if (careerData.updatedAt && !failOnHydrationError) {
+  if (careerData.updatedAt && !failOnHydrationError && !hadHydrationError) {
     listCareersCache.set(careerId, {
       uid,
       updatedAt: careerData.updatedAt,

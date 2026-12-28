@@ -1,17 +1,24 @@
 import {
   doc,
+  getDoc,
   setDoc,
   deleteDoc,
   deleteField,
 } from "firebase/firestore";
 import { v4 as uuidv4 } from "uuid";
-import { getCareerById } from "../../helpers/Getters";
+import {
+  getCareerById,
+  invalidateSeasonCache,
+} from "../../helpers/Getters";
 import { updateCareerFirestore } from "../../helpers/Setters";
 import { Players } from "../../interfaces/playersInfo/players";
 import { db } from "../Firebase";
 import { requireAuth } from "./helpers/authHelpers";
 import { mergeUpdatedContracts } from "./helpers/contractHelpers";
-import { getPlayersBySeason } from "./helpers/getPlayersBySeason";
+import {
+  getPlayersBySeason,
+  parsePlayerDocData,
+} from "./helpers/getPlayersBySeason";
 import { sanitizeFirestoreData } from "../../utils/sanitizeFirestore";
 
 export const PlayersCrudService = {
@@ -109,9 +116,24 @@ export const PlayersCrudService = {
     updatedPlayer: Partial<Players>,
   ): Promise<void> => {
     const user = requireAuth();
-    const career = await getCareerById(user.uid, careerId);
-    const season = career.clubData.find((s) => s.id === seasonId);
-    const player = season?.players.find((p) => p.id === playerId);
+    const playerRef = doc(
+      db,
+      `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,
+      playerId,
+    );
+
+    let player: Players | undefined;
+    const playerSnap = await getDoc(playerRef);
+    if (playerSnap?.exists()) {
+      player = parsePlayerDocData(
+        playerSnap.data() as Record<string, unknown>,
+        playerSnap.id,
+      );
+    } else {
+      const career = await getCareerById(user.uid, careerId, undefined, true);
+      const season = career.clubData.find((s) => s.id === seasonId);
+      player = season?.players.find((p) => p.id === playerId);
+    }
 
     if (!player) throw new Error("Jogador não encontrado");
 
@@ -143,13 +165,9 @@ export const PlayersCrudService = {
       }
     }
 
-    const playerRef = doc(
-      db,
-      `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,
-      playerId,
-    );
     await setDoc(playerRef, sanitizeFirestoreData(firestoreData), { merge: true });
     await updateCareerFirestore(user.uid, careerId, { updatedAt: Date.now() });
+    invalidateSeasonCache(careerId, seasonId);
   },
 
   deletePlayerFromSeason: async (

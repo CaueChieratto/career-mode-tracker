@@ -88,8 +88,9 @@ export const usePlayerActions = ({
         delete newPlayerData.manualStatsLeagues;
         newPlayerData.ballonDor = rawPlayer.ballonDor ?? 0;
 
+        const nextPlayer = { ...player, ...newPlayerData };
         if (!newPlayerData.playedWithUs) {
-          delete player.playedWithUs;
+          delete nextPlayer.playedWithUs;
         }
 
         const optionalKeys = [
@@ -100,12 +101,11 @@ export const usePlayerActions = ({
         ] as const;
         for (const key of optionalKeys) {
           if (formData.has(key) && !(key in newPlayerData)) {
-            delete player[key];
+            delete nextPlayer[key];
           }
         }
 
-        Object.assign(player, newPlayerData);
-        updatedPlayer = { ...player, ...newPlayerData };
+        updatedPlayer = nextPlayer;
       } else {
         const globalId = (formData.get("globalId") as string) || null;
         const candidateId = globalId || Math.random().toString();
@@ -187,7 +187,8 @@ export const usePlayerActions = ({
       );
 
       const targetPlayerId = player?.id || createdPlayer?.id;
-      const targetPlayerName = player?.name || (newPlayerData?.name as string);
+      const targetPlayerName =
+        updatedPlayer?.name || player?.name || (newPlayerData?.name as string);
       if (targetPlayerId || targetPlayerName) {
         const selector = targetPlayerId
           ? `#player-row-${targetPlayerId}, [data-player-id="${targetPlayerId}"]`
@@ -303,6 +304,7 @@ export const usePlayerActions = ({
       }
     } catch (error) {
       console.error("Falha ao retornar o jogador:", error);
+      throw error;
     } finally {
       setIsLoading(false);
     }

@@ -4,6 +4,24 @@ import { db } from "../../Firebase";
 import { requireAuth } from "./authHelpers";
 import { parseFirestoreDate } from "./dateHelpers";
 
+export const parsePlayerDocData = (
+  data: Record<string, unknown>,
+  fallbackId?: string,
+): Players => {
+  const parsedContracts = (
+    (data.contract as Record<string, unknown>[]) || []
+  ).map((c) => ({
+    ...c,
+    dataArrival: parseFirestoreDate(c.dataArrival),
+    dataExit: parseFirestoreDate(c.dataExit),
+  }));
+  return {
+    ...data,
+    ...(fallbackId && !data.id ? { id: fallbackId } : {}),
+    contract: parsedContracts,
+  } as Players;
+};
+
 export const getPlayersBySeason = async (
   careerId: string,
   seasonId: string,
@@ -15,16 +33,8 @@ export const getPlayersBySeason = async (
   );
   const snapshot = await getDocs(playersRef);
 
-  return snapshot.docs.map((doc) => {
-    const data = doc.data();
-    const parsedContracts = (data.contract || []).map(
-      (c: Record<string, unknown>) => ({
-        ...c,
-        dataArrival: parseFirestoreDate(c.dataArrival),
-        dataExit: parseFirestoreDate(c.dataExit),
-      }),
-    );
-    return { ...data, contract: parsedContracts } as Players;
-  });
+  return snapshot.docs.map((doc) =>
+    parsePlayerDocData(doc.data() as Record<string, unknown>, doc.id),
+  );
 };
 

@@ -6,10 +6,11 @@ import { Career } from "../common/interfaces/Career";
 import { ClubData } from "../common/interfaces/club/clubData";
 import { Players } from "../common/interfaces/playersInfo/players";
 import { auth } from "./mocks/firebaseClient";
-import { setDoc, deleteField } from "./mocks/firestore";
+import { getDoc, setDoc, deleteField } from "./mocks/firestore";
 
 vi.mock("../common/helpers/Getters", () => ({
   getCareerById: vi.fn(),
+  invalidateSeasonCache: vi.fn(),
 }));
 vi.mock("../common/helpers/Setters", () => ({
   updateCareerFirestore: vi.fn().mockResolvedValue(undefined),
@@ -236,6 +237,7 @@ describe("Squad Player Contract Info & Default Handling", () => {
 
       const { getCareerById } = await import("../common/helpers/Getters");
       vi.mocked(getCareerById).mockResolvedValue(careerWithPlayer);
+      getDoc.mockResolvedValue({ exists: () => false });
 
       let savedData: Record<string, unknown> | null = null;
       setDoc.mockImplementation(async (_ref, payload) => {
