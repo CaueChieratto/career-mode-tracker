@@ -334,6 +334,9 @@ export function buildNextSeasonPlayers(
 
       const scheduledArrivalContract = (player.contract || []).find((c) => {
         if (!c.buyValue && !c.fromClub) return false;
+        // Se o contrato já possui saída (venda/empréstimo de saída) ou o atleta já pertence ao elenco,
+        // o timing agendado pertence à saída, não à compra original.
+        if (c.sellValue || c.leftClub || player.buy) return false;
         if (isNextSeasonTiming(c.timing)) return true;
         if (isNextWindowTiming(c.timing)) {
           const sched = resolveNextWindowTimingSchedule(
@@ -380,6 +383,7 @@ export function buildNextSeasonPlayers(
       let isLoanState = player.loan;
       const updatedContractsBase = (player.contract || []).map((c, cIdx) => {
         const updatedC = { ...c };
+        delete updatedC.fromScheduledAgreement;
         const isNextSeason = isNextSeasonTiming(updatedC.timing);
         const isNextWindow = isNextWindowTiming(updatedC.timing);
 
@@ -409,6 +413,9 @@ export function buildNextSeasonPlayers(
             }
             if (
               scheduledArrivalContract &&
+              !updatedC.sellValue &&
+              !updatedC.leftClub &&
+              !player.buy &&
               (Boolean(updatedC.buyValue) || Boolean(updatedC.fromClub))
             ) {
               updatedC.dataArrival = effectiveDateForNewSeason;
@@ -425,7 +432,12 @@ export function buildNextSeasonPlayers(
             if (Boolean(updatedC.sellValue) || Boolean(updatedC.leftClub)) {
               updatedC.dataExit = sched.effectiveDate;
             }
-            if (Boolean(updatedC.buyValue) || Boolean(updatedC.fromClub)) {
+            if (
+              !updatedC.sellValue &&
+              !updatedC.leftClub &&
+              !player.buy &&
+              (Boolean(updatedC.buyValue) || Boolean(updatedC.fromClub))
+            ) {
               updatedC.dataArrival = sched.effectiveDate;
             }
           }

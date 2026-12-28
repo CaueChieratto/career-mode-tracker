@@ -2,7 +2,7 @@ import { Match } from "../../../interfaces/Match";
 import { Players } from "../../../interfaces/playersInfo/players";
 import { Contract } from "../../../interfaces/playersInfo/contract";
 import { getContinentByCountry } from "../../../utils/league";
-import { getSeasonStartYear, isEuropeanSeason } from "../../../utils/Date";
+import { getSeasonStartYear, getValidDate, isEuropeanSeason } from "../../../utils/Date";
 import {
   getSeasonDateRange,
   isEuropeanCalendar,
@@ -148,6 +148,30 @@ export const parseMatchDateToDate = (
 };
 
 /**
+ * Detects legacy/corrupted contracts where a scheduled exit ("Próxima Temporada" / "Próxima Janela")
+ * overwrote `dataArrival` with the same effective date as `dataExit` on an existing purchase contract.
+ */
+export const isCorruptedScheduledArrivalOnExit = (c: Contract): boolean => {
+  if (!c.fromScheduledAgreement) return false;
+  if (c.isLoan || c.transferClauses?.loanBackDuration) return false;
+  if (!(c.fromClub || Number(c.buyValue) > 0)) return false;
+  if (!(c.leftClub || Number(c.sellValue) > 0)) return false;
+  if (!c.dataArrival || !c.dataExit) return false;
+  const arrivalDate =
+    parseMatchDateToDate(c.dataArrival) ?? getValidDate(c.dataArrival);
+  const exitDate =
+    parseMatchDateToDate(c.dataExit) ?? getValidDate(c.dataExit);
+  const arrivalTime = arrivalDate.getTime();
+  const exitTime = exitDate.getTime();
+  return (
+    !isNaN(arrivalTime) &&
+    !isNaN(exitTime) &&
+    arrivalTime > 0 &&
+    arrivalTime === exitTime
+  );
+};
+
+/**
  * Evaluates whether a contract falls within the date range of a given season.
  * Transfer agreements scheduled for 'Próxima Temporada' belong to the subsequent season.
  */
@@ -156,6 +180,12 @@ export const isContractInSeasonRange = (
   direction: "arrivals" | "exit",
   seasonRange?: { startDate: Date; endDate: Date } | null,
 ): boolean => {
+  if (
+    direction === "arrivals" &&
+    isCorruptedScheduledArrivalOnExit(contract)
+  ) {
+    return false;
+  }
   if (!seasonRange) return true;
 
   const isLoanBackArrival =

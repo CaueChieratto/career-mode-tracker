@@ -7,6 +7,7 @@ import { ClubData } from "../common/interfaces/club/clubData";
 import { Players } from "../common/interfaces/playersInfo/players";
 import { Contract } from "../common/interfaces/playersInfo/contract";
 import { reconcileSeasonFinancialEntries } from "../common/services/ServiceFinance/reconciliation";
+import { buildNextSeasonPlayers } from "../common/services/ServiceSeasons/helpers/buildNextSeasonPlayers";
 import ManageClauses from "../layout/SectionView/features/ClubTabs/FinanceTab/views/ManageClauses";
 import { resolveNextWindowTimingSchedule } from "../common/services/ServicePlayers/helpers/transferTimingHelpers";
 
@@ -402,6 +403,83 @@ describe("Isolamento Financeiro por Temporada e Esgotamento de Cláusulas (Manag
       expect(sched.effectiveDate.getFullYear()).toBe(2025);
       expect(sched.effectiveDate.getMonth()).toBe(6); // Julho
       expect(sched.effectiveDate.getDate()).toBe(1);
+    });
+
+    it("venda agendada ('Próxima Temporada') de atleta comprado em temporada anterior não sobrescreve dataArrival nem recobra a compra na nova temporada", () => {
+      const arrivalDate = new Date(2024, 6, 15);
+      const soldPlayer = createBarcaPlayer("p-simsir", "Aral Şimşir", "EE", 50000, {
+        buyValue: 10000000,
+        sellValue: 5000000,
+        fromClub: "Trabzonspor",
+        leftClub: "Athletic Bilbao",
+        dataArrival: arrivalDate,
+        dataExit: new Date(2026, 2, 10),
+        timing: "Próxima Temporada",
+      });
+      soldPlayer.buy = true;
+
+      const season4ReturnDate = new Date(2027, 6, 1);
+      const [s4Player] = buildNextSeasonPlayers([soldPlayer], season4ReturnDate, {
+        seasonNumber: 4,
+        newSeasonId: "season-4",
+        careerCreatedAt: baseCareer.createdAt,
+        careerNation: baseCareer.nation,
+        previousSeasonNumber: 3,
+      });
+
+      expect(s4Player.sell).toBe(true);
+      expect(s4Player.contract[0].dataArrival).toEqual(arrivalDate);
+      expect(s4Player.contract[0].dataExit).toEqual(season4ReturnDate);
+
+      const season4: ClubData = {
+        id: "season-4",
+        seasonNumber: 4,
+        players: [s4Player],
+        matches: [],
+      };
+      const entriesS4 = reconcileSeasonFinancialEntries(
+        season4,
+        [],
+        baseCareer,
+      );
+
+      expect(entriesS4.some((e) => e.id.startsWith("transfer_buy_"))).toBe(false);
+      expect(entriesS4.some((e) => e.id.startsWith("transfer_sell_"))).toBe(true);
+    });
+
+    it("ignora chegada corrompida já salva no Firestore (fromScheduledAgreement=true e dataArrival === dataExit na venda)", () => {
+      const corruptedPlayer = createBarcaPlayer("p-simsir-corrupted", "Aral Şimşir", "EE", 50000, {
+        buyValue: 10000000,
+        sellValue: 5000000,
+        fromClub: "Trabzonspor",
+        leftClub: "Athletic Bilbao",
+        dataArrival: new Date("2034-07-01T03:00:00.000Z"),
+        dataExit: new Date("2034-07-01T03:00:00.000Z"),
+        fromScheduledAgreement: true,
+        timing: "Imediata",
+        signingBonus: "350000",
+      });
+      corruptedPlayer.sell = true;
+
+      const career2031: Career = {
+        ...baseCareer,
+        createdAt: new Date("2031-07-01T03:00:00.000Z"),
+      };
+      const season4: ClubData = {
+        id: "season-4",
+        seasonNumber: 4,
+        players: [corruptedPlayer],
+        matches: [],
+      };
+      const entriesS4 = reconcileSeasonFinancialEntries(
+        season4,
+        [],
+        career2031,
+      );
+
+      expect(entriesS4.some((e) => e.id.startsWith("transfer_buy_"))).toBe(false);
+      expect(entriesS4.some((e) => e.id.startsWith("signing_bonus_"))).toBe(false);
+      expect(entriesS4.some((e) => e.id.startsWith("transfer_sell_"))).toBe(true);
     });
   });
 });

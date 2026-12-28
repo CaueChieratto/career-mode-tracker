@@ -12,6 +12,7 @@ import {
   isNextWindowTiming,
   shouldPlayerLeaveOnNextWindow,
   isContractInSeasonRange,
+  isCorruptedScheduledArrivalOnExit,
 } from "../ServicePlayers/helpers/transferTimingHelpers";
 import { calculateConsolidatedSeasonSalaryExpense } from "./salaryTimelineCalculator";
 import { calculatePlayerSeasonStats } from "./clauseAutoEvaluator";
@@ -159,16 +160,17 @@ export function reconcileSeasonFinancialEntries(
       : null;
 
   const isArrivalContractThisSeason = (c: Contract): boolean => {
+    if (isCorruptedScheduledArrivalOnExit(c)) return false;
     if (c.seasonId) return c.seasonId === season.id;
-    if (c.fromScheduledAgreement) return true;
     if (!seasonRange) return true;
+    if (c.fromScheduledAgreement && !c.dataArrival) return true;
     return isContractInSeasonRange(c, "arrivals", seasonRange);
   };
 
   const isExitContractThisSeason = (c: Contract): boolean => {
     if (c.seasonId) return c.seasonId === season.id;
-    if (c.fromScheduledAgreement) return true;
     if (!seasonRange) return true;
+    if (c.fromScheduledAgreement && !c.dataExit) return true;
     return isContractInSeasonRange(c, "exit", seasonRange);
   };
 
