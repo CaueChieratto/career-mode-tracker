@@ -208,9 +208,9 @@ describe("Isolamento Financeiro por Temporada e Esgotamento de Cláusulas (Manag
     });
   });
 
-  describe("2. Retirada de Cards Esgotados na Tela de Cláusulas (ManageClauses)", () => {
-    it("retira card de saída quando todas as parcelas e mais-valia foram 100% quitadas/recebidas", () => {
-      // Pedri vendido com parcelas totalmente pagas e sell-on já recebido
+  describe("2. Permanência na Temporada Atual e Retirada na Temporada Seguinte (ManageClauses)", () => {
+    it("mantém card de saída visível durante a temporada atual mesmo após 100% quitado, e retira apenas na temporada seguinte", () => {
+      // Pedri vendido na temporada 1 com parcelas totalmente pagas e sell-on já recebido
       const pedriSoldSettled = createBarcaPlayer("p-pedri", "Pedri", "MC", 0, {
         sellValue: 120000000,
         fromClub: "",
@@ -242,9 +242,32 @@ describe("Isolamento Financeiro por Temporada e Esgotamento de Cláusulas (Manag
       });
       pedriSoldSettled.sell = true;
 
-      const season: ClubData = {
+      const season1: ClubData = {
         id: "season-1",
         seasonNumber: 1,
+        players: [pedriSoldSettled],
+        matches: [],
+      };
+
+      const { unmount } = render(
+        <ManageClauses
+          career={baseCareer}
+          season={season1}
+          initialTab="exit"
+          onClose={vi.fn()}
+        />,
+      );
+
+      // Na temporada atual (season-1), o card de Pedri permanece visível mesmo após liquidar tudo
+      expect(screen.getByText(/Saídas \(1\)/i)).toBeTruthy();
+      expect(screen.getAllByText("Pedri").length).toBeGreaterThan(0);
+
+      unmount();
+
+      // Na temporada seguinte (season-2), sem pendências ativas, o card não é mais exibido
+      const season2: ClubData = {
+        id: "season-2",
+        seasonNumber: 2,
         players: [pedriSoldSettled],
         matches: [],
       };
@@ -252,13 +275,12 @@ describe("Isolamento Financeiro por Temporada e Esgotamento de Cláusulas (Manag
       render(
         <ManageClauses
           career={baseCareer}
-          season={season}
+          season={season2}
           initialTab="exit"
           onClose={vi.fn()}
         />,
       );
 
-      // Como todas as cláusulas foram 100% liquidadas, o card de Pedri não deve ser exibido em Saídas
       expect(screen.getByText(/Saídas \(0\)/i)).toBeTruthy();
       expect(screen.queryByText("Pedri")).toBeNull();
     });

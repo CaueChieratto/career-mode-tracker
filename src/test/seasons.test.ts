@@ -109,6 +109,18 @@ describe("criação write-only de temporada", () => {
   it("transporta elenco elegível e só atletas ativos da base", async () => {
     const players = rosterScenarios().filter((entry) => entry.id !== "loan");
     players[0] = player({ age: 20, contractTime: 0, buy: true, ballonDor: 2 });
+    const incomingIdx = players.findIndex((p) => p.id === "incoming");
+    if (incomingIdx >= 0) {
+      players[incomingIdx] = {
+        ...players[incomingIdx],
+        contract: [
+          {
+            ...players[incomingIdx].contract[0],
+            dataArrival: new Date(2024, 0, 15),
+          },
+        ],
+      };
+    }
     const input = deepFreeze(
       career({
         clubData: [
@@ -152,11 +164,13 @@ describe("criação write-only de temporada", () => {
   });
 
   it("incomingLoan com loanDuration > 1 continua no clube e tem loanDuration decrementado", async () => {
+    const startOfSeasonLoan = loanPlayer(true, 2);
+    startOfSeasonLoan.contract[0].dataArrival = new Date(2024, 0, 15);
     const input = deepFreeze(
       career({
         clubData: [
           season({
-            players: [loanPlayer(true, 2)],
+            players: [startOfSeasonLoan],
           }),
         ],
       }),
@@ -256,10 +270,14 @@ describe("criação write-only de temporada", () => {
   ])(
     "preserva o calendário de %s ao registrar saída de incomingLoan",
     async (nation, expectedMonth) => {
+      const startOfSeasonLoan = loanPlayer(true, 1);
+      if (nation !== "Inglaterra") {
+        startOfSeasonLoan.contract[0].dataArrival = new Date(2024, 0, 15);
+      }
       const input = deepFreeze(
         career({
           nation,
-          clubData: [season({ players: [loanPlayer(true, 1)] })],
+          clubData: [season({ players: [startOfSeasonLoan] })],
         }),
       );
       const before = structuredClone(input);

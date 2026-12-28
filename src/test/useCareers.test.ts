@@ -184,4 +184,66 @@ describe("[7A] useCareers — listener lifecycle", () => {
     expect(result.current.careers).toEqual([fakeCareer]);
     expect(result.current.loading).toBe(false);
   });
+
+  it("preserva subcoleções já hidratadas quando novo snapshot chega sem players/matches após mudança de updatedAt", () => {
+    let snapshotCallback: ((careers: unknown[]) => void) | undefined;
+
+    vi.mocked(ServiceCareer.getAll).mockImplementation((cb) => {
+      snapshotCallback = cb as (careers: unknown[]) => void;
+      return makeUnsub();
+    });
+
+    const { result } = renderHook(() => useCareers());
+    simulateLoggedIn();
+
+    const hydratedCareer = {
+      id: "c_barca",
+      clubName: "FC Barcelona",
+      updatedAt: 1000,
+      clubData: [
+        {
+          id: "season-1",
+          seasonNumber: 1,
+          players: [{ id: "p-pedri", name: "Pedri" }],
+          matches: [{ matchesId: "m-1" }],
+          academyPlayers: [{ id: "a-1", name: "Lamine Yamal" }],
+        },
+      ],
+    };
+
+    act(() => {
+      snapshotCallback?.([hydratedCareer]);
+    });
+
+    expect(result.current.hydrationByCareer?.["c_barca"]?.["season-1"]).toBe(
+      "hydrated",
+    );
+
+    // Novo snapshot do Firestore após updateCareerFirestore (updatedAt maior, mas clubData cru sem subcoleções)
+    const unhydratedUpdate = {
+      id: "c_barca",
+      clubName: "FC Barcelona",
+      updatedAt: 2000,
+      clubData: [
+        {
+          id: "season-1",
+          seasonNumber: 1,
+        },
+      ],
+    };
+
+    act(() => {
+      snapshotCallback?.([unhydratedUpdate]);
+    });
+
+    const currentSeason = result.current.careers[0].clubData[0];
+    expect(Array.isArray(currentSeason.players)).toBe(true);
+    expect(currentSeason.players).toHaveLength(1);
+    expect(Array.isArray(currentSeason.matches)).toBe(true);
+    expect(currentSeason.matches).toHaveLength(1);
+    expect(Array.isArray(currentSeason.academyPlayers)).toBe(true);
+    expect(result.current.hydrationByCareer?.["c_barca"]?.["season-1"]).toBe(
+      "hydrated",
+    );
+  });
 });

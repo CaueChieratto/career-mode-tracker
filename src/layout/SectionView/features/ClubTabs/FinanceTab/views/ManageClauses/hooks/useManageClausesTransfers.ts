@@ -169,68 +169,6 @@ export const useManageClausesTransfers = ({
     );
   }, [career?.createdAt, career?.nation, season?.seasonNumber]);
 
-  const hasHadSettledExitClauses = (contract: Contract): boolean => {
-    const hadInstallments = Boolean(contract.installments);
-    const hadBonuses = Boolean(contract.bonuses && contract.bonuses.length > 0);
-    const clauses = contract.transferClauses;
-    const hadBuyback = Boolean(clauses?.buybackValue);
-    const hadSellOn = Boolean(
-      clauses?.sellOnPercentage || contract.loanTerms?.sellOnPercentage,
-    );
-    const hadLoanBack = Boolean(
-      clauses?.loanBackDuration && clauses.loanBackDuration > 0,
-    );
-
-    if (
-      !hadInstallments &&
-      !hadBonuses &&
-      !hadBuyback &&
-      !hadSellOn &&
-      !hadLoanBack
-    ) {
-      return false;
-    }
-
-    if (hadInstallments) {
-      const inst = contract.installments!;
-      const isPaid =
-        inst.status === "paid" ||
-        inst.remainingInstallments === 0 ||
-        (Array.isArray(inst.installmentsList) &&
-          inst.installmentsList.length > 0 &&
-          inst.installmentsList.every((i) => i.paid));
-      if (!isPaid) return false;
-    }
-
-    if (hadBonuses) {
-      const allBonusesSettled = contract.bonuses!.every(
-        (b) =>
-          b.status === "paid" ||
-          b.status === "expired" ||
-          (b.status as string) === "Liquidado" ||
-          (b.status as string) === "Liquidada" ||
-          (b.status as string) === "Expirada" ||
-          b.paid,
-      );
-      if (!allBonusesSettled) return false;
-    }
-
-    if (hadBuyback) {
-      if (!clauses?.buybackExercised && !clauses?.buybackExpired) return false;
-    }
-
-    if (hadSellOn) {
-      const isReceived = Boolean(
-        clauses?.sellOnReceived ||
-        clauses?.sellOnExercised ||
-        contract.loanTerms?.sellOnReceived,
-      );
-      if (!isReceived) return false;
-    }
-
-    return true;
-  };
-
   const isContractCurrentSeason = useCallback(
     (contract: Contract, direction: "arrivals" | "exit"): boolean => {
       if (contract.seasonId) {
@@ -318,15 +256,10 @@ export const useManageClausesTransfers = ({
             (isNextWindowAgreement && !p.sell);
 
           const isCurrentSeason = isContractCurrentSeason(c, "exit");
-          const hasSettledClauses = hasHadSettledExitClauses(c);
 
-          // Se tem pendências ativas: sempre exibe.
-          // Se não tem pendências ativas:
-          //   - Se teve cláusulas e foram totalmente esgotadas/liquidadas: NÃO exibe!
-          //   - Se pertence a temporada passada: NÃO exibe!
-          //   - Se pertence à temporada atual e nunca teve cláusulas: exibe (para permitir "Adicionar Cláusulas")
-          const shouldInclude =
-            hasPendingAction || (isCurrentSeason && !hasSettledClauses);
+          // Se tem pendências ativas ou pertence à temporada atual: exibe.
+          // Cards de temporadas anteriores sem pendências não são exibidos.
+          const shouldInclude = hasPendingAction || isCurrentSeason;
 
           if (shouldInclude) {
             list.push({

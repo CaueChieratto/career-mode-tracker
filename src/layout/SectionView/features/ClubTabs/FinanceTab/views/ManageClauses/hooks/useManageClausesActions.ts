@@ -216,19 +216,17 @@ export const useManageClausesActions = ({
     );
     if (foundInTransfers) return foundInTransfers;
 
-    if (activeInline.mode === "manage") {
-      for (const player of season.players || []) {
-        const contracts = player.contract || [];
-        for (let cIdx = 0; cIdx < contracts.length; cIdx++) {
-          for (const dir of ["exit", "arrivals", "renewals"] as const) {
-            if (`${player.id}_${cIdx}_${dir}` === activeInline.cardKey) {
-              return {
-                player,
-                contract: contracts[cIdx],
-                contractIndex: cIdx,
-                direction: dir,
-              };
-            }
+    for (const player of season.players || []) {
+      const contracts = player.contract || [];
+      for (let cIdx = 0; cIdx < contracts.length; cIdx++) {
+        for (const dir of ["exit", "arrivals", "renewals"] as const) {
+          if (`${player.id}_${cIdx}_${dir}` === activeInline.cardKey) {
+            return {
+              player,
+              contract: contracts[cIdx],
+              contractIndex: cIdx,
+              direction: dir,
+            };
           }
         }
       }

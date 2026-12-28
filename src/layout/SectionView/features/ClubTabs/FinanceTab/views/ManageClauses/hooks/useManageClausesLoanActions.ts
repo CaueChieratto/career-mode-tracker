@@ -250,7 +250,6 @@ export const useManageClausesLoanActions = ({
 
       setLocalVersion((v) => v + 1);
       showSuccess("Proposta de compra criada com base na opção fixada!");
-      setActiveInline(null);
       setActiveSectionDrawer(null);
     } catch (err) {
       console.error("Erro ao exercer opção de compra do empréstimo:", err);

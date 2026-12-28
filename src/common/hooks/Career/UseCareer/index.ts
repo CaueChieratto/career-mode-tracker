@@ -97,6 +97,89 @@ function stopSharedSubscription(): void {
   };
 }
 
+function mergeIncomingCareersWithHydratedState(
+  incomingCareers: Career[],
+  previousCareers: Career[],
+): {
+  mergedCareers: Career[];
+  seasonsToRefresh: Array<{
+    careerId: string;
+    seasonId: string;
+    includeAcademy: boolean;
+  }>;
+} {
+  const seasonsToRefresh: Array<{
+    careerId: string;
+    seasonId: string;
+    includeAcademy: boolean;
+  }> = [];
+
+  const mergedCareers = incomingCareers.map((incomingCareer) => {
+    const prevCareer = previousCareers.find((c) => c.id === incomingCareer.id);
+    if (!prevCareer || !Array.isArray(incomingCareer.clubData)) {
+      return incomingCareer;
+    }
+
+    const mergedClubData = incomingCareer.clubData.map((incomingSeason) => {
+      const prevSeason = prevCareer.clubData?.find(
+        (s) => s.id === incomingSeason.id,
+      );
+      if (!prevSeason) {
+        return incomingSeason;
+      }
+
+      const incomingBaseHydrated = isSeasonHydratedInMemory(
+        incomingSeason,
+        false,
+      );
+      const prevBaseHydrated = isSeasonHydratedInMemory(prevSeason, false);
+      const prevHadAcademy = Array.isArray(prevSeason.academyPlayers);
+      const incomingHasAcademy = Array.isArray(incomingSeason.academyPlayers);
+
+      if (!incomingBaseHydrated && prevBaseHydrated) {
+        seasonsToRefresh.push({
+          careerId: incomingCareer.id,
+          seasonId: incomingSeason.id,
+          includeAcademy: prevHadAcademy,
+        });
+        return {
+          ...incomingSeason,
+          players: prevSeason.players,
+          matches: prevSeason.matches,
+          table: incomingSeason.table ?? prevSeason.table,
+          teams: incomingSeason.teams ?? prevSeason.teams,
+          financialReport:
+            incomingSeason.financialReport ?? prevSeason.financialReport,
+          ...(prevHadAcademy && !incomingHasAcademy
+            ? { academyPlayers: prevSeason.academyPlayers }
+            : {}),
+        };
+      }
+
+      if (prevHadAcademy && !incomingHasAcademy) {
+        seasonsToRefresh.push({
+          careerId: incomingCareer.id,
+          seasonId: incomingSeason.id,
+          includeAcademy: true,
+        });
+        return {
+          ...incomingSeason,
+          academyPlayers: prevSeason.academyPlayers,
+        };
+      }
+
+      return incomingSeason;
+    });
+
+    return {
+      ...incomingCareer,
+      clubData: mergedClubData,
+    };
+  });
+
+  return { mergedCareers, seasonsToRefresh };
+}
+
 function startSharedSubscription(): void {
   if (subscriptionStarted) return;
   subscriptionStarted = true;
@@ -105,12 +188,21 @@ function startSharedSubscription(): void {
     setStoreState({ loading: true, error: null, activeUid: uid });
     unsubscribeCareers = ServiceCareer.getAll(
       (data) => {
+        const { mergedCareers, seasonsToRefresh } =
+          mergeIncomingCareersWithHydratedState(data, storeState.careers);
         setStoreState({
-          careers: data,
+          careers: mergedCareers,
           loading: false,
           error: null,
-          hydrationByCareer: buildHydrationMap(data),
+          hydrationByCareer: buildHydrationMap(mergedCareers),
         });
+        for (const item of seasonsToRefresh) {
+          void ensureSeasonHydrated(item.careerId, item.seasonId, {
+            force: true,
+            includeAcademy: item.includeAcademy,
+            silent: true,
+          }).catch(() => {});
+        }
       },
       (error) => {
         setStoreState({
@@ -176,7 +268,7 @@ export const notifyCareersUpdated = (updater: CareerUpdater): void => {
 export const ensureSeasonHydrated = async (
   careerId: string,
   seasonId: string,
-  options?: { includeAcademy?: boolean; force?: boolean },
+  options?: { includeAcademy?: boolean; force?: boolean; silent?: boolean },
 ): Promise<ClubData | undefined> => {
   const uid = storeState.activeUid ?? auth.currentUser?.uid;
   const targetCareer = storeState.careers.find((c) => c.id === careerId);
@@ -192,15 +284,17 @@ export const ensureSeasonHydrated = async (
   }
 
   const startEpoch = storeHydrationEpoch;
-  setStoreState({
-    hydrationByCareer: {
-      ...storeState.hydrationByCareer,
-      [careerId]: {
-        ...(storeState.hydrationByCareer[careerId] || {}),
-        [seasonId]: "hydrating",
+  if (!options?.silent) {
+    setStoreState({
+      hydrationByCareer: {
+        ...storeState.hydrationByCareer,
+        [careerId]: {
+          ...(storeState.hydrationByCareer[careerId] || {}),
+          [seasonId]: "hydrating",
+        },
       },
-    },
-  });
+    });
+  }
 
   try {
     const hydratedSeason = await hydrateSeasonOnDemand(
@@ -243,16 +337,18 @@ export const ensureSeasonHydrated = async (
     });
     return hydratedSeason;
   } catch (error) {
-    setStoreState({
-      error: error instanceof Error ? error : new Error(String(error)),
-      hydrationByCareer: {
-        ...storeState.hydrationByCareer,
-        [careerId]: {
-          ...(storeState.hydrationByCareer[careerId] || {}),
-          [seasonId]: "error",
+    if (!options?.silent) {
+      setStoreState({
+        error: error instanceof Error ? error : new Error(String(error)),
+        hydrationByCareer: {
+          ...storeState.hydrationByCareer,
+          [careerId]: {
+            ...(storeState.hydrationByCareer[careerId] || {}),
+            [seasonId]: "error",
+          },
         },
-      },
-    });
+      });
+    }
     throw error;
   }
 };

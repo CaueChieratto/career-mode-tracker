@@ -3,6 +3,10 @@ import { Players } from "../../../interfaces/playersInfo/players";
 import { Contract } from "../../../interfaces/playersInfo/contract";
 import { getContinentByCountry } from "../../../utils/league";
 import { getSeasonStartYear, isEuropeanSeason } from "../../../utils/Date";
+import {
+  getSeasonDateRange,
+  isEuropeanCalendar,
+} from "../../../utils/GetSeasonDateRange";
 import { hasDefinedLoanBuyOption } from "./contractHelpers";
 
 export const normalizeTiming = (timing?: string): string => {
@@ -553,6 +557,64 @@ export const resolveNextWindowTimingSchedule = (
     belongsToPreviousSeason: targetSeasonNumber === previousSeasonNumber,
     belongsToNewSeason: targetSeasonNumber > previousSeasonNumber,
   };
+};
+
+/**
+ * Determines whether a loan started mid-season during `previousSeasonNumber`.
+ * - European calendar: start-of-season months are 7, 8, 9 (Jul-Sep); any other month within the season is mid-season.
+ * - Non-European calendar: start-of-season months are 1, 2, 3 (Jan-Mar); any other month within the season is mid-season.
+ */
+export const isLoanStartedMidSeason = (
+  contract: Contract | undefined,
+  direction: "exit" | "arrivals",
+  previousSeasonNumber: number,
+  careerCreatedAt?: Date | string | null,
+  careerNation?: string | null,
+): boolean => {
+  if (!contract) return false;
+
+  if (isNextWindowTiming(contract.timing)) {
+    const sched = resolveNextWindowTimingSchedule(
+      contract,
+      previousSeasonNumber,
+      careerCreatedAt,
+      careerNation || undefined,
+    );
+    return sched.belongsToPreviousSeason;
+  }
+
+  if (isNextSeasonTiming(contract.timing)) {
+    return false;
+  }
+
+  const isEuropean = isEuropeanCalendar(careerNation);
+  const prevRange = getSeasonDateRange(
+    previousSeasonNumber,
+    careerCreatedAt,
+    careerNation || "",
+  );
+
+  const rawDate =
+    direction === "exit" ? contract.dataExit : contract.dataArrival;
+  const parsed = parseMatchDateToDate(
+    rawDate,
+    prevRange.startDate.getFullYear(),
+  );
+  if (!parsed) return false;
+
+  const t = parsed.getTime();
+  if (
+    t < prevRange.startDate.getTime() ||
+    t > prevRange.endDate.getTime()
+  ) {
+    return false;
+  }
+
+  const month = parsed.getMonth() + 1;
+  if (isEuropean) {
+    return !(month >= 7 && month <= 9);
+  }
+  return !(month >= 1 && month <= 3);
 };
 
 

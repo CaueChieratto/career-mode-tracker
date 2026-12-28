@@ -102,7 +102,34 @@ import {
   isNextWindowTiming,
   resolveNextWindowTimingSchedule,
   getLoanBackEndSeasonNumber,
+  isLoanStartedMidSeason,
 } from "../../ServicePlayers/helpers/transferTimingHelpers";
+
+const computeNextLoanDuration = (
+  remainingLoan: number,
+  startedMidSeason: boolean,
+): { shouldEnd: boolean; nextDuration: number } => {
+  if (remainingLoan <= 0.6) {
+    return { shouldEnd: true, nextDuration: 0 };
+  }
+  if (remainingLoan === 1) {
+    return startedMidSeason
+      ? { shouldEnd: false, nextDuration: 0.6 }
+      : { shouldEnd: true, nextDuration: 0 };
+  }
+  if (remainingLoan === 2) {
+    return startedMidSeason
+      ? { shouldEnd: false, nextDuration: 1.6 }
+      : { shouldEnd: false, nextDuration: 1 };
+  }
+  if (remainingLoan > 1) {
+    return {
+      shouldEnd: false,
+      nextDuration: Math.round((remainingLoan - 1) * 10) / 10,
+    };
+  }
+  return { shouldEnd: true, nextDuration: 0 };
+};
 
 export interface BuildNextSeasonOptions {
   seasonNumber: number;
@@ -253,8 +280,41 @@ export function buildNextSeasonPlayers(
         !isIncoming &&
         Boolean(lastContract?.isLoan && lastContract?.leftClub);
 
+      const outgoingLoanStartedMidSeason = Boolean(
+        isRegularOutgoingLoan &&
+          !hasActiveLoanBack &&
+          isLoanStartedMidSeason(
+            lastContract,
+            "exit",
+            previousSeasonNumber ?? 1,
+            careerCreatedAt,
+            careerNation,
+          ),
+      );
+      const outgoingLoanTransition = computeNextLoanDuration(
+        remainingLoan,
+        outgoingLoanStartedMidSeason,
+      );
+
+      const incomingLoanStartedMidSeason =
+        isIncoming &&
+        !isExitLoanBackContinuing &&
+        isLoanStartedMidSeason(
+          lastContract,
+          "arrivals",
+          previousSeasonNumber ?? 1,
+          careerCreatedAt,
+          careerNation,
+        );
+      const incomingLoanTransition = computeNextLoanDuration(
+        remainingLoan,
+        incomingLoanStartedMidSeason,
+      );
+
       const shouldReturnLoan =
-        isRegularOutgoingLoan && !hasActiveLoanBack && remainingLoan <= 1;
+        isRegularOutgoingLoan &&
+        !hasActiveLoanBack &&
+        outgoingLoanTransition.shouldEnd;
 
       // Ativação de transferências pré-agendadas ("Próxima temporada" e "Próxima Janela" da nova temporada)
       const scheduledExitContract = (player.contract || []).find((c) => {
@@ -295,14 +355,20 @@ export function buildNextSeasonPlayers(
         !isExitLoanBackContinuing;
       const isBuy = !isSold && Boolean(scheduledArrivalContract);
 
-      const nextContractTime =
-        player.contractTime !== undefined
+      const isContinuingIncomingLoan =
+        isIncoming &&
+        !isExitLoanBackContinuing &&
+        !incomingLoanTransition.shouldEnd;
+
+      const nextContractTime = isContinuingIncomingLoan
+        ? incomingLoanTransition.nextDuration
+        : player.contractTime !== undefined
           ? Math.max(0, Math.round(((player.contractTime || 0) - 1) * 10) / 10)
           : undefined;
       const isContractActiveInNewSeason =
         !isSold &&
         !isExitLoanBackEnding &&
-        !(isIncoming && remainingLoan <= 1 && !isExitLoanBackContinuing) &&
+        !(isIncoming && incomingLoanTransition.shouldEnd && !isExitLoanBackContinuing) &&
         (player.contractTime === undefined || (nextContractTime ?? 0) > 0);
       const latestRenewalIndex = (player.contract || []).reduce(
         (acc, c, idx) =>
@@ -573,7 +639,9 @@ export function buildNextSeasonPlayers(
           isSold && !isExitLoanBackContinuing
             ? player.age
             : (player.age || 0) + 1,
-        ...(player.contractTime !== undefined || isExitLoanBackContinuing
+        ...(player.contractTime !== undefined ||
+        isExitLoanBackContinuing ||
+        isContinuingIncomingLoan
           ? {
               contractTime: isExitLoanBackContinuing
                 ? loanRemainingYears
@@ -581,10 +649,12 @@ export function buildNextSeasonPlayers(
                   ? 0
                   : isSold
                     ? player.contractTime
-                    : Math.max(
-                        0,
-                        Math.round(((player.contractTime || 0) - 1) * 10) / 10,
-                      ),
+                    : isContinuingIncomingLoan
+                      ? incomingLoanTransition.nextDuration
+                      : Math.max(
+                          0,
+                          Math.round(((player.contractTime || 0) - 1) * 10) / 10,
+                        ),
             }
           : {}),
         statsLeagues: [],
@@ -647,22 +717,25 @@ export function buildNextSeasonPlayers(
             timing: "Imediata",
           },
         ];
-      } else if (player.loan && !isIncoming && remainingLoan > 1) {
+      } else if (
+        player.loan &&
+        !isIncoming &&
+        !outgoingLoanTransition.shouldEnd
+      ) {
         updatedPlayer.contract = updatedContractsBase.map((contract, index) =>
           index === updatedContractsBase.length - 1
             ? {
                 ...contract,
-                loanDuration:
-                  Math.round(((contract.loanDuration || 0) - 1) * 10) / 10,
+                loanDuration: outgoingLoanTransition.nextDuration,
               }
             : contract,
         );
-      } else if (isIncoming && remainingLoan > 1 && !isExitLoanBackContinuing) {
+      } else if (isContinuingIncomingLoan) {
         updatedPlayer.contract = updatedContractsBase.map((contract, index) =>
           index === updatedContractsBase.length - 1
             ? {
                 ...contract,
-                loanDuration: Math.round((remainingLoan - 1) * 10) / 10,
+                loanDuration: incomingLoanTransition.nextDuration,
               }
             : contract,
         );

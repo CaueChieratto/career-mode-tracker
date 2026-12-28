@@ -162,12 +162,18 @@ export const ProposalClauseCard: React.FC<ProposalClauseCardProps> = ({
       ? String(proposal.clubNegotiation.loanTerms.durationYears)
       : "1");
 
+  const isShortTermDuration =
+    rawDuration.toLowerCase().includes("curto") ||
+    rawDuration === "0.6" ||
+    rawDuration === "0.5";
   const parsedDurationYears = parseInt(rawDuration, 10);
-  const loanDurationStr = !isNaN(parsedDurationYears)
-    ? `${parsedDurationYears} ${parsedDurationYears === 1 ? "Ano" : "Anos"}`
-    : rawDuration.toLowerCase().includes("ano")
-      ? rawDuration
-      : `${rawDuration} Ano(s)`;
+  const loanDurationStr = isShortTermDuration
+    ? "Curto Prazo"
+    : !isNaN(parsedDurationYears)
+      ? `${parsedDurationYears} ${parsedDurationYears === 1 ? "Ano" : "Anos"}`
+      : rawDuration.toLowerCase().includes("ano")
+        ? rawDuration
+        : `${rawDuration} Ano(s)`;
 
   const buyOptionFee = proposal.clubNegotiation?.loanTerms?.buyOptionFee || 0;
   const sellOnPct = proposal.clubNegotiation?.loanTerms?.sellOnPercentage || 0;

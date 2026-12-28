@@ -11,6 +11,8 @@ import {
 } from "@testing-library/react";
 import ManageClauses from "../layout/SectionView/features/ClubTabs/FinanceTab/views/ManageClauses";
 import { PlayersContractService } from "../common/services/ServicePlayers/PlayersContractService";
+import { ServiceProposals } from "../common/services/ServiceProposals";
+import { TransferProposal } from "../common/interfaces/proposals/transferProposal";
 import { Career } from "../common/interfaces/Career";
 import { ClubData } from "../common/interfaces/club/clubData";
 import { Players } from "../common/interfaces/playersInfo/players";
@@ -484,5 +486,90 @@ describe("Telas Dedicadas de Cláusulas e Fluxo de Chegadas (Padrão FC Barcelon
     fireEvent.click(screen.getByTestId("btn-choose-player-terms"));
     expect(screen.getByText("Termos do Atleta")).toBeTruthy();
     expect(screen.getByText("Salvar Termos")).toBeTruthy();
+  });
+
+  it("6. Empréstimo de chegada: clicar em 'Exercer Opção de Compra' mantém ClauseDedicatedManageView aberta e exibe 'Opção de Compra Pendente'", async () => {
+    const proposalsState: TransferProposal[] = [];
+    const listeners: Array<(list: TransferProposal[]) => void> = [];
+
+    vi.spyOn(ServiceProposals, "getProposalsBySeason").mockResolvedValue([]);
+
+    vi.spyOn(ServiceProposals, "listenProposals").mockImplementation(
+      (_careerId, _seasonId, onData) => {
+        listeners.push(onData);
+        onData([...proposalsState]);
+        return () => {};
+      },
+    );
+
+    vi.spyOn(ServiceProposals, "createProposal").mockImplementation(
+      async (_careerId, _seasonId, payload) => {
+        const created: TransferProposal = {
+          ...payload,
+          id: "prop-loan-buy-1",
+        };
+        proposalsState.push(created);
+        listeners.forEach((cb) => cb([...proposalsState]));
+        return created;
+      },
+    );
+
+    const arrivalLoanPlayer: Players = {
+      ...daniOlmoNoClauses,
+      id: "p_joao_felix",
+      name: "João Félix",
+      incomingLoan: true,
+      buy: true,
+      contract: [
+        {
+          buyValue: 0,
+          sellValue: 0,
+          fromClub: "Atlético de Madrid",
+          leftClub: "",
+          dataArrival: new Date("2025-07-15"),
+          dataExit: null,
+          isLoan: true,
+          loanDuration: 1,
+          seasonId: "s_2025",
+          loanTerms: {
+            durationYears: 1,
+            hasBuyOption: true,
+            buyOptionFee: 45000000,
+            partnerClub: "Atlético de Madrid",
+          },
+          salary: 120000,
+        },
+      ],
+    };
+
+    render(
+      <ManageClauses
+        career={barcaCareer}
+        season={makeSeason([arrivalLoanPlayer])}
+        initialTab="arrivals"
+        onOpenScreen={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("btn-manage-clauses"));
+    expect(
+      screen.getByText("Gerenciamento Operacional de Cláusulas"),
+    ).toBeTruthy();
+
+    const exerciseBtn = screen.getByTestId("btn-exercise-arrival-loan-buy-option");
+    fireEvent.click(exerciseBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId("arrival-loan-buy-option-pending-badge"),
+      ).toBeTruthy();
+    });
+
+    // A tela dedicada de gerenciamento deve continuar aberta
+    expect(
+      screen.getByText("Gerenciamento Operacional de Cláusulas"),
+    ).toBeTruthy();
+    expect(screen.getByText("Opção de Compra Pendente")).toBeTruthy();
   });
 });
