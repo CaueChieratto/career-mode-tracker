@@ -485,6 +485,35 @@ export const isPlayerActuallyDeparted = (
   return true;
 };
 
+/**
+ * Returns the latest non-loan exit contract if it has NOT been superseded
+ * by a subsequent non-loan arrival contract (e.g., player re-signed after contract end).
+ */
+export const getLatestUnsupersededExitContract = (
+  contracts?: Contract[],
+): Contract | undefined => {
+  const list = contracts || [];
+  let lastExitIndex = -1;
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (Boolean(list[i].leftClub && list[i].leftClub!.trim() !== "") && !list[i].isLoan) {
+      lastExitIndex = i;
+      break;
+    }
+  }
+  if (lastExitIndex === -1) return undefined;
+
+  const hasNewerArrival = list
+    .slice(lastExitIndex + 1)
+    .some(
+      (c) =>
+        Boolean(c.fromClub || c.dataArrival) &&
+        !(c.leftClub && c.leftClub.trim() !== "") &&
+        !c.isLoan,
+    );
+
+  return hasNewerArrival ? undefined : list[lastExitIndex];
+};
+
 export const isPlayerSoldOrDeparted = (
   player: Players,
   matches?: Match[],
@@ -492,12 +521,12 @@ export const isPlayerSoldOrDeparted = (
   if (player.incomingLoan) return false;
   if (player.loan) return false;
 
-  const exitContracts = (player.contract || []).filter(
-    (c) => Boolean(c.leftClub) && !c.isLoan,
-  );
-  if (!exitContracts.length) {
+  const contracts = player.contract || [];
+  const exitContract = getLatestUnsupersededExitContract(contracts);
+
+  if (!exitContract) {
     // Checar se é contratação pré-agendada para próxima temporada (não deve estar no elenco ativo da atual)
-    const arrivalContracts = (player.contract || []).filter(
+    const arrivalContracts = contracts.filter(
       (c) => Boolean(c.fromClub || c.dataArrival) && !c.isLoan,
     );
     const lastArrival = arrivalContracts[arrivalContracts.length - 1];
@@ -507,8 +536,6 @@ export const isPlayerSoldOrDeparted = (
     if (player.sell) return true;
     return false;
   }
-
-  const exitContract = exitContracts[exitContracts.length - 1];
   if (exitContract.transferClauses?.loanBackDuration) {
     return false;
   }

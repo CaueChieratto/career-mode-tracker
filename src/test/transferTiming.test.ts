@@ -213,5 +213,50 @@ describe("Caso Xavi Espart: Venda com 'Próxima Janela' e remoção dinâmica no
     // Koundé foi venda imediata (sell: true), então nunca aparece
     expect(flatData.some((p) => p.name === "Jules Koundé")).toBe(false);
   });
+
+  it("isPlayerSoldOrDeparted e buildSquadData mantêm jogador recontratado após fim de contrato / Passes Livres", () => {
+    const rehiredAfterContractEnd: Players = {
+      id: "rehired-contract-end-1",
+      name: "Eric García",
+      age: 24,
+      nation: "Espanha",
+      position: "ZAG",
+      overall: 82,
+      value: 25000000,
+      salary: 80000,
+      sell: false,
+      loan: false,
+      incomingLoan: false,
+      stats: [],
+      contract: [
+        {
+          fromClub: "Valencia",
+          leftClub: "Passes Livres",
+          dataArrival: "2032-07-21T03:00:00.000Z",
+          dataExit: "2034-07-01T03:00:00.000Z",
+          timing: "Imediata",
+          isLoan: false,
+        },
+        {
+          fromClub: "Passes Livres",
+          leftClub: "",
+          dataArrival: "2034-07-13T03:00:00.000Z",
+          dataExit: null,
+          timing: "Imediata",
+          isLoan: false,
+        },
+      ],
+    } as unknown as Players;
+
+    expect(isPlayerSoldOrDeparted(rehiredAfterContractEnd, [])).toBe(false);
+
+    const { flatData } = buildSquadData(
+      [rehiredAfterContractEnd],
+      "Ordenar por padrão",
+      false,
+      [],
+    );
+    expect(flatData.some((p) => p.id === "rehired-contract-end-1")).toBe(true);
+  });
 });
 

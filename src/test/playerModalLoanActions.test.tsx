@@ -191,5 +191,45 @@ describe("PlayerModal - visibilidade de ações para empréstimos", () => {
     );
     expect(screen.queryByText("Renovar")).toBeNull();
   });
+
+  it("exibe Visualizar, Editar, Transferir e Renovar para jogador recontratado após fim de contrato / Passes Livres", () => {
+    render(
+      <PlayerModal
+        id="p_rehired"
+        playerName="Eric García"
+        sell={false}
+        loan={false}
+        incomingLoan={false}
+        contract={[
+          {
+            buyValue: 0,
+            sellValue: 0,
+            fromClub: "Valencia",
+            leftClub: "Passes Livres",
+            dataArrival: new Date("2032-07-21T03:00:00.000Z"),
+            dataExit: new Date("2034-07-01T03:00:00.000Z"),
+            timing: "Imediata",
+            isLoan: false,
+          },
+          {
+            buyValue: 0,
+            sellValue: 0,
+            fromClub: "Passes Livres",
+            leftClub: "",
+            dataArrival: new Date("2034-07-13T03:00:00.000Z"),
+            dataExit: null,
+            timing: "Imediata",
+            isLoan: false,
+          },
+        ]}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Visualizar")).not.toBeNull();
+    expect(screen.getByText("Editar")).not.toBeNull();
+    expect(screen.getByText("Transferir")).not.toBeNull();
+    expect(screen.getByText("Renovar")).not.toBeNull();
+  });
 });
 

@@ -15,6 +15,7 @@ import { calculateOverallProposalStatus } from "../../../../../../../../../../co
 import { toast } from "../../../../../../../../../../common/services/ToastService";
 import { Contract } from "../../../../../../../../../../common/interfaces/playersInfo/contract";
 import { Players } from "../../../../../../../../../../common/interfaces/playersInfo/players";
+import { getLatestUnsupersededExitContract } from "../../../../../../../../../../common/services/ServicePlayers/helpers/transferTimingHelpers";
 import { SectionScreen } from "../../../../../../../../config/screens";
 import {
   ActionChoiceModal,
@@ -59,14 +60,7 @@ export const PlayerModal = ({
   );
 
   const isTransferred =
-    Boolean(sell) ||
-    Boolean(
-      contract?.some(
-        (c) =>
-          Boolean(c.leftClub && c.leftClub.trim() !== "") &&
-          !c.isLoan,
-      ),
-    );
+    Boolean(sell) || Boolean(getLatestUnsupersededExitContract(contract));
 
   const canTransferOrRenew = !incomingLoan && !loan && !isTransferred;
 
