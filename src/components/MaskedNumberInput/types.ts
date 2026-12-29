@@ -8,6 +8,11 @@ export type NumberInputMode =
 
 export type CurrencyUnit = "" | "k" | "M" | "B";
 
+export interface DecomposedCurrencyValue {
+  raw: string;
+  unit: CurrencyUnit;
+}
+
 export interface MaskedNumberInputProps {
   id?: string;
   name?: string;

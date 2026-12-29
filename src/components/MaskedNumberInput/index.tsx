@@ -12,15 +12,17 @@ import {
   getDefaultMaxDigits,
 } from "./helpers/formatters";
 import {
+  decomposeCurrencyValue,
   decomposeInitialValue,
-  expandCurrencyMultiplier,
+  normalizeCurrencyUnitKey,
+  parseCurrencyPasteValue,
   parsePastedText,
   sanitizeCurrencyRaw,
   sanitizeDigits,
   validateMaskedValue,
 } from "./helpers/parsers";
 import Styles from "./MaskedNumberInput.module.css";
-import { MaskedNumberInputProps } from "./types";
+import { CurrencyUnit, MaskedNumberInputProps } from "./types";
 
 const BLOCKED_INTEGER_KEYS = new Set(["e", "E", "+", "-", ".", ","]);
 const BLOCKED_CURRENCY_KEYS = new Set(["e", "E", "+", "-"]);
@@ -79,7 +81,14 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
 
     const [rawValue, setRawValue] = useState<string>(() => {
       const initial = isControlled ? value : String(defaultValue ?? "");
-      return decomposeInitialValue(initial, mode, resolvedMaxDigits);
+      return mode === "currency-compact"
+        ? decomposeCurrencyValue(initial, resolvedMaxDigits).raw
+        : decomposeInitialValue(initial, mode, resolvedMaxDigits);
+    });
+    const [currencyUnit, setCurrencyUnit] = useState<CurrencyUnit>(() => {
+      if (mode !== "currency-compact") return "";
+      const initial = isControlled ? value : String(defaultValue ?? "");
+      return decomposeCurrencyValue(initial, resolvedMaxDigits).unit;
     });
 
     // Keep internal raw buffer in sync when parent changes controlled value externally
@@ -89,12 +98,23 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         return;
       }
       lastEmittedCanonicalRef.current = null;
-      const decomposed = decomposeInitialValue(value, mode, resolvedMaxDigits);
-      setRawValue(decomposed);
+      if (mode === "currency-compact") {
+        const decomposed = decomposeCurrencyValue(value, resolvedMaxDigits);
+        setRawValue(decomposed.raw);
+        setCurrencyUnit(decomposed.unit);
+      } else {
+        setRawValue(decomposeInitialValue(value, mode, resolvedMaxDigits));
+        setCurrencyUnit("");
+      }
     }, [isControlled, value, mode, resolvedMaxDigits]);
 
-    const canonicalValue = formatCanonicalValue(rawValue, mode);
-    const displayValue = formatMaskedDisplay(rawValue, mode, decimalSeparator);
+    const canonicalValue = formatCanonicalValue(rawValue, mode, currencyUnit);
+    const displayValue = formatMaskedDisplay(
+      rawValue,
+      mode,
+      decimalSeparator,
+      currencyUnit,
+    );
     const showActivePlaceholder = !rawValue && hasActivePlaceholder;
     const visibleText =
       displayValue || activePlaceholderValue || placeholder || "";
@@ -116,9 +136,10 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
     const emitSyntheticChange = useCallback(
       (
         nextRaw: string,
+        nextUnit: CurrencyUnit,
         originalEvent?: React.SyntheticEvent<HTMLInputElement>,
       ) => {
-        const nextCanonical = formatCanonicalValue(nextRaw, mode);
+        const nextCanonical = formatCanonicalValue(nextRaw, mode, nextUnit);
         lastEmittedCanonicalRef.current = nextCanonical;
 
         const targetPatch = {
@@ -153,12 +174,14 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
     const applyRawUpdate = useCallback(
       (
         nextRaw: string,
+        nextUnit: CurrencyUnit = currencyUnit,
         originalEvent?: React.SyntheticEvent<HTMLInputElement>,
       ) => {
         setRawValue(nextRaw);
-        emitSyntheticChange(nextRaw, originalEvent);
+        setCurrencyUnit(nextUnit);
+        emitSyntheticChange(nextRaw, nextUnit, originalEvent);
       },
-      [emitSyntheticChange],
+      [currencyUnit, emitSyntheticChange],
     );
 
     const sanitizeByMode = useCallback(
@@ -176,12 +199,35 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         const nativeEvt = e.nativeEvent as InputEvent | undefined;
         const incoming = e.target.value;
 
-        // Protect against browser clearing value on transient badInput (e.g., trailing comma/dot in mobile IME)
-        if (
-          mode === "currency-compact" &&
-          incoming === "" &&
-          e.target.validity?.badInput
-        ) {
+        if (mode === "currency-compact") {
+          // Protect against browser clearing value on transient badInput (e.g., trailing comma/dot)
+          if (incoming === "" && e.target.validity?.badInput) {
+            if (rawValue.endsWith(".")) {
+              return;
+            }
+            if (rawValue.includes(".")) {
+              const nextRaw = rawValue.slice(0, -1);
+              applyRawUpdate(nextRaw, nextRaw === "" ? "" : currencyUnit, e);
+            }
+            return;
+          }
+
+          if (incoming === "") {
+            applyRawUpdate("", "", e);
+            return;
+          }
+
+          if (/[kmb]\s*$/i.test(incoming)) {
+            const decomposed = decomposeCurrencyValue(
+              incoming,
+              resolvedMaxDigits,
+            );
+            applyRawUpdate(decomposed.raw, decomposed.unit, e);
+            return;
+          }
+
+          const sanitized = sanitizeCurrencyRaw(incoming, resolvedMaxDigits);
+          applyRawUpdate(sanitized, currencyUnit, e);
           return;
         }
 
@@ -189,49 +235,63 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         if (
           incoming !== "" &&
           nativeEvt?.inputType === "insertText" &&
-          nativeEvt?.data === "0" &&
-          mode !== "currency-compact"
+          nativeEvt?.data === "0"
         ) {
           const nextCandidate = sanitizeByMode(rawValue + "0");
           if (incoming !== nextCandidate && rawValue.startsWith("0")) {
-            applyRawUpdate(nextCandidate, e);
+            applyRawUpdate(nextCandidate, "", e);
             return;
           }
         }
 
         const sanitized = sanitizeByMode(incoming);
-        applyRawUpdate(sanitized, e);
+        applyRawUpdate(sanitized, "", e);
       },
-      [applyRawUpdate, mode, rawValue, sanitizeByMode],
+      [
+        applyRawUpdate,
+        currencyUnit,
+        mode,
+        rawValue,
+        resolvedMaxDigits,
+        sanitizeByMode,
+      ],
     );
 
-    const handleBeforeInput = useCallback(
-      (e: React.FormEvent<HTMLInputElement>) => {
-        if (readOnly || disabled) return;
-        const nativeEvt = e.nativeEvent as InputEvent | undefined;
-        const data = nativeEvt?.data;
+    const handleNativeBeforeInput = useCallback(
+      (e: InputEvent) => {
+        if (e.defaultPrevented || readOnly || disabled) return;
+        const data = e.data;
         if (!data) return;
+
+        const syntheticEvent = {
+          target: e.target,
+          currentTarget: e.currentTarget,
+        } as unknown as React.SyntheticEvent<HTMLInputElement>;
 
         if (mode === "currency-compact") {
           if (data === "," || data === ".") {
             e.preventDefault();
             if (!rawValue.includes(".")) {
               const nextRaw = rawValue === "" ? "0." : `${rawValue}.`;
-              applyRawUpdate(nextRaw, e);
+              applyRawUpdate(nextRaw, currencyUnit, syntheticEvent);
             }
             return;
           }
 
-          if (CURRENCY_SUFFIX_KEYS.has(data)) {
+          const unitKey = normalizeCurrencyUnitKey(data);
+          if (unitKey) {
             e.preventDefault();
-            const expanded = expandCurrencyMultiplier(
-              rawValue,
-              data,
-              resolvedMaxDigits ?? 12,
+            applyRawUpdate(rawValue, unitKey, syntheticEvent);
+            return;
+          }
+
+          if (rawValue.endsWith(".") && /^\d+$/.test(data)) {
+            e.preventDefault();
+            const nextRaw = sanitizeCurrencyRaw(
+              rawValue + data,
+              resolvedMaxDigits,
             );
-            if (expanded !== null) {
-              applyRawUpdate(expanded, e);
-            }
+            applyRawUpdate(nextRaw, currencyUnit, syntheticEvent);
             return;
           }
 
@@ -254,18 +314,45 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
           e.preventDefault();
           const available = resolvedMaxDigits - rawValue.length;
           if (available > 0) {
-            applyRawUpdate(rawValue + data.slice(0, available), e);
+            applyRawUpdate(
+              rawValue + data.slice(0, available),
+              "",
+              syntheticEvent,
+            );
           }
           return;
         }
 
         if (data === "0" && rawValue === "") {
           e.preventDefault();
-          applyRawUpdate("0", e);
+          applyRawUpdate("0", "", syntheticEvent);
         }
       },
-      [applyRawUpdate, disabled, mode, rawValue, readOnly, resolvedMaxDigits],
+      [
+        applyRawUpdate,
+        currencyUnit,
+        disabled,
+        mode,
+        rawValue,
+        readOnly,
+        resolvedMaxDigits,
+      ],
     );
+
+    const beforeInputRef = useRef(handleNativeBeforeInput);
+    beforeInputRef.current = handleNativeBeforeInput;
+
+    useEffect(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      const listener = (e: Event) => {
+        beforeInputRef.current(e as InputEvent);
+      };
+      el.addEventListener("beforeinput", listener);
+      return () => {
+        el.removeEventListener("beforeinput", listener);
+      };
+    }, [isMasked]);
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -278,13 +365,9 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         if (mode === "currency-compact") {
           if (CURRENCY_SUFFIX_KEYS.has(e.key)) {
             e.preventDefault();
-            const expanded = expandCurrencyMultiplier(
-              rawValue,
-              e.key,
-              resolvedMaxDigits ?? 12,
-            );
-            if (expanded !== null) {
-              applyRawUpdate(expanded, e);
+            const nextUnit = normalizeCurrencyUnitKey(e.key);
+            if (nextUnit) {
+              applyRawUpdate(rawValue, nextUnit, e);
             }
             return;
           }
@@ -293,14 +376,54 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
             e.preventDefault();
             if (!rawValue.includes(".")) {
               const nextRaw = rawValue === "" ? "0." : `${rawValue}.`;
-              applyRawUpdate(nextRaw, e);
+              applyRawUpdate(nextRaw, currencyUnit, e);
             }
             return;
           }
 
-          if (e.key === "Backspace" && rawValue.endsWith(".")) {
+          if (e.key === "Backspace" && (rawValue.length > 0 || currencyUnit !== "")) {
             e.preventDefault();
-            applyRawUpdate(rawValue.slice(0, -1), e);
+            let start: number | null = null;
+            let end: number | null = null;
+            try {
+              start = e.currentTarget.selectionStart;
+              end = e.currentTarget.selectionEnd;
+            } catch {
+              // Ignore browsers where selectionStart throws on type="number"
+            }
+
+            if (
+              typeof start === "number" &&
+              typeof end === "number" &&
+              start !== end
+            ) {
+              const nextRaw = rawValue.slice(0, start) + rawValue.slice(end);
+              applyRawUpdate(
+                nextRaw,
+                nextRaw === "" ? "" : currencyUnit,
+                e,
+              );
+              return;
+            }
+
+            // If there is an active multiplier unit and cursor is at the end (or unavailable on type="number"),
+            // erase the multiplier unit first ("3.5M" -> "3.5")
+            if (
+              currencyUnit !== "" &&
+              (start === null || start === rawValue.length)
+            ) {
+              applyRawUpdate(rawValue, "", e);
+              return;
+            }
+
+            let nextRaw = rawValue.slice(0, -1);
+            if (typeof start === "number" && start < rawValue.length) {
+              nextRaw =
+                start > 0
+                  ? rawValue.slice(0, start - 1) + rawValue.slice(start)
+                  : rawValue;
+            }
+            applyRawUpdate(nextRaw, nextRaw === "" ? "" : currencyUnit, e);
             return;
           }
 
@@ -325,6 +448,7 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
       },
       [
         applyRawUpdate,
+        currencyUnit,
         disabled,
         mode,
         onKeyDown,
@@ -343,8 +467,17 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         if (!pasted) return;
 
         e.preventDefault();
+        if (mode === "currency-compact") {
+          const parsed = parseCurrencyPasteValue(
+            pasted,
+            resolvedMaxDigits ?? 12,
+          );
+          applyRawUpdate(parsed.raw, parsed.unit, e);
+          return;
+        }
+
         const parsed = parsePastedText(pasted, mode, resolvedMaxDigits);
-        applyRawUpdate(parsed, e);
+        applyRawUpdate(parsed, "", e);
       },
       [applyRawUpdate, disabled, mode, onPaste, readOnly, resolvedMaxDigits],
     );
@@ -371,11 +504,11 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         setIsFocused(false);
         if (mode === "currency-compact" && rawValue.endsWith(".")) {
           const trimmed = rawValue.slice(0, -1);
-          applyRawUpdate(trimmed, e);
+          applyRawUpdate(trimmed, trimmed === "" ? "" : currencyUnit, e);
         }
         onBlur?.(e);
       },
-      [applyRawUpdate, mode, onBlur, rawValue],
+      [applyRawUpdate, currencyUnit, mode, onBlur, rawValue],
     );
 
     const inputMin = mode === "integer" ? min : undefined;
@@ -414,7 +547,6 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
             data-testid={dataTestId}
             aria-label={ariaLabel}
             onChange={handleChange}
-            onBeforeInput={handleBeforeInput}
             onKeyDown={handleKeyDown}
             onKeyUp={onKeyUp}
             onPaste={handlePaste}
@@ -475,7 +607,6 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
           aria-label={ariaLabel}
           aria-valuetext={displayValue || activePlaceholderValue || undefined}
           onChange={handleChange}
-          onBeforeInput={handleBeforeInput}
           onKeyDown={handleKeyDown}
           onKeyUp={onKeyUp}
           onPaste={handlePaste}

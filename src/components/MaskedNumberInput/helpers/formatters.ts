@@ -1,6 +1,5 @@
 import { formatDateInput, formatDateInputShort } from "../../../common/utils/Date";
-import { formatCompactNumber } from "../../../common/utils/FormatValue";
-import { NumberInputMode } from "../types";
+import { CurrencyUnit, NumberInputMode } from "../types";
 
 export const getDefaultMaxDigits = (mode: NumberInputMode): number | undefined => {
   switch (mode) {
@@ -23,6 +22,7 @@ export const getDefaultMaxDigits = (mode: NumberInputMode): number | undefined =
 export const formatCanonicalValue = (
   rawValue: string,
   mode: NumberInputMode,
+  unit: CurrencyUnit = "",
 ): string => {
   if (!rawValue) return "";
 
@@ -40,11 +40,17 @@ export const formatCanonicalValue = (
     }
     case "currency-compact": {
       const normalized = rawValue.replace(",", ".");
-      const num = Number(normalized);
-      if (normalized === "" || Number.isNaN(num)) return "";
-      if (Math.abs(num) >= 1000) {
-        return formatCompactNumber(num);
+      if (normalized === "") return "";
+
+      if (unit !== "") {
+        const cleanNum = normalized.endsWith(".")
+          ? normalized.slice(0, -1)
+          : normalized;
+        if (cleanNum === "" || Number.isNaN(Number(cleanNum))) return "";
+        return `${cleanNum}${unit}`;
       }
+
+      if (Number.isNaN(Number(normalized))) return "";
       return normalized;
     }
     case "integer":
@@ -57,8 +63,16 @@ export const formatMaskedDisplay = (
   rawValue: string,
   mode: NumberInputMode,
   decimalSeparator: "." | "," = ".",
+  unit: CurrencyUnit = "",
 ): string => {
-  const canonical = formatCanonicalValue(rawValue, mode);
+  if (mode === "currency-compact" && unit !== "") {
+    if (!rawValue) return "";
+    const formatted =
+      decimalSeparator === "," ? rawValue.replace(".", ",") : rawValue;
+    return `${formatted}${unit}`;
+  }
+
+  const canonical = formatCanonicalValue(rawValue, mode, unit);
   if (!canonical) return "";
 
   if (mode === "currency-compact" && decimalSeparator === ",") {

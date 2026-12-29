@@ -1,10 +1,17 @@
 import { parseValue } from "../../../common/utils/FormatValue";
-import { NumberInputMode } from "../types";
+import { CurrencyUnit, DecomposedCurrencyValue, NumberInputMode } from "../types";
 
-const CURRENCY_MULTIPLIERS: Record<string, number> = {
-  k: 1_000,
-  m: 1_000_000,
-  b: 1_000_000_000,
+export const normalizeCurrencyUnitKey = (key: string): CurrencyUnit | null => {
+  switch (key.toLowerCase()) {
+    case "k":
+      return "k";
+    case "m":
+      return "M";
+    case "b":
+      return "B";
+    default:
+      return null;
+  }
 };
 
 export const sanitizeDigits = (value: string, maxDigits?: number): string => {
@@ -48,6 +55,47 @@ export const sanitizeCurrencyRaw = (
   return cleaned;
 };
 
+export const decomposeCurrencyValue = (
+  canonicalValue: string,
+  maxDigits?: number,
+): DecomposedCurrencyValue => {
+  if (!canonicalValue) return { raw: "", unit: "" };
+
+  const trimmed = canonicalValue.trim();
+  if (!trimmed) return { raw: "", unit: "" };
+
+  const suffixMatch = trimmed.match(/([kmb])\s*$/i);
+  if (suffixMatch) {
+    const unit = normalizeCurrencyUnitKey(suffixMatch[1]) ?? "";
+    const numPart = trimmed
+      .slice(0, suffixMatch.index)
+      .replace(/[€£$R\s]/g, "");
+    const raw = sanitizeCurrencyRaw(numPart, maxDigits);
+    if (!raw) return { raw: "", unit: "" };
+    return { raw, unit };
+  }
+
+  const hasCurrencyOrSpaces = /[€£$R\s]/.test(trimmed);
+  const normalized = trimmed.replace(/\s+/g, "");
+  const hasMultipleDots = (normalized.match(/\./g) || []).length > 1;
+  const hasThousandsDot = /\.\d{3}$/.test(normalized);
+
+  if (hasCurrencyOrSpaces || hasMultipleDots || hasThousandsDot) {
+    const parsed = parseValue(trimmed);
+    if (parsed === 0 && !/0/.test(trimmed)) return { raw: "", unit: "" };
+    const rounded = Math.round(parsed);
+    return {
+      raw: sanitizeCurrencyRaw(String(rounded), maxDigits),
+      unit: "",
+    };
+  }
+
+  return {
+    raw: sanitizeCurrencyRaw(trimmed, maxDigits),
+    unit: "",
+  };
+};
+
 export const decomposeInitialValue = (
   canonicalValue: string,
   mode: NumberInputMode,
@@ -56,60 +104,34 @@ export const decomposeInitialValue = (
   if (!canonicalValue) return "";
 
   if (mode === "currency-compact") {
-    const trimmed = canonicalValue.trim();
-    if (!trimmed) return "";
-
-    const hasSuffix = /[kmb]\s*$/i.test(trimmed);
-    const hasCurrencyOrSpaces = /[€£$R\s]/.test(trimmed);
-    const normalized = trimmed.replace(/\s+/g, "");
-    const hasMultipleDots = (normalized.match(/\./g) || []).length > 1;
-    const hasThousandsDot = /\.\d{3}$/.test(normalized);
-
-    if (hasSuffix || hasCurrencyOrSpaces || hasMultipleDots || hasThousandsDot) {
-      const parsed = parseValue(trimmed);
-      if (parsed === 0 && !/0/.test(trimmed)) return "";
-      const rounded = Math.round(parsed);
-      return sanitizeCurrencyRaw(String(rounded), maxDigits);
-    }
-
-    return sanitizeCurrencyRaw(trimmed, maxDigits);
+    return decomposeCurrencyValue(canonicalValue, maxDigits).raw;
   }
 
   return sanitizeDigits(canonicalValue, maxDigits);
 };
 
-export const expandCurrencyMultiplier = (
-  rawValue: string,
-  key: string,
-  maxDigits: number = 12,
-): string | null => {
-  const multiplier = CURRENCY_MULTIPLIERS[key.toLowerCase()];
-  if (!multiplier || !rawValue) return null;
-
-  const num = Number(rawValue.replace(",", "."));
-  if (Number.isNaN(num) || num <= 0) return null;
-
-  const expanded = Math.round(num * multiplier);
-  if (!Number.isFinite(expanded)) return null;
-
-  return String(expanded).slice(0, maxDigits);
-};
-
-export const parseCurrencyPaste = (
+export const parseCurrencyPasteValue = (
   text: string,
   maxDigits: number = 12,
-): string => {
-  if (!text) return "";
+): DecomposedCurrencyValue => {
+  if (!text) return { raw: "", unit: "" };
   const cleaned = text.trim();
-  if (!cleaned) return "";
+  if (!cleaned) return { raw: "", unit: "" };
+
+  if (/[kmb]\s*$/i.test(cleaned)) {
+    return decomposeCurrencyValue(cleaned, maxDigits);
+  }
 
   const parsed = parseValue(cleaned);
-  if (parsed === 0 && !/0/.test(cleaned)) return "";
+  if (parsed === 0 && !/0/.test(cleaned)) return { raw: "", unit: "" };
 
   const rounded = Math.round(parsed);
-  if (rounded < 0 || !Number.isFinite(rounded)) return "";
+  if (rounded < 0 || !Number.isFinite(rounded)) return { raw: "", unit: "" };
 
-  return String(rounded).slice(0, maxDigits);
+  return {
+    raw: sanitizeCurrencyRaw(String(rounded), maxDigits),
+    unit: "",
+  };
 };
 
 export const parsePastedText = (
@@ -120,7 +142,7 @@ export const parsePastedText = (
   if (!text) return "";
 
   if (mode === "currency-compact") {
-    return parseCurrencyPaste(text, maxDigits ?? 12);
+    return parseCurrencyPasteValue(text, maxDigits ?? 12).raw;
   }
 
   return sanitizeDigits(text, maxDigits);
