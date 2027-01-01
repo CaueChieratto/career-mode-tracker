@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:real": "vite",
     "dev:emulator": "vite --mode emulator",
-    "build": "tsc -b && vite build",
+    "build": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p tsconfig.api.json && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
