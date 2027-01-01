@@ -255,9 +255,20 @@ describe("Fase D33/D35 — Remediação de Segurança e Hardening", () => {
          }`,
       );
 
-      expect(() =>
-        runRulesVerifyCli(["--rules=strict.rules", "--emulator"], tempRoot),
-      ).toThrow(/JAVA_25_REQUIRED/);
+      const prevJavaHome = process.env.JAVA_HOME;
+      const prevPath = process.env.PATH;
+      process.env.JAVA_HOME = "";
+      process.env.PATH = path.dirname(process.execPath);
+      try {
+        expect(() =>
+          runRulesVerifyCli(["--rules=strict.rules", "--emulator"], tempRoot),
+        ).toThrow(/JAVA_25_REQUIRED/);
+      } finally {
+        if (prevJavaHome === undefined) delete process.env.JAVA_HOME;
+        else process.env.JAVA_HOME = prevJavaHome;
+        if (prevPath === undefined) delete process.env.PATH;
+        else process.env.PATH = prevPath;
+      }
       expect(
         fs.existsSync(path.join(tempRoot, "firebase.rules-check.tmp")),
       ).toBe(false);

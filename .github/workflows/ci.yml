@@ -56,8 +56,19 @@ jobs:
           VITE_FIREBASE_API_KEY: "demo-api-key"
         run: npm run build
 
+      - name: Setup Java 25 (for Emulator preflight & unit tests)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "25"
+
       - name: Create CI test guard file
         run: printf 'PROTECTED_USER_UID=ci-only-protected-user-guard\n' > .env.test.guard.local
+
+      - name: Prepare Firestore Emulator JAR for preflight unit tests
+        run: |
+          npm --prefix tests/emulator-tools ci
+          node tests/integration/prepare-emulators.mjs
 
       - name: Run unit test suite
         run: npm run test:run
