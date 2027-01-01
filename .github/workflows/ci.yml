@@ -56,11 +56,7 @@ jobs:
         run: npm run build
 
       - name: Create CI test guard file
-        env:
-          CI_PROTECTED_USER_UID: ${{ secrets.PROTECTED_USER_UID }}
-        run: |
-          UID_VAL="${CI_PROTECTED_USER_UID:-ci-only-protected-user-guard}"
-          printf 'PROTECTED_USER_UID=%s\n' "$UID_VAL" > .env.test.guard.local
+        run: printf 'PROTECTED_USER_UID=ci-only-protected-user-guard\n' > .env.test.guard.local
 
       - name: Run unit test suite
         run: npm run test:run
@@ -150,11 +146,7 @@ jobs:
         run: npm run release:preflight -- --mode=emulator
 
       - name: Create CI test guard file
-        env:
-          CI_PROTECTED_USER_UID: ${{ secrets.PROTECTED_USER_UID }}
-        run: |
-          UID_VAL="${CI_PROTECTED_USER_UID:-ci-only-protected-user-guard}"
-          printf 'PROTECTED_USER_UID=%s\n' "$UID_VAL" > .env.test.guard.local
+        run: printf 'PROTECTED_USER_UID=ci-only-protected-user-guard\n' > .env.test.guard.local
 
       - name: Run integration tests against emulators
         env:
@@ -238,11 +230,7 @@ jobs:
         run: npm run release:preflight -- --mode=emulator
 
       - name: Create CI test guard file
-        env:
-          CI_PROTECTED_USER_UID: ${{ secrets.PROTECTED_USER_UID }}
-        run: |
-          UID_VAL="${CI_PROTECTED_USER_UID:-ci-only-protected-user-guard}"
-          printf 'PROTECTED_USER_UID=%s\n' "$UID_VAL" > .env.test.guard.local
+        run: printf 'PROTECTED_USER_UID=ci-only-protected-user-guard\n' > .env.test.guard.local
 
       - name: Run Playwright E2E tests against emulators
         env:

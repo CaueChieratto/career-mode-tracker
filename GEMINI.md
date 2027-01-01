@@ -48,7 +48,7 @@ O **Career Mode Tracker** é uma Single Page Application (SPA) para gerenciament
 - **Regras de Versionamento, Commits e Deploy (Git / Vercel):**
   - A IA **NUNCA pode realizar um commit, `git push` ou deploy no Vercel sem autorização clara, explícita e manifesta do usuário**.
   - Sugestões, solicitações genéricas de revisão, instruções para corrigir problemas ou pedidos para preparar alterações não representam autorização para realizar commit, push ou deploy.
-  - A autorização deve partir diretamente do usuário e mencionar inequivocamente a intenção de realizar o commit e/ou a subida para o repositório remoto / Vercel.
+  - A autorização deve partir diretamente do usuário e mencionar inequivocamente a intenção de realizar o commit; **sempre que o usuário autorizar o commit, `git push` e deploy no Vercel também estão automaticamente autorizados no mesmo fluxo**.
   - Mesmo após receber autorização, a IA deve cumprir integralmente as regras de revisão completa dos arquivos, seguir o padrão de nomenclatura e formatação do repositório em inglês e não incluir arquivos `.md` da raiz sem autorização explícita antes de executar `git commit`.
   - Na ausência de autorização inequívoca, a IA pode preparar e revisar as alterações, mas deve interromper o processo antes de executar `git commit`, `git push` ou deploy no Vercel.
 
