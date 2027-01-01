@@ -4,7 +4,9 @@ import {
   getAdminAppCheck,
   getAdminAuth,
   hasFullFirebaseAdminCredentials,
+  resolveFirebaseProjectId,
 } from "./firebaseAdmin.js";
+import { verifyFirebaseIdTokenPublic } from "./verifyFirebaseToken.js";
 
 const INFRA_AUTH_ERROR_CODES = new Set([
   "app/invalid-credential",
@@ -113,10 +115,13 @@ export async function authenticateApiRequest(
     );
   }
 
-  const verifyRevocation = hasFullFirebaseAdminCredentials(env);
+  const useAdminRevocationCheck = hasFullFirebaseAdminCredentials(env);
   const verifyIdToken =
     deps.verifyIdToken ??
-    ((token: string) => getAdminAuth().verifyIdToken(token, verifyRevocation));
+    (useAdminRevocationCheck
+      ? (token: string) => getAdminAuth().verifyIdToken(token, true)
+      : (token: string) =>
+          verifyFirebaseIdTokenPublic(token, resolveFirebaseProjectId(env)));
   try {
     const decoded = await verifyIdToken(bearerToken);
     const uid = typeof decoded?.uid === "string" ? decoded.uid.trim() : "";

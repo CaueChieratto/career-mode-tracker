@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -8,12 +9,14 @@ import {
   type App,
   type Credential,
 } from "firebase-admin/app";
-import { getAuth, type Auth } from "firebase-admin/auth";
-import { getAppCheck, type AppCheck } from "firebase-admin/app-check";
+import type { Auth } from "firebase-admin/auth";
+import type { AppCheck } from "firebase-admin/app-check";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { ExternalAccountClient } from "google-auth-library";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { ApiError } from "./errors.js";
+
+const requireFromHere = createRequire(import.meta.url);
 
 const VERCEL_APP_NAME = "cmt-vercel-admin";
 
@@ -340,10 +343,12 @@ export function getFirebaseAdminApp(): App {
 }
 
 export function getAdminAuth(): Auth {
+  const { getAuth } = requireFromHere("firebase-admin/auth") as typeof import("firebase-admin/auth");
   return getAuth(getFirebaseAdminApp());
 }
 
 export function getAdminAppCheck(): AppCheck {
+  const { getAppCheck } = requireFromHere("firebase-admin/app-check") as typeof import("firebase-admin/app-check");
   return getAppCheck(getFirebaseAdminApp());
 }
 
