@@ -117,7 +117,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
         fromClub: "",
         leftClub: "Arsenal",
         dataArrival: null,
-        dataExit: new Date(),
+        dataExit: new Date("2026-08-15T12:00:00Z"),
         timing: "Imediata",
         installments: {
           id: "inst-rec-1",
@@ -178,7 +178,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
         fromClub: "",
         leftClub: "Chelsea",
         dataArrival: null,
-        dataExit: new Date(),
+        dataExit: new Date("2026-08-15T12:00:00Z"),
         timing: "Proxima Janela",
       },
     ],
@@ -207,7 +207,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
         sellValue: 0,
         fromClub: "PSG",
         leftClub: "",
-        dataArrival: new Date(),
+        dataArrival: new Date("2026-08-15T12:00:00Z"),
         dataExit: null,
       },
     ],
@@ -217,7 +217,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
     id: "c1",
     clubName: "Real Madrid",
     managerName: "Ancelotti",
-    createdAt: new Date(),
+    createdAt: new Date("2026-08-15T12:00:00Z"),
     teamBadge: "",
     nation: "ESP",
     currency: "EUR",
@@ -2694,7 +2694,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
             {
               buyValue: 45000000,
               fromClub: "Flamengo",
-              dataArrival: new Date(),
+              dataArrival: new Date("2026-08-15T12:00:00Z"),
               contractDetails: {
                 releaseClause: 1000000000,
                 wageAdjustment: {
@@ -2720,7 +2720,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
         contract: {
           buyValue: 45000000,
           fromClub: "Flamengo",
-          dataArrival: new Date(),
+          dataArrival: new Date("2026-08-15T12:00:00Z"),
           releaseClause: 1000000000,
           installments: {
             direction: "payable" as const,

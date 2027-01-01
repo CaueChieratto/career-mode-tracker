@@ -35,6 +35,7 @@ jobs:
         run: |
           npm ci
           npm --prefix functions ci
+          npm --prefix functions run build
 
       - name: Typecheck application
         run: npm run typecheck
