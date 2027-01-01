@@ -21,7 +21,9 @@ import { useCareerBoard } from "./hooks/CareerBoard/useCareerBoard";
 import { CareerGroupCard } from "./components/CareerGroupCard";
 import { ConfirmModal } from "./ui/ConfirmModal";
 import { CareerPageContext } from "./contexts/CareerPageContext";
+import { useOptionalAuth } from "../../common/contexts/AuthContext";
 import { auth } from "../../common/services/Firebase";
+import { isSpecialUserUid } from "../../common/services/Auth/specialUser";
 import type { CareersPageScreen } from "./config/screens";
 import AddSeasons from "./views/AddSeasons";
 
@@ -80,10 +82,39 @@ const CareersPage = () => {
     () => getCareerCardButtons(handleOpenAddSeasons),
     [handleOpenAddSeasons],
   );
-  const { careers, loading } = useCareers();
+  const { careers, loading, ensureSeasonHydrated } = useCareers();
+  const authState = useOptionalAuth();
 
-  const currentUserId = auth.currentUser?.uid;
-  const isSpecialUser = currentUserId === import.meta.env.VITE_SPECIAL_USER_ID;
+  useEffect(() => {
+    if (loading || careers.length === 0) return;
+
+    // Pré-aquece chunks principais e hidrata silenciosamente a temporada ativa
+    // da primeira carreira em background para devolver navegação imediata sem
+    // bloquear a renderização de /CareersPage.
+    void import("../../ui/modals/SeasonConfigs").catch(() => {});
+    void import("../Academy").catch(() => {});
+    void import("../Match").catch(() => {});
+
+    const primaryCareer = careers[0];
+    const latestSeason = primaryCareer?.clubData?.reduce(
+      (latest, current) =>
+        !latest || current.seasonNumber > latest.seasonNumber ? current : latest,
+      primaryCareer.clubData[0],
+    );
+
+    if (
+      primaryCareer?.id &&
+      latestSeason?.id &&
+      typeof ensureSeasonHydrated === "function"
+    ) {
+      void ensureSeasonHydrated(primaryCareer.id, latestSeason.id, {
+        silent: true,
+      }).catch(() => {});
+    }
+  }, [loading, careers, ensureSeasonHydrated]);
+
+  const currentUserId = authState?.user?.uid ?? auth.currentUser?.uid;
+  const isSpecialUser = isSpecialUserUid(currentUserId);
 
   const {
     activeModal,

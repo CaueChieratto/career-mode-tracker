@@ -24,11 +24,34 @@
 }
 
 .input {
+  border: none;
+  outline: none;
   border-radius: 8px;
-  color: #333;
+  color: var(--blackColor);
+  background-color: transparent;
   font-size: 16px;
   padding: 10px;
   width: 100%;
+}
+
+.passwordInput {
+  padding-right: 40px;
+}
+
+.togglePasswordButton {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color, #666);
+  cursor: pointer;
+  border-radius: 6px;
 }
 
 .containerButtons {

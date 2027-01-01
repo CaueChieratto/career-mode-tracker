@@ -2,6 +2,7 @@ import { createContext } from "react";
 import { Career } from "../../../../../common/interfaces/Career";
 import type { DashboardCardConfig } from "../../AcademyContent/config/types";
 import {
+  AcademyMatches,
   AcademyPlayers,
   AcademyTournaments,
 } from "../../../../../common/interfaces/AcademyData";
@@ -53,8 +54,24 @@ export type AcademyContextData = {
     player: AcademyPlayers,
     releaseDate: string,
   ) => Promise<void>;
-  onUpdateTournament?: (
-    updatedTournament: AcademyTournaments,
+  onUpdateTournamentMetadata?: (
+    tournamentId: string,
+    metadata: Partial<Pick<AcademyTournaments, "name" | "date">>,
+    isSilent?: boolean,
+  ) => Promise<void>;
+  onAddTournamentMatch?: (
+    tournamentId: string,
+    match: AcademyMatches,
+    isSilent?: boolean,
+  ) => Promise<void>;
+  onUpdateTournamentMatch?: (
+    tournamentId: string,
+    match: AcademyMatches,
+    isSilent?: boolean,
+  ) => Promise<void>;
+  onDeleteTournamentMatch?: (
+    tournamentId: string,
+    matchId: string,
     isSilent?: boolean,
   ) => Promise<void>;
   onDeleteTournament?: (tournamentId: string) => Promise<void>;

@@ -10,7 +10,15 @@ import { useAcademyContext } from "../../../../../../contexts/AcademyContext/hoo
 import { isEuropeanSeason } from "../../../../../utils/isEuropeanSeason";
 import { getSeasonMonthWeight } from "../../../components/PlayerDevelopment/utils/getSeasonMonthWeight";
 import { calculatePlayerAge } from "../../../../../../../../../common/utils/calculatePlayerAge";
+import { getSeasonStartYear } from "../../../../../../../../../common/utils/Date";
 import { toast, markErrorAsNotified } from "../../../../../../../../../common/services/ToastService";
+import {
+  validateEntityName,
+  validateFullDate,
+  validateIntegerRange,
+  validateRangePair,
+  validateShortDate,
+} from "../../../../../../../../../common/validators";
 
 type UsePlayerFormProps = {
   texts: PlayerFormTexts;
@@ -155,6 +163,89 @@ export const usePlayerForm = ({
   };
 
   const handleCustomSubmit = async (parsedData: Partial<PlayerDataPayload>) => {
+    const fail = (msg: string): never => {
+      toast.warning(msg);
+      throw markErrorAsNotified(new Error(msg));
+    };
+
+    if (parsedData.name !== undefined) {
+      const nameRes = validateEntityName(parsedData.name, texts.nameLabel, {
+        required: !isEvolution && !editingAttribute,
+      });
+      if (!nameRes.valid) fail(nameRes.error!);
+    }
+
+    if (parsedData.overall !== undefined) {
+      const ovrRes = validateIntegerRange(parsedData.overall, texts.overallLabel, {
+        min: 30,
+        max: 99,
+      });
+      if (!ovrRes.valid) fail(ovrRes.error!);
+    }
+
+    if (
+      parsedData.potential !== undefined &&
+      parsedData.potential !== "" &&
+      (!initialData?.potential ||
+        String(parsedData.potential) !== String(initialData.potential))
+    ) {
+      const potRes = validateRangePair(
+        String(parsedData.potential),
+        texts.potentialLabel,
+        { min: 1, max: 99 },
+      );
+      if (!potRes.valid) fail(potRes.error!);
+    }
+
+    if (parsedData.height !== undefined) {
+      const hRes = validateIntegerRange(parsedData.height, texts.heightLabel, {
+        min: 100,
+        max: 999,
+      });
+      if (!hRes.valid) fail(hRes.error!);
+    }
+
+    if (parsedData.weight !== undefined) {
+      const wRes = validateIntegerRange(parsedData.weight, texts.weightLabel, {
+        min: 1,
+        max: 99,
+      });
+      if (!wRes.valid) fail(wRes.error!);
+    }
+
+    if (parsedData.shirtNumber !== undefined) {
+      const sRes = validateIntegerRange(
+        parsedData.shirtNumber,
+        texts.shirtNumberLabel || "Numeração",
+        { min: 1, max: 99 },
+      );
+      if (!sRes.valid) fail(sRes.error!);
+    }
+
+    if (parsedData.birthDate) {
+      const bRes = validateFullDate(parsedData.birthDate, {
+        label: texts.birthDateLabel || "Data de Nascimento",
+      });
+      if (!bRes.valid) fail(bRes.error!);
+    }
+
+    if (
+      parsedData.arrivalDate &&
+      /^\d{2}\/\d{2}$/.test(parsedData.arrivalDate)
+    ) {
+      const aRes = validateShortDate(parsedData.arrivalDate, {
+        label: texts.arrivalDateLabel,
+      });
+      if (!aRes.valid) fail(aRes.error!);
+    }
+
+    if (parsedData.evolutionDate) {
+      const eRes = validateShortDate(parsedData.evolutionDate, {
+        label: texts.evolutionDateLabel,
+      });
+      if (!eRes.valid) fail(eRes.error!);
+    }
+
     const hasRecruitmentThisSeason = initialData?.evolutionHistory?.some(
       (event) =>
         event.description === "Jogador recrutado para a categoria de base.",
@@ -197,10 +288,9 @@ export const usePlayerForm = ({
     parsePlayerData,
   );
 
-  const baseYear = career?.createdAt
-    ? new Date(career.createdAt).getFullYear()
-    : new Date().getFullYear();
-  const seasonStartYear = baseYear + (Math.max(1, seasonNumber || 1) - 1);
+  const seasonStartYear = career?.createdAt
+    ? getSeasonStartYear(career.createdAt, Math.max(1, seasonNumber || 1))
+    : undefined;
 
   const formRows = getFormRows({
     texts,

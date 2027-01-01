@@ -164,7 +164,7 @@ it.each([
     const input = await seedPromotion();
     const beforeAcademy = await read(`${seasonPath()}/academyPlayers/a1`);
     const beforeCareer = await read(careerPath());
-    failOnce(operation, suffix);
+    failOnce(operation, suffix, "before", "permission-denied");
 
     await expect(
       AcademyService.promotePlayerToProfessional(
@@ -221,7 +221,7 @@ it("duplo submit concorrente sobrescreve os mesmos paths sem duplicar", async ()
 
 it("retry após falha conclui a mesma promoção", async () => {
   const input = await seedPromotion();
-  failOnce("setDoc", "/players/academy-a1");
+  failOnce("setDoc", "/players/academy-a1", "before", "permission-denied");
   await expect(
     AcademyService.promotePlayerToProfessional(
       input,
@@ -342,18 +342,10 @@ it("salvar escalação reaproveitada afeta somente o torneio destino e preserva 
   const suggested = getSuggestedLineup(t1.matches, m2, [playerA1]);
   expect(suggested).toHaveLength(1);
 
-  const updatedT1: AcademyTournaments = {
-    ...t1,
-    matches: [
-      m1,
-      {
-        ...m2,
-        lineup: suggested,
-      },
-    ],
-  };
-
-  await AcademyService.updateTournamentAcademy("c1", "s1", updatedT1);
+  await AcademyService.updateTournamentMatchAcademy("c1", "s1", "t1", {
+    ...m2,
+    lineup: suggested,
+  });
 
   // Verify only t1 was modified
   const persistedT1 = (await read(`${seasonPath("s1")}/academyTournaments/t1`)) as AcademyTournaments;

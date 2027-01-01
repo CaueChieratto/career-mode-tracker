@@ -306,7 +306,7 @@ describe("Telas Dedicadas de Cláusulas e Fluxo de Chegadas (Padrão FC Barcelon
           seasonId: "s_2025",
           playerId: "p_ferran_torres",
           direction: "exit",
-          transferValue: "42M",
+          transferValue: "42000000",
         }),
       );
     });
@@ -409,8 +409,8 @@ describe("Telas Dedicadas de Cláusulas e Fluxo de Chegadas (Padrão FC Barcelon
         expect.objectContaining({
           playerId: "p_nico_williams",
           direction: "arrivals",
-          salary: "250k",
-          agentFee: "4M",
+          salary: "250000",
+          agentFee: "4000000",
           // Preserva o bônus do clube existente junto com o do atleta
           bonuses: expect.arrayContaining([
             expect.objectContaining({ id: "b_club_nico" }),

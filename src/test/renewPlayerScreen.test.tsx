@@ -421,10 +421,10 @@ describe("RenewPlayer View - Fluxo de Renovação de Contrato", () => {
     const wageTypeField = specialSections.rows[1][0];
     expect(wageTypeField.placeholder).toBe("Selecione o ajuste");
 
-    const wageLeagueField = specialSections.rows[2][1];
+    const wageLeagueField = specialSections.rows[3][0];
     expect(wageLeagueField.placeholder).toBe("Selecione a liga");
 
-    const wagePctField = specialSections.rows[3][0];
+    const wagePctField = specialSections.rows[3][1];
     expect(wagePctField.placeholder).toBe("Selecione a %");
 
     const bonusSection = buildRenewalBonusSection(

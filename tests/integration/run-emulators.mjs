@@ -1,7 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  readdirSync,
   existsSync,
   mkdirSync,
   writeFileSync,
@@ -9,9 +8,10 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { loadGuard } from "./protected-user-guard.cjs";
+import { resolveJava21Env } from "./java-runtime.mjs";
 loadGuard();
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const env = {
+const baseEnv = {
   ...process.env,
   GCLOUD_PROJECT: "demo-career-tracker-integration",
   GOOGLE_CLOUD_PROJECT: "demo-career-tracker-integration",
@@ -21,6 +21,12 @@ const env = {
   XDG_CONFIG_HOME: path.join(root, ".test-tools/config"),
   CI: "true",
   FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true",
+  SHARED_CATALOG_UID: process.env.SHARED_CATALOG_UID || "emulator-fixture-b",
+  CLOUDINARY_CLOUD_NAME:
+    process.env.CLOUDINARY_CLOUD_NAME || "demo-emulator-cloud",
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "demo-emulator-api-key",
+  CLOUDINARY_API_SECRET:
+    process.env.CLOUDINARY_API_SECRET || "demo-emulator-secret-for-tests-only",
   TEST_INTEGRATION_COVERAGE: process.argv.includes("--coverage") ? "1" : "0",
 };
 for (const key of [
@@ -30,26 +36,17 @@ for (const key of [
   "NODE_OPTIONS",
   "DEBUG",
 ])
-  delete env[key];
-const portable = path.join(root, ".test-tools/java");
-env.TEST_EMULATOR_ENABLED = "1";
-env.TEST_ALL_COVERAGE = process.argv.includes("--all-coverage") ? "1" : "0";
-env.TEST_VITEST_ARGS = JSON.stringify(
+  delete baseEnv[key];
+baseEnv.TEST_EMULATOR_ENABLED = "1";
+baseEnv.TEST_ALL_COVERAGE = process.argv.includes("--all-coverage") ? "1" : "0";
+baseEnv.TEST_VITEST_ARGS = JSON.stringify(
   process.argv
     .slice(2)
     .filter(
       (arg) => !["--coverage", "--all-coverage", "--start"].includes(arg),
     ),
 );
-if (existsSync(portable)) {
-  const bin = path.join(
-    portable,
-    readdirSync(portable).find((name) => name.includes("jre")) || "",
-    "bin",
-  );
-  env.PATH = `${bin}${path.delimiter}${env.PATH || env.Path || ""}`;
-  delete env.Path;
-}
+const { env } = resolveJava21Env(root, baseEnv);
 mkdirSync(env.XDG_CONFIG_HOME, { recursive: true });
 const guard = path.join(root, "tests/integration/network-guard.cjs");
 env.NODE_OPTIONS = `--require "${guard.split(path.sep).join("/")}"`;
@@ -79,6 +76,8 @@ if (functionsBuild.status !== 0)
     `Functions build failed with exit code ${functionsBuild.status ?? 1}`,
   );
 const dummyJsonPath = path.join(root, "functions", "dummy.json");
+const secretLocalPath = path.join(root, "functions", ".secret.local");
+let createdSecretLocal = false;
 try {
   const crypto = await import("node:crypto");
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
@@ -100,11 +99,21 @@ try {
   };
   writeFileSync(dummyJsonPath, JSON.stringify(dummyCreds, null, 2));
   env.GOOGLE_APPLICATION_CREDENTIALS = dummyJsonPath;
+
+  if (!existsSync(secretLocalPath)) {
+    const dummySecretLines = [
+      `CLOUDINARY_API_SECRET=${baseEnv.CLOUDINARY_API_SECRET}`,
+      `FOOTBALL_DATA_API_TOKEN=${process.env.FOOTBALL_DATA_API_TOKEN || "demo-emulator-token-for-tests-only"}`,
+    ].join("\n");
+    writeFileSync(secretLocalPath, `${dummySecretLines}\n`);
+    createdSecretLocal = true;
+  }
 } catch (e) {
   console.warn("Failed to generate ephemeral credentials", e);
 }
 
 const isStart = process.argv.includes("--start");
+const isE2e = process.argv.includes("--e2e");
 const child = spawn(
   process.execPath,
   isStart
@@ -127,13 +136,18 @@ const child = spawn(
         env.GCLOUD_PROJECT,
         "--config",
         "firebase.test.json",
-        "node tests/integration/run-vitest.mjs",
+        isE2e
+          ? "npx playwright test"
+          : "node tests/integration/run-vitest.mjs",
       ],
   { cwd: root, stdio: "inherit", env },
 );
 const cleanup = () => {
   try {
     rmSync(dummyJsonPath, { force: true });
+    if (createdSecretLocal) {
+      rmSync(secretLocalPath, { force: true });
+    }
   } catch (e) {}
 };
 process.on("exit", cleanup);

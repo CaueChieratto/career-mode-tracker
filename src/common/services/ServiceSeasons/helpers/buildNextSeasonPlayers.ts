@@ -1,5 +1,6 @@
 import { Players } from "../../../interfaces/playersInfo/players";
 import { Contract } from "../../../interfaces/playersInfo/contract";
+import { calculatePlayerAge } from "../../../utils/calculatePlayerAge";
 import {
   TransferBonus,
   applyInstallmentSettlement,
@@ -54,16 +55,25 @@ const isPlayerContractBonus = (
 
 const resetPlayerBonusForNewSeason = (bonus: TransferBonus): TransferBonus => {
   const {
-    // paid: _paid,
-    // paidSeasonId: _paidSeasonId,
-    // paidSeasonNumber: _paidSeasonNumber,
-    // paidAmount: _paidAmount,
-    // currentMetricProgress: _progress,
-    // achievedInMatchId: _matchId,
-    // autoSettlementDisabled: _autoDisabled,
-    // autoEvaluated: _autoEval,
+    paid: _paid,
+    paidSeasonId: _paidSeasonId,
+    paidSeasonNumber: _paidSeasonNumber,
+    paidAmount: _paidAmount,
+    currentMetricProgress: _progress,
+    achievedInMatchId: _matchId,
+    autoSettlementDisabled: _autoDisabled,
+    autoEvaluated: _autoEval,
     ...rest
   } = bonus;
+
+  void _paid;
+  void _paidSeasonId;
+  void _paidSeasonNumber;
+  void _paidAmount;
+  void _progress;
+  void _matchId;
+  void _autoDisabled;
+  void _autoEval;
 
   return {
     ...rest,
@@ -633,6 +643,16 @@ export function buildNextSeasonPlayers(
           )
         : 1;
 
+      const dynamicNextAge = player.birthDate
+        ? calculatePlayerAge(
+            player.birthDate,
+            careerCreatedAt,
+            seasonNumber,
+            careerNation,
+            [],
+          )
+        : 0;
+
       const updatedPlayer: Players = {
         ...player,
         sell: isExitLoanBackContinuing
@@ -650,7 +670,9 @@ export function buildNextSeasonPlayers(
         age:
           isSold && !isExitLoanBackContinuing
             ? player.age
-            : (player.age || 0) + 1,
+            : dynamicNextAge > 0
+              ? dynamicNextAge
+              : (player.age || 0) + 1,
         ...(player.contractTime !== undefined ||
         isExitLoanBackContinuing ||
         isContinuingIncomingLoan

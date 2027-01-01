@@ -5,7 +5,10 @@ import { Career } from "../../../../../../../../../common/interfaces/Career";
 import { ClubData } from "../../../../../../../../../common/interfaces/club/clubData";
 import { Players } from "../../../../../../../../../common/interfaces/playersInfo/players";
 import { Field } from "../../../../../../../../../components/FormSection";
-import { formatDateInput } from "../../../../../../../../../common/utils/Date";
+import {
+  formatDateInput,
+  getSeasonStartYear,
+} from "../../../../../../../../../common/utils/Date";
 import { calculatePlayerAge } from "../../../../../../../../../common/utils/calculatePlayerAge";
 import { calculateContractYears } from "../../../../../../../../../common/utils/calculateContractYears";
 import {
@@ -48,8 +51,10 @@ export const useSquadPlayerForm = (
 
   useEffect(() => {
     if (player) {
-      const seasonYear =
-        new Date(career.createdAt).getFullYear() + (season.seasonNumber - 1);
+      const seasonYear = getSeasonStartYear(
+        career.createdAt,
+        season.seasonNumber,
+      );
       const initialFormValues = mapPlayerToFormValues(
         player,
         career?.currency,

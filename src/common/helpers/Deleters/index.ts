@@ -1,4 +1,3 @@
-import { httpsCallable } from "firebase/functions";
 import {
   collection,
   doc,
@@ -7,8 +6,11 @@ import {
   getDocsFromServer,
   writeBatch,
 } from "firebase/firestore";
-import { auth, db, functions } from "../../services/Firebase";
-import { shouldConnectEmulator } from "../../services/Firebase/emulatorGuard";
+import { auth, db } from "../../services/Firebase";
+import {
+  invokeVercelApi,
+  normalizeBackendErrorCode,
+} from "../../services/VercelApiClient";
 import { Career } from "../../interfaces/Career";
 import { Trophy } from "../../interfaces/club/trophy";
 
@@ -147,33 +149,47 @@ export const deleteCareerClientTree = async (
 export const deleteCareerFromFirestore = async (
   careerId: string,
 ): Promise<void> => {
-  const isEmulator = shouldConnectEmulator();
-
-  if (isEmulator) {
-    const deleteCareerRecursive = httpsCallable(
-      functions,
-      "deleteCareerRecursive",
-    );
-    await deleteCareerRecursive({ careerId });
-    return;
-  }
-
-  // Modo real manual
-  const allowRealManualDelete =
-    import.meta.env.VITE_ALLOW_REAL_MANUAL_DELETE === "true";
-
-  if (!allowRealManualDelete) {
-    throw new Error(
-      "A exclusão manual de carreiras em produção está desabilitada neste ambiente. Para habilitar, configure VITE_ALLOW_REAL_MANUAL_DELETE=true.",
-    );
-  }
-
   const user = auth.currentUser;
   if (!user || !user.uid) {
     throw new Error("Usuário não autenticado.");
   }
 
-  await deleteCareerClientTree(user.uid, careerId);
+  const normalizedCareerId = careerId?.trim();
+  if (!normalizedCareerId) {
+    throw new Error("Identificador da carreira inválido.");
+  }
+
+  try {
+    await invokeVercelApi<{ success: true }>("/api/delete-career", {
+      careerId: normalizedCareerId,
+    });
+  } catch (error) {
+    const rawCode = normalizeBackendErrorCode(error);
+
+    let message = "Não foi possível excluir a carreira. Tente novamente.";
+    if (rawCode.includes("unauthenticated")) {
+      message = "Sessão expirada. Faça login novamente para excluir a carreira.";
+    } else if (rawCode.includes("permission-denied")) {
+      message = "Você não tem permissão para excluir esta carreira.";
+    } else if (rawCode.includes("not-found")) {
+      message = "Carreira não encontrada para exclusão.";
+    } else if (rawCode.includes("deadline-exceeded")) {
+      message = "Tempo limite excedido ao excluir a carreira. Tente novamente.";
+    } else if (rawCode.includes("failed-precondition")) {
+      message =
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : "Serviço de exclusão indisponível por configuração do servidor.";
+    } else if (rawCode.includes("unavailable")) {
+      message = "Serviço temporariamente indisponível. Tente novamente em instantes.";
+    }
+
+    const wrappedError = new Error(message) as Error & { code?: string };
+    if (rawCode) {
+      wrappedError.code = rawCode;
+    }
+    throw wrappedError;
+  }
 };
 
 export const deleteCareerLocalStorage = (careerId: string) => {

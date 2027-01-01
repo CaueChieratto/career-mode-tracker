@@ -16,6 +16,12 @@ import { getSeasonName } from "../../../../../../../common/utils/GetSeasonName";
 import { ServiceOpponentPlayers } from "../../../../../../../common/services/ServiceOpponentPlayers";
 import { OpponentPlayer } from "../../../../../../../common/interfaces/OpponentPlayer";
 import { toast } from "../../../../../../../common/services/ToastService";
+import {
+  validateDecimalRange,
+  validateEntityName,
+  validateIntegerRange,
+  validateMatchMinute,
+} from "../../../../../../../common/validators";
 
 type UseAddDetailsProps = {
   career: Career;
@@ -433,6 +439,74 @@ export const useAddDetails = ({
 
   const saveDetails = useCallback(async () => {
     if (!career || !season || !match) return;
+
+    const mergedDetails: Record<string, string> = {
+      ...activePlaceholderValues,
+      ...Object.fromEntries(
+        Object.entries(formValues).filter(([, v]) => v !== undefined && v !== ""),
+      ),
+    };
+
+    for (const [key, label] of [
+      ["homeScore", "Gols (Mandante)"],
+      ["awayScore", "Gols (Visitante)"],
+      ["stoppage1T", "Acréscimos 1º Tempo"],
+      ["stoppage2T", "Acréscimos 2º Tempo"],
+      ["stoppageET1", "Acréscimos 1º Tempo Extra"],
+      ["stoppageET2", "Acréscimos 2º Tempo Extra"],
+      ["homePenScore", "Pênaltis (Mandante)"],
+      ["awayPenScore", "Pênaltis (Visitante)"],
+    ] as const) {
+      const val = mergedDetails[key];
+      if (val !== undefined && val !== "") {
+        const res = validateIntegerRange(val, label, { min: 0 });
+        if (!res.valid) {
+          toast.warning(res.error!);
+          return;
+        }
+      }
+    }
+
+    if (mergedDetails.opponentMvpName) {
+      const mvpRes = validateEntityName(
+        mergedDetails.opponentMvpName,
+        "Nome do MVP (Adversário)",
+      );
+      if (!mvpRes.valid) {
+        toast.warning(mvpRes.error!);
+        return;
+      }
+    }
+
+    if (mergedDetails.opponentMvpRating) {
+      const mvpRatingRes = validateDecimalRange(
+        mergedDetails.opponentMvpRating,
+        "Nota do MVP",
+        { min: 0, max: 10, maxDecimals: 2 },
+      );
+      if (!mvpRatingRes.valid) {
+        toast.warning(mvpRatingRes.error!);
+        return;
+      }
+    }
+
+    for (const [key, val] of Object.entries(mergedDetails)) {
+      if (!val) continue;
+      if (
+        key.startsWith("opponentGoalMinute_") ||
+        key.startsWith("opponentYellowMin_") ||
+        key.startsWith("opponentSecondYellowMin_") ||
+        key.startsWith("opponentRedMin_") ||
+        key.startsWith("opponentOwnGoalMinute_")
+      ) {
+        const minRes = validateMatchMinute(val, "Minuto do evento");
+        if (!minRes.valid) {
+          toast.warning(minRes.error!);
+          return;
+        }
+      }
+    }
+
     setIsSaving(true);
     try {
       const isUserHome = match.homeTeam === career.clubName;

@@ -1,0 +1,254 @@
+name: CI — Quality & Security Checks
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-quality:
+    name: Typecheck, Lint, Build & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Install root and functions dependencies
+        run: |
+          npm ci
+          npm --prefix functions ci
+
+      - name: Typecheck application
+        run: npm run typecheck
+
+      - name: Typecheck tests
+        run: npm run typecheck:tests
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run release preflight (test mode)
+        run: npm run release:preflight -- --mode=test
+
+      - name: Build production bundle
+        env:
+          VITE_USE_FIREBASE_EMULATOR: "false"
+          VITE_FIREBASE_PROJECT_ID: "demo-career-tracker-integration"
+          VITE_FIREBASE_API_KEY: "demo-api-key"
+        run: npm run build
+
+      - name: Run unit test suite
+        run: npm run test:run
+
+      - name: Audit root production dependencies
+        run: npm audit --omit=dev
+
+  functions-quality:
+    name: Cloud Functions Build & Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install functions dependencies
+        run: npm ci
+
+      - name: Build Cloud Functions
+        run: npm run build
+
+      - name: Verify Functions build manifest provenance
+        run: node ../scripts/generate-functions-build-manifest.mjs --verify-only
+
+      - name: Audit functions dependencies (all and production)
+        run: |
+          npm audit --omit=dev
+          npm audit
+
+  integration-emulators:
+    name: Integration Tests (Firebase Emulators)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [frontend-quality, functions-quality]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+            tests/emulator-tools/package-lock.json
+
+      - name: Setup Java 25 (for Firebase Emulators)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "25"
+
+      - name: Install dependencies (root, functions, emulator-tools)
+        run: |
+          npm ci
+          npm --prefix functions ci
+          npm --prefix functions run build
+          npm --prefix tests/emulator-tools ci
+
+      - name: Verify Firebase Emulator ports are free
+        run: |
+          if ss -ltn | grep -E ":(8089|9098|5002)\s"; then
+            echo "Required emulator ports are already in use"
+            exit 1
+          fi
+
+      - name: Prepare and verify Firebase Emulators
+        run: node tests/integration/prepare-emulators.mjs
+
+      - name: Run release preflight (emulator mode)
+        env:
+          GCLOUD_PROJECT: "demo-career-tracker-integration"
+          FIRESTORE_EMULATOR_HOST: "127.0.0.1:8089"
+          FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9098"
+        run: npm run release:preflight -- --mode=emulator
+
+      - name: Run integration tests against emulators
+        env:
+          VITE_USE_FIREBASE_EMULATOR: "true"
+          VITE_FIREBASE_PROJECT_ID: "demo-career-tracker-integration"
+          VITE_FIREBASE_API_KEY: "demo-api-key"
+          GCLOUD_PROJECT: "demo-career-tracker-integration"
+          FIRESTORE_EMULATOR_HOST: "127.0.0.1:8089"
+          FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9098"
+          FUNCTIONS_EMULATOR_HOST: "127.0.0.1:5002"
+          SHARED_CATALOG_UID: "emulator-fixture-b"
+        run: npm run test:integration
+
+      - name: Upload emulator logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-emulator-logs
+          path: |
+            firestore-debug.log
+            firebase-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Cleanup lingering emulator processes
+        if: always()
+        run: |
+          pkill -f "firebase.*emulators" || true
+          pkill -f "cloud-firestore-emulator" || true
+
+  e2e-playwright:
+    name: E2E Tests (Playwright + Emulators)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [frontend-quality, functions-quality]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+            tests/emulator-tools/package-lock.json
+
+      - name: Setup Java 25 (for Firebase Emulators)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "25"
+
+      - name: Install dependencies (root, functions, emulator-tools)
+        run: |
+          npm ci
+          npm --prefix functions ci
+          npm --prefix functions run build
+          npm --prefix tests/emulator-tools ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify Firebase Emulator ports are free
+        run: |
+          if ss -ltn | grep -E ":(8089|9098|5002)\s"; then
+            echo "Required emulator ports are already in use"
+            exit 1
+          fi
+
+      - name: Prepare and verify Firebase Emulators
+        run: node tests/integration/prepare-emulators.mjs
+
+      - name: Run release preflight (emulator mode)
+        env:
+          GCLOUD_PROJECT: "demo-career-tracker-integration"
+          FIRESTORE_EMULATOR_HOST: "127.0.0.1:8089"
+          FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9098"
+        run: npm run release:preflight -- --mode=emulator
+
+      - name: Run Playwright E2E tests against emulators
+        env:
+          VITE_USE_FIREBASE_EMULATOR: "true"
+          VITE_FIREBASE_PROJECT_ID: "demo-career-tracker-integration"
+          VITE_FIREBASE_API_KEY: "demo-api-key"
+          GCLOUD_PROJECT: "demo-career-tracker-integration"
+          FIRESTORE_EMULATOR_HOST: "127.0.0.1:8089"
+          FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9098"
+          FUNCTIONS_EMULATOR_HOST: "127.0.0.1:5002"
+          SHARED_CATALOG_UID: "emulator-fixture-b"
+        run: npm run test:e2e
+
+      - name: Upload Playwright trace artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: |
+            test-results/
+            firestore-debug.log
+            firebase-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Cleanup lingering emulator processes
+        if: always()
+        run: |
+          pkill -f "firebase.*emulators" || true
+          pkill -f "cloud-firestore-emulator" || true

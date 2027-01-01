@@ -6,6 +6,8 @@ import {
   IoPeopleOutline,
 } from "react-icons/io5";
 import { SeasonConfigSubScreen } from "../../components/SeasonConfigSubScreen";
+import { toast } from "../../../../../common/services/ToastService";
+import { validateEntityName } from "../../../../../common/validators";
 
 type AcademyConfigsProps = {
   clubColor?: string;
@@ -36,6 +38,33 @@ export const AcademyConfigs = ({
   const [showSuccess, setShowSuccess] = useState(false);
 
   const handleSave = async () => {
+    const academyRes = validateEntityName(academyName, "Complexo da Base", {
+      required: false,
+      maxLength: 80,
+    });
+    if (!academyRes.valid) {
+      toast.warning(academyRes.error!);
+      return;
+    }
+    const tournamentRes = validateEntityName(
+      tournamentName,
+      "Principal Torneio",
+      { required: false, maxLength: 80 },
+    );
+    if (!tournamentRes.valid) {
+      toast.warning(tournamentRes.error!);
+      return;
+    }
+    const nicknameRes = validateEntityName(
+      youthNickname,
+      "Identidade dos Atletas",
+      { required: false, maxLength: 80 },
+    );
+    if (!nicknameRes.valid) {
+      toast.warning(nicknameRes.error!);
+      return;
+    }
+
     const finalAcademy = academyName.trim() || "Elenco da base";
     const finalTournament = tournamentName.trim() || "Torneio da base";
     const finalNickname = youthNickname.trim() || "Jovens promessas";

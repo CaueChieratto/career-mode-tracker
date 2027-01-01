@@ -49,6 +49,8 @@ describe("Debounced Auto-save Feedback — CaptainsHierarchyCard & CompetitionsC
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.mocked(ServiceSeasons.updateSeasonCaptains).mockReset();
+    vi.mocked(ServiceSeasons.updateSeasonLeagues).mockReset();
     clearAllToasts();
     vi.useFakeTimers();
   });

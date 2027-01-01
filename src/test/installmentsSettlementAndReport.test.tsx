@@ -107,6 +107,7 @@ describe("Parcelas: Estilização, Liquidação/Estorno e Relatório Financeiro 
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    ServiceFinance.clearCache();
     auth.currentUser = { uid: "barca-manager" };
     window.scrollTo = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();

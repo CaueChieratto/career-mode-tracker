@@ -10,6 +10,7 @@ import { isEuropeanSeason } from "../../../../../../utils/isEuropeanSeason";
 import { useAcademyContext } from "../../../../../../../contexts/AcademyContext/hooks/useAcademyContext";
 import { resolveSeasonDate } from "../../../../../../../../../../common/services/ServicePlayers/helpers/resolveSeasonDate";
 import { toast } from "../../../../../../../../../../common/services/ToastService";
+import { validateShortDate } from "../../../../../../../../../../common/validators";
 
 type UsePlayerEditorProps = {
   player: AcademyPlayers;
@@ -157,8 +158,12 @@ export const usePlayerEditor = ({
 
   const handleUpdateDates = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (exitDate.length < 5) {
-      toast.warning("Por favor, preencha a data corretamente (DD/MM).");
+    const dateRes = validateShortDate(exitDate, {
+      required: true,
+      label: player.status === "promoted" ? "Data da Promoção" : "Data da Dispensa",
+    });
+    if (!dateRes.valid) {
+      toast.warning(dateRes.error || "Por favor, preencha a data corretamente (DD/MM).");
       return;
     }
     setIsLoadingStatus(true);

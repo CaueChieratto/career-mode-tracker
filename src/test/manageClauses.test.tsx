@@ -1595,9 +1595,9 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
       expect(updateSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           playerId: "p_ren_edit_base",
-          salary: "750k",
+          salary: "750000",
           contractTime: 4,
-          signingBonus: "3M",
+          signingBonus: "3000000",
         }),
       );
     });
@@ -2129,7 +2129,7 @@ describe("Gestão de Cláusulas Contratuais (ManageClauses - Cards Inline e Abas
 
     // Altera o salário no input para 999k sem salvar
     fireEvent.change(salaryInput, { target: { value: "999000" } });
-    expect(salaryInput.getAttribute("aria-valuetext")).toBe("999k");
+    expect(salaryInput.getAttribute("aria-valuetext")).toBe("999000");
 
     // Clica em Fechar
     fireEvent.click(within(drawer).getByText("Fechar"));

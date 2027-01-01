@@ -28,6 +28,8 @@ export const useMatchData = () => {
       season && Array.isArray(season.matches) && Array.isArray(season.players),
     );
   const initialMatch = season?.matches?.find((m) => m.matchesId === matchesId);
+  const hasInitialMatch = Boolean(initialMatch);
+  const hasSeason = Boolean(season);
 
   const [match, setMatch] = useState<Match | undefined>(initialMatch);
   const [loading, setLoading] = useState(true);
@@ -36,12 +38,16 @@ export const useMatchData = () => {
   const isMountedRef = useRef(true);
 
   const localOverridesRef = useRef<Partial<Match>>({});
+  const fetchedStatsKeyRef = useRef<string | null>(null);
+  const initialMatchRef = useRef<Match | undefined>(initialMatch);
+  initialMatchRef.current = initialMatch;
   const activeContextKey = `${careerId ?? ""}:${seasonId ?? ""}:${matchesId ?? ""}`;
   const lastContextKeyRef = useRef(activeContextKey);
 
   if (lastContextKeyRef.current !== activeContextKey) {
     lastContextKeyRef.current = activeContextKey;
     localOverridesRef.current = {};
+    fetchedStatsKeyRef.current = null;
   }
 
   useEffect(() => {
@@ -57,7 +63,7 @@ export const useMatchData = () => {
     // Enquanto a temporada estiver temporariamente desidratada (ex.: erro de
     // hidratação ou mock sem ensureSeasonHydrated), preserva a partida já
     // carregada em memória sem marcá-la como inexistente.
-    if (season && !effectiveIsSeasonHydrated) {
+    if (hasSeason && !effectiveIsSeasonHydrated) {
       if (isMountedRef.current) {
         setLoading(false);
       }
@@ -66,9 +72,24 @@ export const useMatchData = () => {
 
     const currentRequestId = ++requestIdRef.current;
 
-    if (!initialMatch || !careerId || !seasonId || !matchesId) {
+    const currentMatchSnapshot = initialMatchRef.current;
+
+    if (!currentMatchSnapshot || !careerId || !seasonId || !matchesId) {
       if (currentRequestId === requestIdRef.current && isMountedRef.current) {
-        setMatch(initialMatch);
+        setMatch(currentMatchSnapshot);
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (fetchedStatsKeyRef.current === activeContextKey) {
+      const overrides = localOverridesRef.current;
+      if (currentRequestId === requestIdRef.current && isMountedRef.current) {
+        setMatch((prev) => ({
+          ...(prev ?? currentMatchSnapshot),
+          ...currentMatchSnapshot,
+          ...overrides,
+        }));
         setLoading(false);
       }
       return;
@@ -83,19 +104,21 @@ export const useMatchData = () => {
 
       if (currentRequestId !== requestIdRef.current || !isMountedRef.current) return;
 
+      fetchedStatsKeyRef.current = activeContextKey;
+      const latestMatchSnapshot = initialMatchRef.current ?? currentMatchSnapshot;
       const overrides = localOverridesRef.current;
 
       if (subcollectionStats.length === 0) {
         setMatch((prev) => ({
-          ...(prev ?? initialMatch),
-          ...initialMatch,
+          ...(prev ?? latestMatchSnapshot),
+          ...latestMatchSnapshot,
           ...overrides,
         }));
       } else {
         const statsMap = new Map<string, PlayerMatchStat>();
 
-        if (initialMatch.playerStats) {
-          initialMatch.playerStats.forEach((stat) =>
+        if (latestMatchSnapshot.playerStats) {
+          latestMatchSnapshot.playerStats.forEach((stat) =>
             statsMap.set(stat.playerId, stat),
           );
         }
@@ -103,8 +126,8 @@ export const useMatchData = () => {
         subcollectionStats.forEach((stat) => statsMap.set(stat.playerId, stat));
 
         setMatch((prev) => ({
-          ...(prev ?? initialMatch),
-          ...initialMatch,
+          ...(prev ?? latestMatchSnapshot),
+          ...latestMatchSnapshot,
           playerStats: Array.from(statsMap.values()),
           ...overrides,
         }));
@@ -112,9 +135,10 @@ export const useMatchData = () => {
     } catch (error) {
       if (currentRequestId === requestIdRef.current && isMountedRef.current) {
         console.error("Erro ao buscar as estatísticas da subcoleção:", error);
+        const latestMatchSnapshot = initialMatchRef.current ?? currentMatchSnapshot;
         setMatch((prev) => ({
-          ...(prev ?? initialMatch),
-          ...initialMatch,
+          ...(prev ?? latestMatchSnapshot),
+          ...latestMatchSnapshot,
           ...localOverridesRef.current,
         }));
       }
@@ -124,12 +148,13 @@ export const useMatchData = () => {
       }
     }
   }, [
-    initialMatch,
+    hasInitialMatch,
+    activeContextKey,
     careerId,
     seasonId,
     matchesId,
     seasonLoading,
-    season,
+    hasSeason,
     effectiveIsSeasonHydrated,
   ]);
 

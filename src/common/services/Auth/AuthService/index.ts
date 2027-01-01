@@ -2,7 +2,9 @@ import { auth } from "../../Firebase";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  signOut,
 } from "firebase/auth";
+import { clearSessionCaches, LEGACY_IS_LOGGED_IN_KEY } from "../sessionCleanup";
 
 export const AuthService = {
   login: async (email: string, password: string) => {
@@ -11,8 +13,11 @@ export const AuthService = {
       email,
       password
     );
-
-    localStorage.setItem("isLoggedIn", "true");
+    try {
+      localStorage.removeItem(LEGACY_IS_LOGGED_IN_KEY);
+    } catch {
+      // Ignora indisponibilidade de storage
+    }
 
     return userCredential.user;
   },
@@ -23,9 +28,20 @@ export const AuthService = {
       email,
       password
     );
-
-    localStorage.setItem("isLoggedIn", "true");
+    try {
+      localStorage.removeItem(LEGACY_IS_LOGGED_IN_KEY);
+    } catch {
+      // Ignora indisponibilidade de storage
+    }
 
     return userCredential.user;
+  },
+
+  logout: async (): Promise<void> => {
+    try {
+      await signOut(auth);
+    } finally {
+      clearSessionCaches();
+    }
   },
 };

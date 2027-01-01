@@ -27,7 +27,11 @@ export const MatchHeader = ({
       <div className={Styles.container}>
         {leagueData?.logo && (
           <div className={Styles.background_image}>
-            <img src={leagueData.logo} className={Styles.league_image} />
+            <img
+              src={leagueData.logo}
+              alt={leagueName}
+              className={Styles.league_image}
+            />
           </div>
         )}
         <span className={Styles.league_name}>{leagueName}</span>
@@ -36,14 +40,26 @@ export const MatchHeader = ({
       {!isGeralPage && (
         <div className={Styles.wrapper}>
           {match.status === "FINISHED" && !isGeralPage && (
-            <div className={Styles.copy} onClick={onClick}>
-              <CgCopy />
-            </div>
+            <button
+              type="button"
+              className={Styles.copy}
+              onClick={onClick}
+              aria-label="Copiar partida"
+              title="Copiar partida"
+            >
+              <CgCopy aria-hidden="true" />
+            </button>
           )}
 
-          <div className={Styles.edit} onClick={onEdit}>
-            <LuPencilLine size={20} />
-          </div>
+          <button
+            type="button"
+            className={Styles.edit}
+            onClick={onEdit}
+            aria-label="Editar partida"
+            title="Editar partida"
+          >
+            <LuPencilLine size={20} aria-hidden="true" />
+          </button>
         </div>
       )}
     </header>

@@ -273,6 +273,18 @@ export const useTransferForm = ({
       ? brasilDatePlaceholderShort(new Date(contract.dataExit))
       : "01/07";
 
+    const formatLoanDurationOption = (raw?: string | number | null): string => {
+      if (raw === undefined || raw === null || raw === "") return "1 ano";
+      const d = String(raw).trim().toLowerCase();
+      if (d === "0.5" || d === "0.6" || d.includes("curto")) {
+        return "Curto prazo";
+      }
+      if (d === "2" || d.includes("2")) {
+        return "2 anos";
+      }
+      return "1 ano";
+    };
+
     setFormValues((prev) => ({
       ...prev,
       transferType: isLoanExit ? "Emprestar" : "Venda",
@@ -280,13 +292,11 @@ export const useTransferForm = ({
       toClub: contract.leftClub || "",
       sellValue: isLoanExit ? initialBuyOption || exitFeeStr : exitFeeStr,
       transferFee: exitFeeStr || initialBuyOption,
-      loanDuration: contract.loanDuration
-        ? String(contract.loanDuration)
-        : contract.loanTerms?.durationYears
-          ? String(contract.loanTerms.durationYears)
-          : isLoanExit
-            ? "1"
-            : "",
+      loanDuration: isLoanExit
+        ? formatLoanDurationOption(
+            contract.loanDuration ?? contract.loanTerms?.durationYears,
+          )
+        : "",
       wagePercentage:
         contract.wagePercentage !== undefined &&
         contract.wagePercentage !== null &&
@@ -441,16 +451,23 @@ export const useTransferForm = ({
       setFormValues((prev) => {
         const raw = proposal.formState?.formValues || {};
         if (isLoanProposal) {
+          const rawLoanDur =
+            raw.loanDuration ??
+            proposal.clubNegotiation?.loanTerms?.durationYears ??
+            1;
+          const durStr = String(rawLoanDur).trim().toLowerCase();
+          const normalizedLoanDuration =
+            durStr === "0.5" || durStr === "0.6" || durStr.includes("curto")
+              ? "Curto prazo"
+              : durStr === "2" || durStr.includes("2")
+                ? "2 anos"
+                : "1 ano";
           return {
             ...prev,
             ...raw,
             transferType: "Emprestar",
             toClub: raw.toClub || partnerClub || prev.toClub,
-            loanDuration: String(
-              raw.loanDuration ??
-                proposal.clubNegotiation?.loanTerms?.durationYears ??
-                1,
-            ),
+            loanDuration: normalizedLoanDuration,
             wagePercentage: String(
               raw.wagePercentage ??
                 proposal.clubNegotiation?.loanTerms?.ourWagePercentage ??

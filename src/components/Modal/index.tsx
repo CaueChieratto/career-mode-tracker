@@ -16,6 +16,7 @@ type ModalProps = {
   isNormalTop?: boolean;
   closeModal: () => void;
   clubColor?: string;
+  disableClose?: boolean;
 };
 
 const Modal = ({
@@ -29,6 +30,7 @@ const Modal = ({
   slideUp,
   isNormalTop,
   clubColor,
+  disableClose = false,
 }: ModalProps) => {
   const {
     visible,
@@ -43,7 +45,14 @@ const Modal = ({
 
   const dragHandleRef = useRef<HTMLDivElement>(null);
 
-  const handleClose = goBack ?? close;
+  const handleClose = () => {
+    if (disableClose) return;
+    if (goBack) {
+      goBack();
+      return;
+    }
+    close();
+  };
 
   useEffect(() => {
     const handle = dragHandleRef.current;

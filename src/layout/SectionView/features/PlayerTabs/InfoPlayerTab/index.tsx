@@ -9,6 +9,7 @@ import { UseOverallColor } from "../../../../../common/hooks/Colors/GetOverallCo
 import { useSeasonTheme } from "../../../../../common/hooks/Seasons/UseSeasonTheme";
 import { resolveCountryFlagCode } from "../../../../../common/constants/FIFA_COUNTRY_CODES";
 import { toSingular } from "../../../../../common/utils/toSingular";
+import { resolvePlayerAge } from "../../../../../common/utils/calculatePlayerAge";
 import {
   formatDisplayValue,
   getCurrencySymbol,
@@ -106,6 +107,8 @@ const InfoPlayerTab: React.FC<InfoPlayerTabProps> = ({
   const potentialPct = hasPotential
     ? Math.min(100, Math.round((overall / potential) * 100))
     : 0;
+
+  const resolvedAge = resolvePlayerAge(player, career, activeSeason);
 
   const countryCode = resolveCountryFlagCode(player.nation);
 
@@ -217,7 +220,7 @@ const InfoPlayerTab: React.FC<InfoPlayerTabProps> = ({
           <div className={Styles.physicalStrip} data-testid="player-bio-grid">
             <div className={Styles.physicalCol}>
               <span className={Styles.physicalValue}>
-                {player.age ? `${player.age} anos` : "—"}
+                {resolvedAge ? `${resolvedAge} anos` : "—"}
               </span>
               <span className={Styles.physicalLabel}>Idade</span>
             </div>

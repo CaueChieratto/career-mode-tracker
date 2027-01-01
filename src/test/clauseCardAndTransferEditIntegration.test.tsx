@@ -21,6 +21,7 @@ import { ServiceClubBadges } from "../common/services/ServiceClubBadges";
 import { ServiceTable } from "../common/services/ServiceTable";
 import EditTransferScreen from "../layout/SectionView/features/ClubTabs/SquadTab/views/TransferPlayer/screens/EditTransferScreen";
 import AddTransferPlayer from "../layout/SectionView/features/ClubTabs/SquadTab/views/AddTransferPlayer";
+import { useAddTransferPlayerForm } from "../layout/SectionView/features/ClubTabs/SquadTab/views/AddTransferPlayer/hooks/useAddTransferPlayerForm";
 import TransfersPanel from "../components/TransfersModal/components/TransfersPanel";
 import { TransferProposal } from "../common/interfaces/proposals/transferProposal";
 import { ActiveSectionScreen } from "../layout/SectionView/components/ActiveSectionScreen";
@@ -500,7 +501,7 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
       expect(sellValueInput.value).toBe("45m");
     });
 
-    it("carrega a taxa de transferência em AddTransferPlayer para chegada com editTransfer (buyValue)", () => {
+    it("preserva a taxa de transferência no estado de edição em AddTransferPlayer para chegada com editTransfer (buyValue movido para Cláusulas do Clube)", () => {
       const testPlayer = createMockPlayer({
         id: "p_dani_olmo",
         name: "Dani Olmo",
@@ -518,24 +519,37 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
         ],
       });
 
+      const editTransfer = {
+        player: testPlayer,
+        contract: testPlayer.contract[0],
+        contractIndex: 0,
+      };
+
       render(
         <AddTransferPlayer
           career={mockCareer}
           season={mockSeason}
           onClose={vi.fn()}
-          editTransfer={{
-            player: testPlayer,
-            contract: testPlayer.contract[0],
-            contractIndex: 0,
-          }}
+          editTransfer={editTransfer}
         />,
       );
 
-      // No campo "Taxa da Transferência" (buyValue), o valor de 55M deve vir preenchido
-      const buyValueInput = screen.getByLabelText(
-        /Taxa da Transferência/i,
-      ) as HTMLInputElement;
-      expect(buyValueInput.value).toBe("55M");
+      // Na Etapa 1 da UI, Taxa da Transferência (buyValue) foi movida para Cláusulas do Clube; fromClub vem preenchido
+      expect(screen.queryByLabelText(/Taxa da Transferência/i)).toBeNull();
+      const fromClubInput = screen.getByPlaceholderText("Ex: Barcelona") as HTMLInputElement;
+      expect(fromClubInput.value).toBe("RB Leipzig");
+
+      // No estado interno do hook, buyValue e transferFee permanecem preservados (55M)
+      const { result } = renderHook(() =>
+        useAddTransferPlayerForm({
+          career: mockCareer,
+          season: mockSeason,
+          onClose: vi.fn(),
+          editTransfer,
+        }),
+      );
+      expect(result.current.formValues.buyValue).toBe("55M");
+      expect(result.current.formValues.transferFee).toBe("55M");
     });
 
     it("TransfersPanel dispara onOpenScreen com editTransfer ao clicar em uma chegada", () => {
@@ -762,7 +776,7 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
 
       cleanup();
 
-      // 3. AddTransferPlayer com initialProposal pré-popula input Taxa da Transferência (buyValue) com '145,80M'
+      // 3. AddTransferPlayer com initialProposal pré-popula o clube e preserva buyValue com '145,80M' no estado (buyValue não é mais exibido na Etapa 1)
       const { container } = render(
         <AddTransferPlayer
           career={mockCareer}
@@ -773,13 +787,24 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
         />,
       );
 
-      const buyValueInput = container.querySelector(
-        'input[name="buyValue"]',
-      ) as HTMLInputElement;
-      expect(buyValueInput.value).toBe("145,80M");
+      expect(container.querySelector('input[name="buyValue"]')).toBeNull();
+      const fromClubInput = screen.getByPlaceholderText("Ex: Barcelona") as HTMLInputElement;
+      expect(fromClubInput.value).toBe("Borussia Dortmund");
+
+      const { result: formHookResult } = renderHook(() =>
+        useAddTransferPlayerForm({
+          career: mockCareer,
+          season: mockSeason,
+          proposalId: sampleProposal.id,
+          initialProposal: sampleProposal,
+          onClose: vi.fn(),
+        }),
+      );
+      expect(formHookResult.current.formValues.buyValue).toBe("145,80M");
+      expect(formHookResult.current.formValues.transferFee).toBe("145,80M");
     });
 
-    it("mantém input de taxa de transferência preenchido mesmo quando formState possui isSigning: false e buyValue vazio", () => {
+    it("mantém taxa de transferência de 145,80M preenchida no estado mesmo quando formState possui isSigning: false e buyValue vazio", () => {
       const pendingProposalWithEmptyFormFee: TransferProposal = {
         id: "prop_pedri_pending_fee",
         type: "compra",
@@ -825,10 +850,21 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
         />,
       );
 
-      const buyValueInput = container.querySelector(
-        'input[name="buyValue"]',
-      ) as HTMLInputElement;
-      expect(buyValueInput.value).toBe("145,80M");
+      expect(container.querySelector('input[name="buyValue"]')).toBeNull();
+      const fromClubInput = screen.getByPlaceholderText("Ex: Barcelona") as HTMLInputElement;
+      expect(fromClubInput.value).toBe("FC Barcelona");
+
+      const { result: formHookResult } = renderHook(() =>
+        useAddTransferPlayerForm({
+          career: mockCareer,
+          season: mockSeason,
+          proposalId: pendingProposalWithEmptyFormFee.id,
+          initialProposal: pendingProposalWithEmptyFormFee,
+          onClose: vi.fn(),
+        }),
+      );
+      expect(formHookResult.current.formValues.buyValue).toBe("145,80M");
+      expect(formHookResult.current.formValues.transferFee).toBe("145,80M");
     });
 
     it("ActiveSectionScreen repassa initialProposal e seasonId para AddTransferPlayer", () => {
@@ -1112,8 +1148,9 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
       expect(screen.getByText("Termos do Clube")).toBeDefined();
     });
 
-    it("ProposalClauseCard para type: 'renovacao' (Gavi) exibe cabeçalho 'Renovação', exibe 'Termos do Atleta', NÃO exibe 'Cláusulas do Clube' e botão de edição abre renewPlayer", () => {
+    it("ProposalClauseCard para type: 'renovacao' (Gavi) exibe cabeçalho 'Renovação', exibe 'Termos do Atleta', NÃO exibe 'Cláusulas do Clube' nem botão de edição de transferência e aciona onEditPlayer", () => {
       const onOpenScreen = vi.fn();
+      const onEditPlayer = vi.fn();
       const renewalProposal: TransferProposal = {
         id: "prop_renovacao_gavi",
         careerId: "career_barca",
@@ -1139,6 +1176,7 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
           career={mockCareer}
           season={mockSeason}
           onOpenScreen={onOpenScreen}
+          onEditPlayer={onEditPlayer}
         />,
       );
 
@@ -1149,32 +1187,23 @@ describe("Pontos 2, 3 e 4: Escudo DB, Botão de Edição sem voltar tela e Carre
       expect(screen.getByText("FC Barcelona")).toBeDefined();
 
       // Deve exibir Termos do Atleta
-      expect(
-        screen.getByTestId("btn-edit-player-proposal-prop_renovacao_gavi"),
-      ).toBeDefined();
+      const playerTermsBtn = screen.getByTestId(
+        "btn-edit-player-proposal-prop_renovacao_gavi",
+      );
+      expect(playerTermsBtn).toBeDefined();
 
-      // NÃO deve exibir Cláusulas do Clube
+      // NÃO deve exibir Cláusulas do Clube nem botão de editar transferência do clube (!isRenewal)
       expect(
         screen.queryByTestId("btn-edit-club-proposal-prop_renovacao_gavi"),
       ).toBeNull();
+      expect(screen.queryByTestId("btn-edit-proposal-transfer")).toBeNull();
       expect(screen.queryByText("Termos do Clube")).toBeNull();
       expect(screen.getAllByText("Termos do Atleta").length).toBeGreaterThanOrEqual(1);
 
-      // Ao clicar em btn-edit-proposal-transfer (ícone de edição do clube)
-      const editBtn = screen.getByTestId("btn-edit-proposal-transfer");
-      fireEvent.click(editBtn);
-
-      expect(onOpenScreen).toHaveBeenCalledWith({
-        key: "renewPlayer",
-        playerId: "p_gavi",
-        proposalId: "prop_renovacao_gavi",
-        initialProposal: renewalProposal,
-        seasonId: "season_1",
-        returnToScreen: {
-          key: "manageClauses",
-          initialTab: "renewals",
-        },
-      });
+      // Edição da renovação é feita pelo botão Termos do Atleta
+      fireEvent.click(playerTermsBtn);
+      expect(onEditPlayer).toHaveBeenCalledWith(renewalProposal);
+      expect(onOpenScreen).not.toHaveBeenCalled();
     });
 
     it("ProposalClauseCard para renovação exibe clausePill 'Extensão de 1 ano', 'Extensão de 2 anos' ou 'Sem extensão'", () => {

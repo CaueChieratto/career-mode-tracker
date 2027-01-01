@@ -1,4 +1,10 @@
 import { parseValue } from "../../../common/utils/FormatValue";
+import {
+  validateDayOfMonth,
+  validateFullDate,
+  validateRangePair,
+  validateShortDate,
+} from "../../../common/validators";
 import { CurrencyUnit, DecomposedCurrencyValue, NumberInputMode } from "../types";
 
 export const normalizeCurrencyUnitKey = (key: string): CurrencyUnit | null => {
@@ -170,22 +176,41 @@ export const validateMaskedValue = (
         // Ignore invalid pattern strings and fall back to length check
       }
     }
-    if (required && rawDigits.length !== 4) {
-      return "Informe o potencial no formato NN-NN (ex: 84-94).";
+    if (rawDigits.length !== 4) {
+      return required
+        ? "Informe o potencial no formato NN-NN (ex: 84-94)."
+        : "";
     }
-    return "";
+    const pairResult = validateRangePair(canonicalValue, "Potencial", {
+      required,
+      min: 1,
+      max: 99,
+    });
+    return pairResult.valid ? "" : pairResult.error || "";
   }
 
-  if (mode === "date-short" && required && rawDigits.length < 4) {
-    return "Informe a data no formato DD/MM.";
+  if (mode === "date-short") {
+    if (rawDigits.length < 4) {
+      return required ? "Informe a data no formato DD/MM." : "";
+    }
+    const shortResult = validateShortDate(canonicalValue, { required });
+    return shortResult.valid ? "" : shortResult.error || "";
   }
 
-  if (mode === "date-full" && required && rawDigits.length < 8) {
-    return "Informe a data no formato DD/MM/AAAA.";
+  if (mode === "date-full") {
+    if (rawDigits.length < 8) {
+      return required ? "Informe a data no formato DD/MM/AAAA." : "";
+    }
+    const fullResult = validateFullDate(canonicalValue, { required });
+    return fullResult.valid ? "" : fullResult.error || "";
   }
 
-  if (mode === "day-only" && required && rawDigits.length < 1) {
-    return "Informe o dia.";
+  if (mode === "day-only") {
+    if (rawDigits.length < 1) {
+      return required ? "Informe o dia." : "";
+    }
+    const dayResult = validateDayOfMonth(canonicalValue, undefined, { required });
+    return dayResult.valid ? "" : dayResult.error || "";
   }
 
   return "";

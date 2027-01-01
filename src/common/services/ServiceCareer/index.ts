@@ -19,6 +19,11 @@ import { mergeTrophies, syncSeasonTrophies } from "../../helpers/Mergers";
 import { CareerGroup } from "../../interfaces/CareerGroup";
 import { notifyCareersUpdated } from "../../hooks/Career/UseCareer";
 import { ServiceClubBadges } from "../ServiceClubBadges";
+import { CloudinaryService } from "../CloudinaryService";
+import {
+  assertValidBadgePersistenceUrl,
+  assertValidCareerInput,
+} from "../../validators";
 
 export const ServiceCareer = {
   getAll: (
@@ -37,6 +42,13 @@ export const ServiceCareer = {
   saveCareer: async (career: Career): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+    assertValidCareerInput(career);
+    if (career.teamBadge) {
+      assertValidBadgePersistenceUrl(career.teamBadge, {
+        uid: user.uid,
+        isNewUpload: false,
+      });
+    }
 
     const response = collection(db, `users/${user.uid}/careers`);
     const careerDoc = doc(response, career.id);
@@ -44,14 +56,27 @@ export const ServiceCareer = {
     ServiceClubBadges.invalidateUserCache(user.uid);
   },
 
-  deleteCareer: async (careerId: string) => {
-    const user = auth.currentUser;
-    if (!user) throw new Error("Usuário não autenticado.");
+  deleteCareer: (() => {
+    const inFlightDeletes = new Set<string>();
+    return async (careerId: string) => {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Usuário não autenticado.");
+      const normalizedId = careerId?.trim();
+      if (!normalizedId) throw new Error("Identificador da carreira inválido.");
+      if (inFlightDeletes.has(normalizedId)) {
+        throw new Error("Exclusão da carreira já está em andamento.");
+      }
 
-    await deleteCareerFromFirestore(careerId);
-    deleteCareerLocalStorage(careerId);
-    ServiceClubBadges.invalidateUserCache(user.uid);
-  },
+      inFlightDeletes.add(normalizedId);
+      try {
+        await deleteCareerFromFirestore(normalizedId);
+        deleteCareerLocalStorage(normalizedId);
+        ServiceClubBadges.invalidateUserCache(user.uid);
+      } finally {
+        inFlightDeletes.delete(normalizedId);
+      }
+    };
+  })(),
 
   editCareer: async (
     careerId: string,
@@ -64,10 +89,19 @@ export const ServiceCareer = {
   ): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+    assertValidCareerInput({ clubName, managerName, colorsTeams });
+    const safeFileDataUrl =
+      fileDataUrl !== undefined
+        ? assertValidBadgePersistenceUrl(fileDataUrl, {
+            uid: user.uid,
+            isNewUpload: true,
+            allowedPurposes: ["careerBadge"],
+          })
+        : undefined;
 
     const updates = buildCareerUpdates({
       colorsTeams,
-      fileDataUrl,
+      fileDataUrl: safeFileDataUrl,
       clubName,
       nation,
       managerName,
@@ -75,7 +109,32 @@ export const ServiceCareer = {
     });
 
     try {
-      await updateCareerFirestore(user.uid, careerId, updates);
+      if (safeFileDataUrl) {
+        await CloudinaryService.beginBadgePersistenceByUrl(safeFileDataUrl);
+      }
+      try {
+        await updateCareerFirestore(
+          user.uid,
+          careerId,
+          updates,
+          safeFileDataUrl
+            ? {
+                beforeAttempt: () =>
+                  CloudinaryService.assertBadgePersistenceLeaseActive(
+                    safeFileDataUrl,
+                  ),
+              }
+            : undefined,
+        );
+        if (safeFileDataUrl) {
+          CloudinaryService.assertBadgePersistenceLeaseActive(safeFileDataUrl);
+          await CloudinaryService.commitBadgePersistenceByUrl(safeFileDataUrl);
+        }
+      } finally {
+        if (safeFileDataUrl) {
+          CloudinaryService.stopBadgePersistenceHeartbeat(safeFileDataUrl);
+        }
+      }
       ServiceClubBadges.invalidateUserCache(user.uid);
       notifyCareersUpdated((prev) =>
         prev.map((c) =>

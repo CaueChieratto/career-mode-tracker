@@ -50,6 +50,7 @@ vi.mock("../common/services/ServicePlayers/helpers/authHelpers", () => ({
 let mockCareer: Career;
 vi.mock("../common/helpers/Getters", () => ({
   getCareerById: async () => mockCareer,
+  invalidateSeasonCache: vi.fn(),
 }));
 
 describe("Bloco 2 - Regras de Transferências, Contratos e Empréstimos", () => {

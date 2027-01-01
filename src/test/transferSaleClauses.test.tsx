@@ -75,6 +75,7 @@ vi.mock("../common/services/ServicePlayers/helpers/authHelpers", () => ({
 let mockCareer: Career;
 vi.mock("../common/helpers/Getters", () => ({
   getCareerById: async () => mockCareer,
+  invalidateSeasonCache: vi.fn(),
 }));
 
 vi.mock(

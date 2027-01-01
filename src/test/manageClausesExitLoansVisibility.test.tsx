@@ -441,7 +441,7 @@ describe("manageClausesExitLoansVisibility - Visibilidade de EmprÃ©stimos em SaÃ
 
     fireEvent.click(screen.getByTestId("btn-open-exercise-buy-option"));
     const dateInput = screen.getByTestId("loan-buy-option-date-input");
-    fireEvent.change(dateInput, { target: { value: "01/07" } });
+    fireEvent.change(dateInput, { target: { value: "0107" } });
     fireEvent.click(screen.getByTestId("btn-confirm-exercise-buy-option"));
 
     await waitFor(() => {

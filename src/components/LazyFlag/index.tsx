@@ -1,13 +1,6 @@
-import React, { lazy, Suspense } from "react";
-
-// Carregamento dinâmico de react-world-flags para isolar o pacote SVG em chunk separado
-const FlagComponent = lazy(async () => {
-  const mod = await import("react-world-flags");
-  const Component =
-    (mod as unknown as { default?: { default?: React.FC<LazyFlagProps> } })
-      ?.default?.default || mod.default;
-  return { default: Component as React.FC<LazyFlagProps> };
-});
+import React, { useState } from "react";
+import { resolveCountryFlagCode } from "../../common/constants/FIFA_COUNTRY_CODES";
+import { AVAILABLE_FLAG_CODES, ISO_ALPHA3_TO_ALPHA2 } from "./flagCodes";
 
 export interface LazyFlagProps {
   code: string;
@@ -18,41 +11,50 @@ export interface LazyFlagProps {
   alt?: string;
 }
 
+const resolveLocalFlagFilename = (code: string): string | null => {
+  const trimmed = code.trim();
+  if (!trimmed) return null;
+
+  const fifaResolved = resolveCountryFlagCode(trimmed);
+  const candidateUpper = fifaResolved.toUpperCase();
+  const alpha2OrSubdivision =
+    ISO_ALPHA3_TO_ALPHA2[candidateUpper] ?? candidateUpper.toLowerCase();
+
+  return AVAILABLE_FLAG_CODES.has(alpha2OrSubdivision)
+    ? alpha2OrSubdivision
+    : null;
+};
+
 export const LazyFlag: React.FC<LazyFlagProps> = ({
   code,
   className,
   style,
-  fallback,
-  ...props
+  fallback = null,
+  title,
+  alt,
 }) => {
+  const [failedCode, setFailedCode] = useState<string | null>(null);
+
   if (!code) {
     return null;
   }
 
-  const defaultFallback = (
-    <span
-      className={className}
-      style={{
-        display: "inline-block",
-        width: style?.width || "28px",
-        height: style?.height || "20px",
-        borderRadius: style?.borderRadius || "4px",
-        backgroundColor: "transparent",
-        ...style,
-      }}
-      aria-hidden="true"
-    />
-  );
+  const fileCode = resolveLocalFlagFilename(code);
+  if (!fileCode || failedCode === fileCode) {
+    return <>{fallback}</>;
+  }
 
   return (
-    <Suspense fallback={fallback !== undefined ? fallback : defaultFallback}>
-      <FlagComponent
-        code={code}
-        className={className}
-        style={style}
-        {...props}
-      />
-    </Suspense>
+    <img
+      src={`/flags/${fileCode}.svg`}
+      className={className}
+      style={style}
+      title={title}
+      alt={alt ?? title ?? ""}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailedCode(fileCode)}
+    />
   );
 };
 

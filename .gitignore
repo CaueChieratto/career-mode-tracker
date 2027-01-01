@@ -63,6 +63,7 @@ tasks
 # Editor directories, OS & backups
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 .idea
 .DS_Store
 Thumbs.db
@@ -77,3 +78,5 @@ Desktop.ini
 *.tmp
 *.orig
 *~
+.vercel
+.env*

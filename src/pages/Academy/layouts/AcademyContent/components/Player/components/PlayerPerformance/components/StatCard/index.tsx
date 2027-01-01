@@ -30,9 +30,29 @@ export const StatCard = ({
       }
     : {};
 
+  const interactiveProps = onClick
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-pressed": isActive,
+        "aria-label": `${label}: ${value}`,
+        onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
+
   if (variant === "title") {
     return (
-      <div className={Styles.titlesCard} style={activeStyle} onClick={onClick}>
+      <div
+        className={Styles.titlesCard}
+        style={activeStyle}
+        onClick={onClick}
+        {...interactiveProps}
+      >
         <div className={Styles.titlesIconWrapper}>
           <div className={Styles.titlesIcon}>{icon}</div>
         </div>
@@ -46,7 +66,12 @@ export const StatCard = ({
   }
 
   return (
-    <div className={Styles.statCard} style={activeStyle} onClick={onClick}>
+    <div
+      className={Styles.statCard}
+      style={activeStyle}
+      onClick={onClick}
+      {...interactiveProps}
+    >
       <div
         className={Styles.statIcon}
         style={customColor ? { color: customColor } : undefined}

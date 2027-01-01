@@ -31,9 +31,17 @@ export const EntityActionLink = ({
     return (
       <div className={Styles.listContainer}>
         <div
+          role="button"
+          tabIndex={0}
           onClick={() =>
             setActiveComponent(customBack ? customBack.target : null)
           }
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveComponent(customBack ? customBack.target : null);
+            }
+          }}
           className={`${Styles.actionCard} ${Styles.backCard}`}
         >
           <div className={Styles.iconContainer}>
@@ -57,11 +65,23 @@ export const EntityActionLink = ({
       {actions.map((action) => (
         <div
           key={action.id}
+          role="button"
+          tabIndex={0}
           onClick={() => {
             if (action.onClick) {
               action.onClick();
             } else {
               setActiveComponent(action.id);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              if (action.onClick) {
+                action.onClick();
+              } else {
+                setActiveComponent(action.id);
+              }
             }
           }}
           className={Styles.actionCard}

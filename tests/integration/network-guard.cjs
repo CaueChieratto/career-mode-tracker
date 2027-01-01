@@ -64,12 +64,16 @@ globalThis.fetch = function (input, init) {
     typeof input === "string" || input instanceof URL ? input : input.url,
   );
 
+  const port = Number(url.port || 80);
+  const isVitest = process.env.VITEST === "true";
+  const isEmulatorDiscoveryLoopback = !isVitest && port >= 8000 && port <= 9999;
+
   if (
     url.protocol !== "http:" ||
     !allowedHosts.has(url.hostname) ||
-    !allowedPorts.has(Number(url.port || 80))
+    (!allowedPorts.has(port) && !isEmulatorDiscoveryLoopback)
   ) {
-    if (process.env.VITEST !== "true") {
+    if (!isVitest) {
       return Promise.reject(new Error("fetch failed ECONNREFUSED"));
     }
     deny();

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { invokeVercelApi } from "../common/services/VercelApiClient";
 import { FootballDataService } from "../common/services/FootballDataService";
 import {
   ServiceClubBadges,
@@ -18,11 +19,21 @@ import { career, season } from "./factories/domain";
 import { Career } from "../common/interfaces/Career";
 import { clearAllToasts, toastStore } from "../common/services/ToastService";
 
+vi.mock("../common/services/VercelApiClient", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../common/services/VercelApiClient")>();
+  return {
+    ...actual,
+    invokeVercelApi: vi.fn(),
+  };
+});
+
 describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () => {
   beforeEach(() => {
     FootballDataService.clearCache();
     ServiceClubBadges.clearCache();
     clearAllToasts();
+    vi.mocked(invokeVercelApi).mockReset();
     vi.stubGlobal("alert", vi.fn());
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -48,28 +59,21 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
   // 1. FootballDataService
   // ==========================================
   describe("FootballDataService", () => {
-    it("retorna null imediatamente sem chamar fetch se o token de API estiver ausente", async () => {
-      vi.stubEnv("VITE_FOOTBALL_DATA_API_TOKEN", "");
-      const fetchSpy = vi.fn();
-      vi.stubGlobal("fetch", fetchSpy);
+    it("retorna null imediatamente sem chamar API quando ocorre falha no backend", async () => {
+      vi.mocked(invokeVercelApi).mockRejectedValue({ code: "unavailable" });
 
       const result = await FootballDataService.fetchTeamByClubName("Arsenal");
       expect(result).toBeNull();
-      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(invokeVercelApi).toHaveBeenCalledTimes(1);
     });
 
     it("retorna null se o nome do clube for vazio ou apenas espaços", async () => {
-      vi.stubEnv("VITE_FOOTBALL_DATA_API_TOKEN", "fake-token");
-      const fetchSpy = vi.fn();
-      vi.stubGlobal("fetch", fetchSpy);
-
       const result = await FootballDataService.fetchTeamByClubName("   ");
       expect(result).toBeNull();
-      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(invokeVercelApi).not.toHaveBeenCalled();
     });
 
     it("seleciona o melhor clube por score de similaridade com badge mapeado de crest (sem campos de cores)", async () => {
-      vi.stubEnv("VITE_FOOTBALL_DATA_API_TOKEN", "test-token");
       const mockTeams = [
         {
           id: 10,
@@ -77,7 +81,6 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
           shortName: "Betis",
           tla: "BET",
           crest: "https://crests.football-data.org/10.png",
-          clubColors: "Green / White",
         },
         {
           id: 81,
@@ -85,18 +88,10 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
           shortName: "Barça",
           tla: "FCB",
           crest: "https://crests.football-data.org/81.png",
-          clubColors: "Blue / Red",
         },
       ];
 
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => ({ count: 2, teams: mockTeams }),
-        }),
-      );
+      vi.mocked(invokeVercelApi).mockResolvedValue({ teams: mockTeams });
 
       const result = await FootballDataService.fetchTeamByClubName("FC Barcelona");
 
@@ -109,7 +104,6 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
     });
 
     it("desempata pelo menor comprimento do nome em pontuações iguais", async () => {
-      vi.stubEnv("VITE_FOOTBALL_DATA_API_TOKEN", "test-token");
       const mockTeams = [
         {
           id: 1,
@@ -127,29 +121,17 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
         },
       ];
 
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => ({ count: 2, teams: mockTeams }),
-        }),
-      );
+      vi.mocked(invokeVercelApi).mockResolvedValue({ teams: mockTeams });
 
       const result = await FootballDataService.fetchTeamByClubName("Barcelona");
       expect(result?.id).toBe("2");
       expect(result?.name).toBe("FC Barcelona");
     });
 
-    it("trata HTTP 429 e erros de resposta retornando null de forma resiliente", async () => {
-      vi.stubEnv("VITE_FOOTBALL_DATA_API_TOKEN", "test-token");
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockResolvedValue({
-          ok: false,
-          status: 429,
-        }),
-      );
+    it("trata resource-exhausted (429) e erros da API retornando null de forma resiliente", async () => {
+      vi.mocked(invokeVercelApi).mockRejectedValue({
+        code: "resource-exhausted",
+      });
 
       const result = await FootballDataService.fetchTeamByClubName("Chelsea");
       expect(result).toBeNull();
@@ -276,33 +258,19 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
       expect(fetchTeamSpy).toHaveBeenCalledWith("Inédito FC");
     });
 
-    it("Miss no Firebase NÃO sendo o usuário especial: consulta o catálogo do usuário especial e NUNCA chama a API externa", async () => {
+    it("Miss no Firebase NÃO sendo o usuário especial: consulta o catálogo compartilhado via Cloud Function e NUNCA chama a API externa nem faz leitura cruzada", async () => {
       vi.stubEnv("VITE_SPECIAL_USER_ID", "special-admin-uid");
 
-      const specialCatalogCareer: Career = career({
-        id: "spec-c1",
-        clubName: "Clube Especial",
-        clubData: [
-          season({
-            teams: [
-              {
-                name: "Borussia Dortmund",
-                badge: "https://crests.football-data.org/4.png",
-              },
-            ],
-          }),
-        ],
+      vi.mocked(invokeVercelApi).mockResolvedValue({
+        clubs: {
+          "borussia dortmund": {
+            name: "Borussia Dortmund",
+            badge: "https://crests.football-data.org/4.png",
+          },
+        },
       });
 
-      getDocs.mockImplementation(async (...args: unknown[]) => {
-        const ref = args[0] as { path?: string } | undefined;
-        if (ref?.path?.includes("special-admin-uid")) {
-          return querySnapshot([
-            { id: "spec-c1", data: specialCatalogCareer },
-          ]);
-        }
-        return querySnapshot([]);
-      });
+      getDocs.mockResolvedValue(querySnapshot([]));
 
       const fetchTeamSpy = vi.spyOn(FootballDataService, "fetchTeamByClubName");
 
@@ -312,6 +280,7 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
 
       expect(badge).toBe("https://crests.football-data.org/4.png");
       expect(fetchTeamSpy).not.toHaveBeenCalled();
+      expect(getDocs).toHaveBeenCalledTimes(1);
     });
 
     it("getAvailableClubsWithBadges: retorna lista ordenada e única de clubes que possuem badge", async () => {
@@ -376,48 +345,40 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
       expect(fetchTeamSpy).not.toHaveBeenCalled();
     });
 
-    it("resolveClubColors: extrai cores de carreira legada do usuário especial (criada com API antiga) e associa ao clube", async () => {
+    it("resolveClubColors: extrai cores do catálogo compartilhado via Cloud Function e associa ao clube", async () => {
       vi.stubEnv("VITE_SPECIAL_USER_ID", "special-admin-uid");
 
-      const legacyCareerFromSpecialUser: Career = career({
-        id: "legacy-barca-c1",
-        clubName: "FC Barcelona",
-        teamBadge: "https://crests.football-data.org/81.png",
-        colorsTeams: ["#a50044", "#004d98"],
+      vi.mocked(invokeVercelApi).mockResolvedValue({
+        clubs: {
+          "fc barcelona": {
+            name: "FC Barcelona",
+            badge: "https://crests.football-data.org/81.png",
+            colors: ["#a50044", "#004d98"],
+          },
+        },
       });
 
-      getDocs.mockImplementation(async (...args: unknown[]) => {
-        const ref = args[0] as { path?: string } | undefined;
-        if (ref?.path?.includes("special-admin-uid")) {
-          return querySnapshot([
-            { id: "legacy-barca-c1", data: legacyCareerFromSpecialUser },
-          ]);
-        }
-        return querySnapshot([]);
-      });
+      getDocs.mockResolvedValue(querySnapshot([]));
 
       const colors = await ServiceClubBadges.resolveClubColors("FC Barcelona");
 
       expect(colors).toEqual(["#a50044", "#004d98"]);
     });
 
-    it("resolveClubColors: o usuário especial define a cor 'Real' do clube para todos os usuários", async () => {
+    it("resolveClubColors: o catálogo compartilhado define a cor 'Real' do clube para todos os usuários", async () => {
       vi.stubEnv("VITE_SPECIAL_USER_ID", "special-admin-uid");
 
-      const specialUserCareer: Career = career({
-        id: "spec-c1",
-        clubName: "Real Betis",
-        teamBadge: "https://crests.football-data.org/betis.png",
-        colorsTeams: ["#008000", "#ffffff"],
+      vi.mocked(invokeVercelApi).mockResolvedValue({
+        clubs: {
+          "real betis": {
+            name: "Real Betis",
+            badge: "https://crests.football-data.org/betis.png",
+            colors: ["#008000", "#ffffff"],
+          },
+        },
       });
 
-      getDocs.mockImplementation(async (...args: unknown[]) => {
-        const ref = args[0] as { path?: string } | undefined;
-        if (ref?.path?.includes("special-admin-uid")) {
-          return querySnapshot([{ id: "spec-c1", data: specialUserCareer }]);
-        }
-        return querySnapshot([]);
-      });
+      getDocs.mockResolvedValue(querySnapshot([]));
 
       const colors = await ServiceClubBadges.resolveClubColors("Real Betis");
       expect(colors).toEqual(["#008000", "#ffffff"]);
@@ -426,10 +387,13 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
     it("resolveClubColors: se outro usuário customizar as cores, elas ficam específicas dele sem alterar a cor 'Real' dos demais", async () => {
       vi.stubEnv("VITE_SPECIAL_USER_ID", "special-admin-uid");
 
-      const specialUserCareer: Career = career({
-        id: "spec-c1",
-        clubName: "Real Betis",
-        colorsTeams: ["#008000", "#ffffff"],
+      vi.mocked(invokeVercelApi).mockResolvedValue({
+        clubs: {
+          "real betis": {
+            name: "Real Betis",
+            colors: ["#008000", "#ffffff"],
+          },
+        },
       });
 
       const regularUserCareer: Career = career({
@@ -438,19 +402,15 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
         colorsTeams: ["#800080", "#ffd700"],
       });
 
-      getDocs.mockImplementation(async (...args: unknown[]) => {
-        const ref = args[0] as { path?: string } | undefined;
-        if (ref?.path?.includes("special-admin-uid")) {
-          return querySnapshot([{ id: "spec-c1", data: specialUserCareer }]);
-        }
-        return querySnapshot([{ id: "user-c1", data: regularUserCareer }]);
-      });
+      getDocs.mockResolvedValue(
+        querySnapshot([{ id: "user-c1", data: regularUserCareer }]),
+      );
 
       const colorsForRegularUser = await ServiceClubBadges.resolveClubColors("Real Betis");
       expect(colorsForRegularUser).toEqual(["#800080", "#ffd700"]);
     });
 
-    it("resolveClubColors: primeira seleção de cor do clube se torna a cor 'Real' até o usuário especial definir uma nova", async () => {
+    it("resolveClubColors: primeira seleção de cor do clube se torna a cor 'Real' até o catálogo compartilhado definir uma nova", async () => {
       vi.stubEnv("VITE_SPECIAL_USER_ID", "special-admin-uid");
 
       const firstSelectionCareer: Career = career({
@@ -459,30 +419,23 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
         colorsTeams: ["#ff0000", "#ffffff"],
       });
 
-      getDocs.mockImplementation(async (...args: unknown[]) => {
-        const ref = args[0] as { path?: string } | undefined;
-        if (ref?.path?.includes("special-admin-uid")) {
-          return querySnapshot([]);
-        }
-        return querySnapshot([{ id: "user1-c1", data: firstSelectionCareer }]);
-      });
+      vi.mocked(invokeVercelApi).mockResolvedValue({ clubs: {} });
+      getDocs.mockResolvedValue(
+        querySnapshot([{ id: "user1-c1", data: firstSelectionCareer }]),
+      );
 
       const initialRealColors = await ServiceClubBadges.resolveClubColors("Girona FC");
       expect(initialRealColors).toEqual(["#ff0000", "#ffffff"]);
 
-      const specialUserNewCareer: Career = career({
-        id: "spec-girona",
-        clubName: "Girona FC",
-        colorsTeams: ["#cc0000", "#000066"],
+      vi.mocked(invokeVercelApi).mockResolvedValue({
+        clubs: {
+          "girona fc": {
+            name: "Girona FC",
+            colors: ["#cc0000", "#000066"],
+          },
+        },
       });
-
-      getDocs.mockImplementation(async (...args: unknown[]) => {
-        const ref = args[0] as { path?: string } | undefined;
-        if (ref?.path?.includes("special-admin-uid")) {
-          return querySnapshot([{ id: "spec-girona", data: specialUserNewCareer }]);
-        }
-        return querySnapshot([]);
-      });
+      getDocs.mockResolvedValue(querySnapshot([]));
 
       ServiceClubBadges.clearCache();
       const updatedRealColors = await ServiceClubBadges.resolveClubColors("Girona FC");
@@ -776,7 +729,10 @@ describe("Unificação da API de Badges, Cores Manuais e Modal de Carreira", () 
         fireEvent.click(submitBtn);
       });
 
-      expect(uploadSpy).toHaveBeenCalledWith(fakeFile);
+      expect(uploadSpy).toHaveBeenCalledWith(fakeFile, {
+        purpose: "careerBadge",
+        careerId: "edit-2",
+      });
       expect(editCareerSpy).toHaveBeenCalledWith(
         "edit-2",
         ["#004d98", "#a50044"],

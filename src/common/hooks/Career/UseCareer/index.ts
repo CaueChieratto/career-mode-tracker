@@ -186,31 +186,38 @@ function startSharedSubscription(): void {
 
   const subscribeUserCareers = (uid: string) => {
     setStoreState({ loading: true, error: null, activeUid: uid });
-    unsubscribeCareers = ServiceCareer.getAll(
-      (data) => {
-        const { mergedCareers, seasonsToRefresh } =
-          mergeIncomingCareersWithHydratedState(data, storeState.careers);
-        setStoreState({
-          careers: mergedCareers,
-          loading: false,
-          error: null,
-          hydrationByCareer: buildHydrationMap(mergedCareers),
-        });
-        for (const item of seasonsToRefresh) {
-          void ensureSeasonHydrated(item.careerId, item.seasonId, {
-            force: true,
-            includeAcademy: item.includeAcademy,
-            silent: true,
-          }).catch(() => {});
-        }
-      },
-      (error) => {
-        setStoreState({
-          loading: false,
-          error,
-        });
-      },
-    );
+    try {
+      unsubscribeCareers = ServiceCareer.getAll(
+        (data) => {
+          const { mergedCareers, seasonsToRefresh } =
+            mergeIncomingCareersWithHydratedState(data, storeState.careers);
+          setStoreState({
+            careers: mergedCareers,
+            loading: false,
+            error: null,
+            hydrationByCareer: buildHydrationMap(mergedCareers),
+          });
+          for (const item of seasonsToRefresh) {
+            void ensureSeasonHydrated(item.careerId, item.seasonId, {
+              force: true,
+              includeAcademy: item.includeAcademy,
+              silent: true,
+            }).catch(() => {});
+          }
+        },
+        (error) => {
+          setStoreState({
+            loading: false,
+            error,
+          });
+        },
+      );
+    } catch (error) {
+      setStoreState({
+        loading: false,
+        error: error instanceof Error ? error : new Error(String(error)),
+      });
+    }
   };
 
   try {
@@ -355,7 +362,7 @@ export const ensureSeasonHydrated = async (
 
 export const ensureCareerHydrated = async (
   careerId: string,
-  options?: { includeAcademy?: boolean; force?: boolean },
+  options?: { includeAcademy?: boolean; force?: boolean; silent?: boolean },
 ): Promise<Career | undefined> => {
   const uid = storeState.activeUid ?? auth.currentUser?.uid;
   const targetCareer = storeState.careers.find((c) => c.id === careerId);
@@ -370,20 +377,22 @@ export const ensureCareerHydrated = async (
   }
 
   const startEpoch = storeHydrationEpoch;
-  const hydratingMap: Record<string, SeasonHydrationStatus> = {
-    ...(storeState.hydrationByCareer[careerId] || {}),
-  };
-  for (const s of targetCareer.clubData || []) {
-    if (options?.force || !isSeasonHydratedInMemory(s, includeAcademy)) {
-      hydratingMap[s.id] = "hydrating";
+  if (!options?.silent) {
+    const hydratingMap: Record<string, SeasonHydrationStatus> = {
+      ...(storeState.hydrationByCareer[careerId] || {}),
+    };
+    for (const s of targetCareer.clubData || []) {
+      if (options?.force || !isSeasonHydratedInMemory(s, includeAcademy)) {
+        hydratingMap[s.id] = "hydrating";
+      }
     }
+    setStoreState({
+      hydrationByCareer: {
+        ...storeState.hydrationByCareer,
+        [careerId]: hydratingMap,
+      },
+    });
   }
-  setStoreState({
-    hydrationByCareer: {
-      ...storeState.hydrationByCareer,
-      [careerId]: hydratingMap,
-    },
-  });
 
   try {
     const hydratedCareer = await hydrateCareerOnDemand(uid, targetCareer, {
@@ -415,19 +424,21 @@ export const ensureCareerHydrated = async (
     });
     return hydratedCareer;
   } catch (error) {
-    const errMap: Record<string, SeasonHydrationStatus> = {
-      ...(storeState.hydrationByCareer[careerId] || {}),
-    };
-    for (const s of targetCareer.clubData || []) {
-      if (errMap[s.id] === "hydrating") errMap[s.id] = "error";
+    if (!options?.silent) {
+      const errMap: Record<string, SeasonHydrationStatus> = {
+        ...(storeState.hydrationByCareer[careerId] || {}),
+      };
+      for (const s of targetCareer.clubData || []) {
+        if (errMap[s.id] === "hydrating") errMap[s.id] = "error";
+      }
+      setStoreState({
+        error: error instanceof Error ? error : new Error(String(error)),
+        hydrationByCareer: {
+          ...storeState.hydrationByCareer,
+          [careerId]: errMap,
+        },
+      });
     }
-    setStoreState({
-      error: error instanceof Error ? error : new Error(String(error)),
-      hydrationByCareer: {
-        ...storeState.hydrationByCareer,
-        [careerId]: errMap,
-      },
-    });
     throw error;
   }
 };

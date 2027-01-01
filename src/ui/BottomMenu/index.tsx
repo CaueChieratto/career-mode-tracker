@@ -1,11 +1,14 @@
 import { LuSun } from "react-icons/lu";
 import Styles from "./BottomMenu.module.css";
-import { FiMoon } from "react-icons/fi";
+import { FiLogOut, FiMoon } from "react-icons/fi";
 import { BsQuestionCircle } from "react-icons/bs";
 import { useTheme } from "../../contexts/LightThemeContext";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { matchPath, useLocation, useNavigate, useParams } from "react-router-dom";
 import { FaPeopleArrows } from "react-icons/fa";
 import { IoColorPalette } from "react-icons/io5";
+import { useOptionalAuth } from "../../common/contexts/AuthContext";
+import { AuthService } from "../../common/services/Auth/AuthService";
+import { toast } from "../../common/services/ToastService";
 
 type BottomMenuProps = {
   noHavePlayers?: boolean;
@@ -22,6 +25,7 @@ const BottomMenu = ({
 }: BottomMenuProps) => {
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const authState = useOptionalAuth();
   const {
     careerId: paramCareerId,
     seasonId,
@@ -31,6 +35,9 @@ const BottomMenu = ({
 
   const effectivePlayerId = propPlayerId ?? paramPlayerId;
   const effectiveCareerId = propCareerId ?? paramCareerId;
+  const isCareersPageRoute = Boolean(
+    matchPath({ path: "/CareersPage", end: true }, location.pathname),
+  );
 
   const compareClick = () => {
     if (!effectiveCareerId) return;
@@ -46,25 +53,80 @@ const BottomMenu = ({
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await AuthService.logout();
+      navigate("/", { replace: true });
+    } catch {
+      toast.error("Não foi possível encerrar a sessão. Tente novamente.");
+    }
+  };
+
   return (
     <div className={Styles.background}>
-      <div className={Styles.container}>
-        <div>
+      <nav className={Styles.container} aria-label="Menu inferior">
+        <button
+          type="button"
+          className={Styles.iconButton}
+          onClick={toggleTheme}
+          aria-label={
+            theme === "light" ? "Ativar modo escuro" : "Ativar modo claro"
+          }
+          title={theme === "light" ? "Ativar modo escuro" : "Ativar modo claro"}
+        >
           {theme === "light" ? (
-            <LuSun size={30} onClick={toggleTheme} />
+            <LuSun size={30} aria-hidden="true" />
           ) : (
-            <FiMoon size={30} onClick={toggleTheme} />
+            <FiMoon size={30} aria-hidden="true" />
           )}
-        </div>
+        </button>
 
-        {!noHavePlayers && <FaPeopleArrows size={30} onClick={compareClick} />}
-
-        {changeClubColor && (
-          <IoColorPalette size={30} onClick={changeClubColor} />
+        {!noHavePlayers && (
+          <button
+            type="button"
+            className={Styles.iconButton}
+            onClick={compareClick}
+            aria-label="Comparar jogadores"
+            title="Comparar jogadores"
+          >
+            <FaPeopleArrows size={30} aria-hidden="true" />
+          </button>
         )}
 
-        <BsQuestionCircle size={30} onClick={() => navigate("/tutorial")} />
-      </div>
+        {changeClubColor && (
+          <button
+            type="button"
+            className={Styles.iconButton}
+            onClick={changeClubColor}
+            aria-label="Alterar cor do clube"
+            title="Alterar cor do clube"
+          >
+            <IoColorPalette size={30} aria-hidden="true" />
+          </button>
+        )}
+
+        <button
+          type="button"
+          className={Styles.iconButton}
+          onClick={() => navigate("/tutorial")}
+          aria-label="Abrir tutorial"
+          title="Abrir tutorial"
+        >
+          <BsQuestionCircle size={30} aria-hidden="true" />
+        </button>
+
+        {authState?.isAuthenticated && isCareersPageRoute && (
+          <button
+            type="button"
+            className={Styles.iconButton}
+            onClick={handleLogout}
+            aria-label="Sair da conta"
+            title="Sair da conta"
+          >
+            <FiLogOut size={28} aria-hidden="true" />
+          </button>
+        )}
+      </nav>
     </div>
   );
 };

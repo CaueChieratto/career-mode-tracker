@@ -12,6 +12,7 @@ import { useModalManager } from "../../../../common/hooks/Modal/UseModalManager"
 import { Career } from "../../../../common/interfaces/Career";
 import { toast } from "../../../../common/services/ToastService";
 import { OverflowText } from "../../../../components/OverflowText";
+import { AcademyService } from "../../../Academy/layouts/AcademyContent/services/AcademyService";
 
 export type AddSeasonsProps = {
   careerId?: string;
@@ -26,8 +27,16 @@ const AddSeasons = ({
   loadingCareers,
   onClose,
 }: AddSeasonsProps = {}) => {
-  const { loading, career, clubColor, darkClubColor, handleAddSeason, goBack } =
-    useAddSeasons({ careerId, careers, loadingCareers, onClose });
+  const {
+    loading,
+    career,
+    clubColor,
+    darkClubColor,
+    handleAddSeason,
+    goBack,
+    ensureSeasonHydrated,
+    ensureCareerHydrated,
+  } = useAddSeasons({ careerId, careers, loadingCareers, onClose });
 
   const { activeModal } = useModalManager();
   const hasNotifiedMissingCareerRef = useRef(false);
@@ -37,6 +46,38 @@ const AddSeasons = ({
   useEffect(() => {
     setBadgeError(false);
   }, [career?.id, career?.teamBadge]);
+
+  useEffect(() => {
+    if (!career?.id) return;
+
+    // Enquanto o usuário visualiza e escolhe a temporada em AddSeasons,
+    // aquece os chunks e pré-hidrata silenciosamente as temporadas + Base da carreira.
+    void import("../../../../ui/modals/SeasonConfigs").catch(() => {});
+    void import("../../../Academy").catch(() => {});
+    void import("../../../Match").catch(() => {});
+
+    const seasons = career.clubData || [];
+    if (seasons.length > 0) {
+      const latestSeason = seasons.reduce((latest, current) =>
+        current.seasonNumber > latest.seasonNumber ? current : latest,
+      );
+      if (latestSeason?.id && typeof ensureSeasonHydrated === "function") {
+        void ensureSeasonHydrated(career.id, latestSeason.id, {
+          silent: true,
+        }).catch(() => {});
+      }
+      if (typeof ensureCareerHydrated === "function") {
+        void ensureCareerHydrated(career.id, {
+          includeAcademy: false,
+          silent: true,
+        }).catch(() => {});
+      }
+      void AcademyService.preloadAcademy(
+        career.id,
+        seasons.map((s) => s.id).filter(Boolean),
+      ).catch(() => {});
+    }
+  }, [career?.id, career?.clubData, ensureSeasonHydrated, ensureCareerHydrated]);
 
   useEffect(() => {
     if (!loading && !career && !hasNotifiedMissingCareerRef.current) {

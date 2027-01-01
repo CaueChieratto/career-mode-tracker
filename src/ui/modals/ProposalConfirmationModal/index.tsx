@@ -17,6 +17,7 @@ import { resolveSeasonDate } from "../../../common/services/ServicePlayers/helpe
 import { leaguesByContinent } from "../../../common/utils/league";
 import { lockBodyScroll } from "../../../common/utils/bodyScrollLock";
 import { toast } from "../../../common/services/ToastService";
+import { validateShortDate } from "../../../common/validators";
 import {
   getPlayerOriginalContractYears,
   calculateContractUntilFromYears,
@@ -148,21 +149,12 @@ export const ProposalConfirmationModal: React.FC<
       return;
     }
 
-    const [dayStr, monthStr] = agreementDateInput.split("/");
-    const day = parseInt(dayStr, 10);
-    const month = parseInt(monthStr, 10);
-
-    if (
-      isNaN(day) ||
-      day < 1 ||
-      day > 31 ||
-      isNaN(month) ||
-      month < 1 ||
-      month > 12
-    ) {
-      toast.warning(
-        "Data inválida. Informe um dia entre 01-31 e mês entre 01-12.",
-      );
+    const shortDateRes = validateShortDate(agreementDateInput, {
+      required: true,
+      label: "Data do acordo",
+    });
+    if (!shortDateRes.valid) {
+      toast.warning(shortDateRes.error!);
       return;
     }
 

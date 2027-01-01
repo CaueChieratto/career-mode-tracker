@@ -170,7 +170,7 @@ it("savePlayerMatchStats grava titular/substituto em subcoleções; repetir mant
   });
   expect(await read(matchPath())).toHaveProperty("playerStats");
 });
-it("falha transitória na contraparte é atômica e nova tentativa grava ambas as estatísticas", async () => {
+it("falha na contraparte aborta atomicamente e retry explícito ou recuperação transitória grava ambas as estatísticas", async () => {
   await seedCareer();
   await put(matchPath(), match());
   const args = {
@@ -183,9 +183,14 @@ it("falha transitória na contraparte é atômica e nova tentativa grava ambas a
     formValues: { minutesPlayed: "60", substituteIn: "Bia" },
     booleanValues: {},
   };
-  failOnce("setDoc", "/playerStats/p2");
+
+  // 1. Erro não-retentável em tentativa única aborta atomicamente (zero estado parcial) e retry explícito conclui
+  failOnce("setDoc", "/playerStats/p2", "before", "permission-denied");
   await expect(savePlayerMatchStats(args)).rejects.toThrow("Injected");
   expect(await list(matchPath() + "/playerStats")).toEqual([]);
+
+  // 2. Erro transitório ('unavailable') dentro do limite de maxAttempts: 5 recupera automaticamente de forma atômica
+  failOnce("setDoc", "/playerStats/p2", "before", "unavailable");
   await savePlayerMatchStats(args);
   expect(await list(matchPath() + "/playerStats")).toEqual([
     expect.objectContaining({ playerId: "p1", minutesPlayed: 60 }),

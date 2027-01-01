@@ -2,6 +2,7 @@ import { useState, ChangeEvent, FormEvent } from "react";
 import { CloudinaryService } from "../../../../../common/services/CloudinaryService";
 import { CareerBadgeService } from "../../services/CareerBadgeService";
 import { toast } from "../../../../../common/services/ToastService";
+import { validateImageFile } from "../../../../../common/validators";
 
 type UseAddBadgeProps = {
   careerId: string;
@@ -26,6 +27,11 @@ export const useAddBadge = ({
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
+      const fileRes = validateImageFile(selectedFile, { required: true });
+      if (!fileRes.valid) {
+        setError(fileRes.error || "Imagem inválida.");
+        return;
+      }
       setFile(selectedFile);
       setPreview(URL.createObjectURL(selectedFile));
       setError(null);
@@ -34,28 +40,36 @@ export const useAddBadge = ({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!file) {
-      setError("Por favor, selecione uma imagem.");
+    const fileRes = validateImageFile(file, { required: true });
+    if (!fileRes.valid || !file) {
+      setError(fileRes.error || "Por favor, selecione uma imagem.");
       return;
     }
 
+    let uploadedImageUrl: string | undefined;
     try {
       setIsLoading(true);
       setError(null);
 
-      const imageUrl = await CloudinaryService.uploadImage(file);
+      uploadedImageUrl = await CloudinaryService.uploadImage(file, {
+        purpose: "teamBadge",
+        careerId,
+      });
 
       await CareerBadgeService.updateTeamBadge({
         careerId,
         seasonId,
         teamName,
-        imageUrl,
+        imageUrl: uploadedImageUrl,
       });
 
       toast.success("Escudo atualizado com sucesso!");
       if (onSuccess) onSuccess();
       closeModal();
     } catch (err) {
+      if (uploadedImageUrl) {
+        await CloudinaryService.cleanupFailedUploadByUrl(uploadedImageUrl);
+      }
       setError(
         err instanceof Error
           ? err.message

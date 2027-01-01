@@ -14,7 +14,19 @@ const TransferInfo = ({
   players,
   onClick,
 }: TransferInfoProps) => (
-  <div className={Styles.infos} onClick={onClick}>
+  <div
+    className={Styles.infos}
+    role="button"
+    tabIndex={0}
+    aria-label={title}
+    onClick={onClick}
+    onKeyDown={(e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onClick();
+      }
+    }}
+  >
     <div className={Styles.container} style={{ color }}>
       <h2 className={Styles.h2}>{title}</h2>
       <div className={Styles.icon}>

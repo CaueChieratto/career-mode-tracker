@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { toast } from "../../../../../common/services/ToastService";
+import { validateImageFile } from "../../../../../common/validators";
 
 export const useFilePicker = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -19,13 +20,18 @@ export const useFilePicker = () => {
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0] ?? null;
 
-    if (selectedFile && selectedFile.type.startsWith("image/")) {
+    if (!selectedFile) {
+      setFile(null);
+      return;
+    }
+
+    const result = validateImageFile(selectedFile, { required: true });
+    if (result.valid) {
       setFile(selectedFile);
     } else {
       setFile(null);
-      if (selectedFile) {
-        toast.warning("Por favor, selecione uma imagem válida.");
-      }
+      e.target.value = "";
+      toast.warning(result.error || "Por favor, selecione uma imagem válida.");
     }
   };
 

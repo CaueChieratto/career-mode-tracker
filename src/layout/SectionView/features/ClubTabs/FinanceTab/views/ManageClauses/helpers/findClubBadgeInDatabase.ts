@@ -78,26 +78,21 @@ export const findClubBadgeInDatabase = async (
     // Ignora eventuais falhas transitórias de conexão ou autenticação
   }
 
-  // 3. Busca no perfil especial (VITE_SPECIAL_USER_ID) via ServiceMatches (mesmo local de AddMatches, sem API)
+  // 3. Busca no catálogo compartilhado via ServiceMatches (Cloud Function, sem leitura cruzada no Firestore)
   try {
-    const specialUserId = import.meta.env.VITE_SPECIAL_USER_ID;
-    if (specialUserId) {
-      const teamFromSpecial =
-        await ServiceMatches.findTeamInSpecialUserCareers(
-          specialUserId,
-          clubName,
-        );
-      if (teamFromSpecial?.badge) {
-        return teamFromSpecial.badge;
-      }
-      const badgeFromSpecial =
-        await ServiceMatches.findBadgeInSpecialUserCareers(
-          specialUserId,
-          clubName,
-        );
-      if (badgeFromSpecial) {
-        return badgeFromSpecial;
-      }
+    const teamFromShared = await ServiceMatches.findTeamInSpecialUserCareers(
+      "",
+      clubName,
+    );
+    if (teamFromShared?.badge) {
+      return teamFromShared.badge;
+    }
+    const badgeFromShared = await ServiceMatches.findBadgeInSpecialUserCareers(
+      "",
+      clubName,
+    );
+    if (badgeFromShared) {
+      return badgeFromShared;
     }
   } catch {
     // Continua

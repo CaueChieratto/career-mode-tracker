@@ -5,6 +5,7 @@ import {
   compareAcademyDates,
   extractDateInfo,
 } from "../../../../../FeedItem/helpers/extractDateInfo";
+import { getSeasonStartYear } from "../../../../../../../../../../common/utils/Date";
 
 export const buildChartData = (
   player: PlayerData | undefined | null,
@@ -20,9 +21,7 @@ export const buildChartData = (
   if (history.length === 0) return [];
 
   const isEurope = isEuropeanSeason(career);
-  const fallbackYear = career.createdAt
-    ? new Date(career.createdAt).getFullYear()
-    : new Date().getFullYear();
+  const fallbackYear = getSeasonStartYear(career?.createdAt, 1);
 
   const sortedHistory = [...history].sort((a, b) =>
     compareAcademyDates(a.date, b.date, isEurope, fallbackYear),

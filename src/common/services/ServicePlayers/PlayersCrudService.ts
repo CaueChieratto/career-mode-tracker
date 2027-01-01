@@ -20,6 +20,7 @@ import {
   parsePlayerDocData,
 } from "./helpers/getPlayersBySeason";
 import { sanitizeFirestoreData } from "../../utils/sanitizeFirestore";
+import { assertValidPlayerInput } from "../../validators";
 
 export const PlayersCrudService = {
   getPlayersBySeason,
@@ -31,6 +32,7 @@ export const PlayersCrudService = {
     globalId?: string,
   ): Promise<Players> => {
     const user = requireAuth();
+    assertValidPlayerInput(player);
     const career = await getCareerById(user.uid, careerId);
 
     let existingPlayerId: string | null = globalId || null;
@@ -116,6 +118,7 @@ export const PlayersCrudService = {
     updatedPlayer: Partial<Players>,
   ): Promise<void> => {
     const user = requireAuth();
+    assertValidPlayerInput(updatedPlayer);
     const playerRef = doc(
       db,
       `users/${user.uid}/careers/${careerId}/seasons/${seasonId}/players`,

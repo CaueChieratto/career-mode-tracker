@@ -2,6 +2,8 @@ import { collection, getDocs } from "firebase/firestore";
 import { Career } from "../../interfaces/Career";
 import { Teams } from "../../interfaces/Teams";
 import { auth, db } from "../Firebase";
+import { invokeVercelApi } from "../VercelApiClient";
+import { isSpecialUserUid } from "../Auth/specialUser";
 import { FootballDataService } from "../FootballDataService";
 import { isClubNameMatch } from "../../helpers/clubMatching";
 
@@ -252,13 +254,78 @@ export const ServiceClubBadges = (() => {
     { careers: Career[]; cachedAt: number }
   >();
   const inFlightUserCareers = new Map<string, Promise<Career[]>>();
-  const specialCareersCache = new Map<
-    string,
-    { careers: Career[]; cachedAt: number }
-  >();
-  const inFlightSpecialCareers = new Map<string, Promise<Career[]>>();
+  let sharedCatalogCache: {
+    clubs: Record<string, ClubCatalogItem>;
+    cachedAt: number;
+  } | null = null;
+  let inFlightSharedCatalog: Promise<Record<string, ClubCatalogItem>> | null =
+    null;
   let userCacheEpoch = 0;
   let specialCacheEpoch = 0;
+
+  const findTeamInCatalog = (
+    catalog: Record<string, ClubCatalogItem>,
+    teamName: string,
+  ): Teams | null => {
+    const target = normalizeClubKey(teamName);
+    if (!target) return null;
+
+    const exact = catalog[target];
+    if (exact) {
+      return {
+        name: exact.name,
+        badge: exact.badge || "",
+        colors: exact.colors,
+      };
+    }
+
+    for (const item of Object.values(catalog)) {
+      if (item.name && isClubNameMatch(item.name, teamName)) {
+        return {
+          name: item.name,
+          badge: item.badge || "",
+          colors: item.colors,
+        };
+      }
+    }
+
+    return null;
+  };
+
+  const fetchSharedCatalog = async (): Promise<
+    Record<string, ClubCatalogItem>
+  > => {
+    if (
+      sharedCatalogCache &&
+      Date.now() - sharedCatalogCache.cachedAt < CACHE_TTL_MS
+    ) {
+      return sharedCatalogCache.clubs;
+    }
+
+    if (inFlightSharedCatalog) return inFlightSharedCatalog;
+
+    const startEpoch = specialCacheEpoch;
+    const promise = (async () => {
+      const data = await invokeVercelApi<{
+        clubs?: Record<string, ClubCatalogItem>;
+      }>("/api/shared-club-catalog", {});
+      const clubs = data?.clubs;
+      if (!clubs || typeof clubs !== "object") {
+        throw new Error("Resposta inválida do catálogo compartilhado");
+      }
+      if (startEpoch === specialCacheEpoch) {
+        sharedCatalogCache = { clubs, cachedAt: Date.now() };
+      }
+      return clubs;
+    })().finally(() => {
+      if (inFlightSharedCatalog === promise) {
+        inFlightSharedCatalog = null;
+      }
+    });
+
+    inFlightSharedCatalog = promise;
+    return promise;
+  };
 
   const fetchCareersList = async (
     uid: string,
@@ -300,8 +367,8 @@ export const ServiceClubBadges = (() => {
       specialCacheEpoch += 1;
       userCareersCache.delete(uid);
       inFlightUserCareers.delete(uid);
-      specialCareersCache.delete(uid);
-      inFlightSpecialCareers.delete(uid);
+      sharedCatalogCache = null;
+      inFlightSharedCatalog = null;
     } else {
       userCareersCache.clear();
       inFlightUserCareers.clear();
@@ -313,8 +380,8 @@ export const ServiceClubBadges = (() => {
     specialCacheEpoch += 1;
     userCareersCache.clear();
     inFlightUserCareers.clear();
-    specialCareersCache.clear();
-    inFlightSpecialCareers.clear();
+    sharedCatalogCache = null;
+    inFlightSharedCatalog = null;
   },
 
   findTeamAcrossUserCareers: async (
@@ -334,21 +401,15 @@ export const ServiceClubBadges = (() => {
   },
 
   findTeamInSpecialUserCareers: async (
-    specialUserId: string,
+    _specialUserId: string,
     teamName: string,
   ): Promise<Teams | null> => {
-    if (!specialUserId || !teamName || !teamName.trim()) {
+    if (!teamName || !teamName.trim()) {
       return null;
     }
 
-    const careers = await fetchCareersList(
-      specialUserId,
-      specialCareersCache,
-      inFlightSpecialCareers,
-      () => specialCacheEpoch,
-    );
-
-    return extractTeamFromCareers(careers, teamName);
+    const catalog = await fetchSharedCatalog();
+    return findTeamInCatalog(catalog, teamName);
   },
 
   getAvailableClubsCatalog: async (): Promise<
@@ -356,24 +417,22 @@ export const ServiceClubBadges = (() => {
   > => {
     const catalogMap = new Map<string, ClubCatalogItem>();
 
-    const specialUserId = import.meta.env.VITE_SPECIAL_USER_ID;
     const currentUser = auth.currentUser;
-    const isSpecialUser = Boolean(
-      currentUser?.uid && specialUserId && currentUser.uid === specialUserId,
-    );
+    const isSpecialUser = isSpecialUserUid(currentUser?.uid);
 
-    // 1. Carrega o catálogo do usuário especial primeiro (define a cor "Real" de referência e badges)
-    if (specialUserId && !isSpecialUser) {
+    // 1. Carrega o catálogo compartilhado via Cloud Function (define a cor "Real" de referência e badges)
+    if (currentUser && !isSpecialUser) {
       try {
-        const careers = await fetchCareersList(
-          specialUserId,
-          specialCareersCache,
-          inFlightSpecialCareers,
-          () => specialCacheEpoch,
-        );
-        collectClubsCatalogFromCareers(careers, catalogMap, true);
+        const sharedCatalog = await fetchSharedCatalog();
+        for (const [key, item] of Object.entries(sharedCatalog)) {
+          catalogMap.set(key, {
+            name: item.name,
+            badge: item.badge || "",
+            colors: item.colors,
+          });
+        }
       } catch (err) {
-        console.warn("Erro ao buscar catálogo do usuário especial:", err);
+        console.warn("Erro ao buscar catálogo compartilhado:", err);
       }
     }
 
@@ -425,24 +484,23 @@ export const ServiceClubBadges = (() => {
       }
     }
 
-    const specialUserId = import.meta.env.VITE_SPECIAL_USER_ID;
-    const currentUid = currentUser?.uid;
-    const isSpecialUser = Boolean(
-      currentUid && specialUserId && currentUid === specialUserId,
-    );
+    const isSpecialUser = isSpecialUserUid(currentUser?.uid);
 
     if (isSpecialUser) {
       const apiTeam = await FootballDataService.fetchTeamByClubName(clubName);
       return apiTeam?.badge || "";
     }
 
-    if (specialUserId) {
-      const fromSpecial =
-        await ServiceClubBadges.findTeamInSpecialUserCareers(
-          specialUserId,
+    if (currentUser) {
+      try {
+        const fromShared = await ServiceClubBadges.findTeamInSpecialUserCareers(
+          "",
           clubName,
         );
-      return fromSpecial?.badge || "";
+        return fromShared?.badge || "";
+      } catch (err) {
+        console.warn("Erro ao buscar escudo no catálogo compartilhado:", err);
+      }
     }
 
     return "";
@@ -454,10 +512,7 @@ export const ServiceClubBadges = (() => {
     }
 
     const currentUser = auth.currentUser;
-    const specialUserId = import.meta.env.VITE_SPECIAL_USER_ID;
-    const isSpecialUser = Boolean(
-      currentUser?.uid && specialUserId && currentUser.uid === specialUserId,
-    );
+    const isSpecialUser = isSpecialUserUid(currentUser?.uid);
 
     // 1. Busca no histórico do usuário atual
     let userTeam: Teams | null = null;
@@ -469,16 +524,16 @@ export const ServiceClubBadges = (() => {
       }
     }
 
-    // 2. Busca no catálogo do usuário especial (que define a cor "Real")
+    // 2. Busca no catálogo compartilhado via Cloud Function (que define a cor "Real")
     let specialTeam: Teams | null = null;
-    if (specialUserId && !isSpecialUser) {
+    if (currentUser && !isSpecialUser) {
       try {
         specialTeam = await ServiceClubBadges.findTeamInSpecialUserCareers(
-          specialUserId,
+          "",
           clubName,
         );
       } catch (err) {
-        console.warn("Erro ao buscar clube no catálogo especial:", err);
+        console.warn("Erro ao buscar clube no catálogo compartilhado:", err);
       }
     }
 

@@ -36,6 +36,7 @@ interface CachedSeasonEntry {
 }
 
 const listCareersCache = new Map<string, CachedCareerEntry>();
+const hydratedCareerIds = new Set<string>();
 const seasonHydrationCache = new Map<string, CachedSeasonEntry>();
 const inFlightSeasonPromises = new Map<string, Promise<ClubData>>();
 const seasonInvalidationEpochs = new Map<string, number>();
@@ -66,6 +67,7 @@ const isSeasonObjectHydrated = (
 export const clearGettersCache = (): void => {
   globalCacheEpoch += 1;
   listCareersCache.clear();
+  hydratedCareerIds.clear();
   seasonHydrationCache.clear();
   inFlightSeasonPromises.clear();
   lastCacheUid = null;
@@ -76,6 +78,7 @@ export const invalidateSeasonCache = (
   seasonId?: string,
 ): void => {
   listCareersCache.delete(careerId);
+  hydratedCareerIds.delete(careerId);
   if (seasonId) {
     const epochKey = `${careerId}:${seasonId}`;
     seasonInvalidationEpochs.set(
@@ -120,6 +123,14 @@ export const updateCachedCareer = (career: Career): void => {
       updatedAt: career.updatedAt,
       career,
     });
+    const allSeasonsHydrated =
+      !career.clubData ||
+      career.clubData.every(
+        (s) => Boolean(s?.id) && isSeasonObjectHydrated(s, false),
+      );
+    if (!allSeasonsHydrated) {
+      hydratedCareerIds.delete(career.id);
+    }
     if (uid && Array.isArray(career.clubData)) {
       for (const s of career.clubData) {
         if (s?.id && isSeasonObjectHydrated(s, false)) {
@@ -313,6 +324,7 @@ export const getAllCareers = (
 ) => {
   if (lastCacheUid !== null && lastCacheUid !== uid) {
     listCareersCache.clear();
+    hydratedCareerIds.clear();
     seasonHydrationCache.clear();
     inFlightSeasonPromises.clear();
   }
@@ -348,22 +360,21 @@ export const getAllCareers = (
         });
 
         const cachedCareer = listCareersCache.get(career.id);
+        const expectedUpdatedAt = career.updatedAt ?? "__no_updated_at__";
         const mergedClubData = uniqueClubData.map((season) => {
           const cachedSeason = seasonHydrationCache.get(
             getSeasonCacheKey(uid, career.id, season.id),
           );
           if (
             cachedSeason &&
-            career.updatedAt !== undefined &&
-            cachedSeason.careerUpdatedAt === career.updatedAt
+            cachedSeason.careerUpdatedAt === expectedUpdatedAt
           ) {
             return cachedSeason.season;
           }
           if (
             cachedCareer &&
             (!cachedCareer.uid || cachedCareer.uid === uid) &&
-            career.updatedAt !== undefined &&
-            cachedCareer.updatedAt === career.updatedAt
+            cachedCareer.updatedAt === expectedUpdatedAt
           ) {
             const fromCareerCache = cachedCareer.career.clubData?.find(
               (cs) => cs.id === season.id,
@@ -419,7 +430,7 @@ export const getCareerById = async (
   // Preserve the persisted payload separately from the hydrated view for metadata writes.
   onReadStoredSeasons?.(careerData.clubData || []);
 
-  if (careerData.updatedAt && !failOnHydrationError) {
+  if (careerData.updatedAt && !failOnHydrationError && hydratedCareerIds.has(careerId)) {
     const cached = listCareersCache.get(careerId);
     if (
       cached &&
@@ -453,12 +464,24 @@ export const getCareerById = async (
     );
   }
 
-  if (careerData.updatedAt && !failOnHydrationError && !hadHydrationError) {
+  if (!failOnHydrationError && !hadHydrationError) {
+    const cacheStamp = careerData.updatedAt ?? "__no_updated_at__";
+    hydratedCareerIds.add(careerId);
     listCareersCache.set(careerId, {
       uid,
-      updatedAt: careerData.updatedAt,
+      updatedAt: cacheStamp,
       career: careerData,
     });
+    for (const hydratedSeason of careerData.clubData || []) {
+      if (hydratedSeason?.id && isSeasonObjectHydrated(hydratedSeason, false)) {
+        seasonHydrationCache.set(getSeasonCacheKey(uid, careerId, hydratedSeason.id), {
+          uid,
+          careerUpdatedAt: cacheStamp,
+          includeAcademy: Array.isArray(hydratedSeason.academyPlayers),
+          season: hydratedSeason,
+        });
+      }
+    }
   }
 
   return careerData;

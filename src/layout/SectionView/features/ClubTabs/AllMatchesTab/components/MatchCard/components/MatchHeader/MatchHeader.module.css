@@ -42,6 +42,11 @@
 .copy,
 .edit {
   display: flex;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
 }
 
 .copy {

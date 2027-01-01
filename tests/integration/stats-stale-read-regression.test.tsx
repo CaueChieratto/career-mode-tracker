@@ -208,7 +208,7 @@ it("[T2] salvar estatisticas de um jogador com snapshot antigo nao deve regredir
   });
 });
 
-it("[T3] salvar formacao com array incompleto nao deve esconder jogador (versao 1 + pai x subcolecao)", async () => {
+it("[T3] salvar formacao transacional com array incompleto nao deve esconder jogador (versao 1 + pai x subcolecao)", async () => {
   await seedFresh();
   const staleMissingC = [
     stat({ playerId: "A", goals: 1, assists: 0, rating: 7 }),
@@ -216,7 +216,7 @@ it("[T3] salvar formacao com array incompleto nao deve esconder jogador (versao 
   ];
   const lineup = lineupFor(["A", "B", "C"]);
   const upd = buildLineupStatsUpdate(lineup, staleMissingC);
-  await ServiceLineup.saveLineupToMatch(
+  await ServiceLineup.saveLineupTransactional(
     "c1",
     "s1",
     "m1",

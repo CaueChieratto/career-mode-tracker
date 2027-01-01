@@ -6,6 +6,7 @@ import { Career } from "../../../../../../../../common/interfaces/Career";
 import { extractDateInfo } from "../../helpers/extractDateInfo";
 import { formatFeedText } from "../../helpers/formatFeedText";
 import { FeedEvent } from "../../types/FeedEvent";
+import { getSeasonStartYear } from "../../../../../../../../common/utils/Date";
 
 type ExtendedFeedEvent = FeedEvent & { _matchIndex?: number };
 
@@ -19,10 +20,7 @@ export const useAcademyFeed = (
     const isEurope = isEuropeanSeason(career);
     const academyNickname = career.academy!.nickname;
     const academyName = career.academy!.name;
-    const careerStartYear =
-      career && career.createdAt
-        ? new Date(career.createdAt).getFullYear()
-        : new Date().getFullYear();
+    const careerStartYear = getSeasonStartYear(career?.createdAt, 1);
 
     const getSeasonString = (year: number, month: number) => {
       let eventBaseYear = year;

@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { PlayerModal } from "../layout/SectionView/features/ClubTabs/SquadTab/elements/SquadElements/Section/ui/PlayerModal";
+import { ServiceProposals } from "../common/services/ServiceProposals";
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
   useParams: () => ({ careerId: "c1", seasonId: "s1" }),
+}));
+
+vi.mock("../common/services/ServiceProposals", () => ({
+  ServiceProposals: {
+    createProposal: vi.fn().mockResolvedValue({ id: "prop_renew_1" }),
+  },
 }));
 
 vi.mock("../common/hooks/Colors/UseClubColors", () => ({
@@ -21,6 +28,9 @@ vi.mock("../common/services/ColorsService", () => ({
 describe("PlayerModal - visibilidade de ações para empréstimos", () => {
   beforeEach(() => {
     cleanup();
+    vi.mocked(ServiceProposals.createProposal).mockResolvedValue({
+      id: "prop_renew_1",
+    } as never);
   });
 
   it("exibe Visualizar, Editar e Transferir para jogador comum do clube", () => {
@@ -133,20 +143,33 @@ describe("PlayerModal - visibilidade de ações para empréstimos", () => {
     // Clica no card Renovar
     fireEvent.click(renewCard);
 
-    // Verifica que o texto do botão muda para "Entrar na Renovação"
+    // Verifica que o texto do botão muda para "Enviar Proposta de Renovação"
     const submitBtn = screen.getByRole("button", {
-      name: /Entrar na Renovação/i,
+      name: /Enviar Proposta de Renovação/i,
     });
     expect(submitBtn).not.toBeNull();
 
     // Clica no botão de submissão
     fireEvent.click(submitBtn);
 
-    expect(handleOpenScreen).toHaveBeenCalledWith({
-      key: "renewPlayer",
-      playerId: "p_renew",
+    await waitFor(() => {
+      expect(ServiceProposals.createProposal).toHaveBeenCalledWith(
+        "c1",
+        "s1",
+        expect.objectContaining({
+          type: "renovacao",
+          playerId: "p_renew",
+        }),
+      );
+      expect(handleOpenScreen).toHaveBeenCalledWith({
+        key: "manageClauses",
+        seasonId: "s1",
+        initialTab: "renewals",
+        selectedProposalId: "prop_renew_1",
+        autoOpenPlayerTerms: true,
+      });
+      expect(handleClose).toHaveBeenCalled();
     });
-    expect(handleClose).toHaveBeenCalled();
   });
 
   it("chama onRenewPlayer quando provido ao confirmar Renovar", () => {
@@ -163,7 +186,9 @@ describe("PlayerModal - visibilidade de ações para empréstimos", () => {
     );
 
     fireEvent.click(screen.getByText("Renovar"));
-    fireEvent.click(screen.getByRole("button", { name: /Entrar na Renovação/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Enviar Proposta de Renovação/i }),
+    );
 
     expect(handleRenew).toHaveBeenCalled();
     expect(handleClose).toHaveBeenCalled();

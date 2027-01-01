@@ -10,6 +10,7 @@ import FormInputStyles from "../../../FormInput/FormInput.module.css";
 import { toSingular } from "../../../../../../../../common/utils/toSingular";
 import { isEuropeanSeason } from "../../../../utils/isEuropeanSeason";
 import { toast } from "../../../../../../../../common/services/ToastService";
+import { validateShortDate } from "../../../../../../../../common/validators";
 
 type PromoteAcademyPlayerFormProps = {
   onComplete: () => void;
@@ -32,10 +33,11 @@ export const PromoteAcademyPlayerForm = ({
   const [promotionDate, setPromotionDate] = useState("");
 
   const playerOptions = useMemo(() => {
+    const normalizeStr = (s: string) =>
+      s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const query = normalizeStr(selectedPlayerName);
     const allNames = playersAcademy.map((p) => p.name);
-    return allNames.filter((name) =>
-      name.toLowerCase().includes(selectedPlayerName.toLowerCase()),
-    );
+    return allNames.filter((name) => normalizeStr(name).includes(query));
   }, [playersAcademy, selectedPlayerName]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,6 +45,14 @@ export const PromoteAcademyPlayerForm = ({
     if (submitLockRef.current) return;
     if (!hasLoadedAllTournaments) return;
     if (!selectedPlayerName || !promotionDate) return;
+    const dateRes = validateShortDate(promotionDate, {
+      required: true,
+      label: "Data da Promoção",
+    });
+    if (!dateRes.valid) {
+      toast.warning(dateRes.error!);
+      return;
+    }
     const playerToPromote = playersAcademy.find(
       (p) => p.name === selectedPlayerName,
     );

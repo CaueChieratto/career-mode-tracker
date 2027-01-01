@@ -27,7 +27,7 @@ describe('persistência da escalação', () => {
     const l = lineup();
     const { result } = renderHook(() => useLineupPersistence({ match: match({ playerStats: [stat(), stat({ playerId: 'removed' })] }), buildSavedLineup: () => l, onRegisterSave: handler => { save = handler; }, onSaved }));
     await act(async () => { await save!(); });
-    expect(ServiceLineup.saveLineupToMatch).toHaveBeenCalledWith('c1', 's1', 'm1', l, [stat()], ['removed']);
+    expect(ServiceLineup.saveLineupToMatch).toHaveBeenCalledWith('c1', 's1', 'm1', l, [stat()], ['removed'], [stat(), stat({ playerId: 'removed' })]);
     expect(onSaved).toHaveBeenCalledWith({ lineup: l, playerStats: [stat()] });
     expect(result.current.getSavedLineup()).toBe(l);
   });

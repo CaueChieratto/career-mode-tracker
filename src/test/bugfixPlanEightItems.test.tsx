@@ -64,6 +64,7 @@ vi.mock("../common/services/Firebase", () => ({
 
 vi.mock("../common/helpers/Getters", () => ({
   getCareerById: mocks.getCareerById,
+  updateCachedCareer: vi.fn(),
 }));
 
 vi.mock("../common/helpers/Setters", () => ({

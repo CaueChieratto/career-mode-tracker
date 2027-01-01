@@ -67,3 +67,22 @@ export const shouldConnectEmulator = (
   return true;
 };
 
+/**
+ * Determina se o Firebase App Check deve ser inicializado no cliente.
+ * Nunca ativa no Emulator e exige siteKey explícita e ambiente de navegador.
+ */
+export const shouldInitializeAppCheck = (
+  envFlag = import.meta.env.VITE_USE_FIREBASE_EMULATOR,
+  siteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY,
+  customHostname?: string,
+): boolean => {
+  const normalizedKey = siteKey?.trim();
+  if (!normalizedKey) {
+    return false;
+  }
+  if (typeof window === "undefined" && customHostname === undefined) {
+    return false;
+  }
+  return !shouldConnectEmulator(envFlag, customHostname);
+};
+

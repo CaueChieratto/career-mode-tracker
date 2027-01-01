@@ -100,9 +100,9 @@ describe("Identidade Unificada de Jogadores (playedWithUs)", () => {
     ],
   };
 
-  it("getPlayerIdentityKey retorna nome e nacionalidade para unificação e playedWithUs como fallback", () => {
+  it("getPlayerIdentityKey prioriza playedWithUs/id sobre nome e nacionalidade e diferencia homônimos com IDs distintos", () => {
     expect(getPlayerIdentityKey(userCasePlayerSeason2)).toBe(
-      "emprestimo-afg",
+      "3dcc9f9a-2d2d-4b81-a4b5-183160864c49",
     );
     expect(
       getPlayerIdentityKey({
@@ -110,6 +110,24 @@ describe("Identidade Unificada de Jogadores (playedWithUs)", () => {
         playedWithUs: "3dcc9f9a-2d2d-4b81-a4b5-183160864c49",
       }),
     ).toBe("3dcc9f9a-2d2d-4b81-a4b5-183160864c49");
+
+    const homonymA = { id: "homonym-1", name: "Ana", nation: "BR" };
+    const homonymB = { id: "homonym-2", name: "Ana", nation: "BR" };
+    expect(getPlayerIdentityKey(homonymA)).toBe("homonym-1");
+    expect(getPlayerIdentityKey(homonymB)).toBe("homonym-2");
+    expect(getPlayerIdentityKey(homonymA)).not.toBe(
+      getPlayerIdentityKey(homonymB),
+    );
+
+    const renamedSeason1 = { id: "p-rename", name: "Ana", nation: "BR" };
+    const renamedSeason2 = {
+      id: "p-rename",
+      name: "Nome atualizado",
+      nation: "BR",
+    };
+    expect(getPlayerIdentityKey(renamedSeason1)).toBe(
+      getPlayerIdentityKey(renamedSeason2),
+    );
   });
 
   it("isSamePlayerId reconhece os dois registros como o mesmo jogador através de playedWithUs", () => {
@@ -335,7 +353,22 @@ describe("Identidade Unificada de Jogadores (playedWithUs)", () => {
         },
       ],
       contract: [],
-      manualStatsLeagues: [],
+      manualStatsLeagues: [
+        {
+          leagueName: "Torneo Apertura",
+          leagueImage: "/images/leagues/argentina/ligaArgentina.png",
+          stats: {
+            games: 17,
+            goals: 1,
+            assists: 1,
+            cleanSheets: 12,
+            rating: 7.06,
+            minutesPlayed: 1315,
+            defenses: 0,
+          },
+          ratingSum: 120,
+        },
+      ],
       _isAugmented: true,
     } as unknown as Players & { _isAugmented?: boolean };
 
@@ -375,12 +408,31 @@ describe("Identidade Unificada de Jogadores (playedWithUs)", () => {
           ratingSum: 97.5,
         },
       ],
-      manualStatsLeagues: [],
+      manualStatsLeagues: [
+        {
+          leagueName: "Torneo Clausura",
+          leagueImage: "/images/leagues/argentina/ligaArgentina.png",
+          stats: {
+            games: 15,
+            goals: 0,
+            assists: 1,
+            cleanSheets: 7,
+            rating: 6.5,
+            minutesPlayed: 768,
+            defenses: 0,
+          },
+          ratingSum: 97.5,
+        },
+      ],
       _isAugmented: true,
     } as unknown as Players & { _isAugmented?: boolean };
 
-    expect(getPlayerIdentityKey(lucianoS1)).toBe("martín luciano-arg");
-    expect(getPlayerIdentityKey(lucianoS2)).toBe("martín luciano-arg");
+    expect(getPlayerIdentityKey(lucianoS1)).toBe(
+      "cb46f525-e84c-44d7-b604-89ee8c28f860",
+    );
+    expect(getPlayerIdentityKey(lucianoS2)).toBe(
+      "cb46f525-e84c-44d7-b604-89ee8c28f860",
+    );
     expect(isSamePlayerId(lucianoS1, lucianoS2)).toBe(true);
     expect(isSamePlayerId("cb46f525-e84c-44d7-b604-89ee8c28f860", lucianoS2)).toBe(true);
 

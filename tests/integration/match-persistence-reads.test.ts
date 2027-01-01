@@ -193,7 +193,7 @@ it("Lineup salva titulares, reservas e stats sem leitura e sem sobrescrever deta
     .toEqual(["p1", "p2"]);
 });
 
-it("playerMatchStats cria, edita e zera stat sem leitura, preservando as demais", async () => {
+it("playerMatchStats cria, edita e zera stat com leitura única do pai (0 varreduras), preservando as demais", async () => {
   const teammate = stat({ playerId: "p2", minutesPlayed: 30, goals: 1 });
   const persisted = match({
     status: "FINISHED",
@@ -211,7 +211,7 @@ it("playerMatchStats cria, edita e zera stat sem leitura, preservando as demais"
   await seedCareer(currentCareer);
   await put(matchPath(), persisted);
   await put(`${matchPath()}/playerStats/p2`, teammate);
-  blockReads();
+  boundary.calls = [];
 
   await savePlayerMatchStats({
     career: currentCareer,
@@ -222,8 +222,11 @@ it("playerMatchStats cria, edita e zera stat sem leitura, preservando as demais"
     booleanValues: {},
   });
 
-  expect(reads()).toEqual([]);
-  boundary.hook = undefined;
+  const createReads = reads();
+  expect(createReads.filter((r) => r.operation === "getDocs")).toEqual([]);
+  expect(createReads.filter((r) => r.operation === "getDoc")).toHaveLength(1);
+  expect(createReads[0].path).toBe(matchPath());
+
   const afterCreate = (await read(matchPath())) as Match;
   expect(afterCreate).toMatchObject({
     status: "FINISHED",
@@ -238,7 +241,7 @@ it("playerMatchStats cria, edita e zera stat sem leitura, preservando as demais"
   ]);
   expect(await read(`${matchPath()}/playerStats/p2`)).toEqual(teammate);
 
-  blockReads();
+  boundary.calls = [];
   await savePlayerMatchStats({
     career: currentCareer,
     season: currentSeason,
@@ -247,8 +250,9 @@ it("playerMatchStats cria, edita e zera stat sem leitura, preservando as demais"
     formValues: { matchGoals: "0", minutesPlayed: "0" },
     booleanValues: {},
   });
-  expect(reads()).toEqual([]);
-  boundary.hook = undefined;
+  const updateReads = reads();
+  expect(updateReads.filter((r) => r.operation === "getDocs")).toEqual([]);
+  expect(updateReads.filter((r) => r.operation === "getDoc")).toHaveLength(1);
   expect(await read(`${matchPath()}/playerStats/p1`)).toMatchObject({
     playerId: "p1",
     goals: 0,

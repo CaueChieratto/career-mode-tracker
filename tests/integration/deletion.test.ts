@@ -25,6 +25,8 @@ import {
   seedCareer,
 } from "./helpers";
 import { Functions } from "firebase/functions";
+import { setVercelApiTestTransport } from "../../src/common/services/VercelApiClient";
+import { defaultIntegrationVercelApiTransport } from "./setup";
 
 let mockCallableRejectError: Error | null = null;
 
@@ -158,6 +160,12 @@ it("[B12] auth da function: rejeita sem auth, rejeita path traversal e isola por
   await expect(deleteFn({ careerId: "" })).rejects.toMatchObject({
     code: "functions/invalid-argument",
   });
+  await expect(deleteFn({ careerId: "c1\x00evil" })).rejects.toMatchObject({
+    code: "functions/invalid-argument",
+  });
+  await expect(deleteFn(["c1"])).rejects.toMatchObject({
+    code: "functions/invalid-argument",
+  });
 
   // 2. Arbitrary uid in payload cannot delete another user's career
   await login("b");
@@ -186,6 +194,20 @@ it("[B12] falha da Cloud Function: rejeita sem executar deleção client-side e 
     "unavailable",
     "Cloud Function unavailable",
   );
+  setVercelApiTestTransport(async (input, init) => {
+    if (input.includes("/api/delete-career")) {
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: "unavailable",
+            message: "Backend service unavailable",
+          },
+        }),
+        { status: 503, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return defaultIntegrationVercelApiTransport(input, init);
+  });
 
   try {
     await expect(deleteCareerFromFirestore("c1")).rejects.toMatchObject({
@@ -201,6 +223,7 @@ it("[B12] falha da Cloud Function: rejeita sem executar deleção client-side e 
     }
   } finally {
     mockCallableRejectError = null;
+    setVercelApiTestTransport(defaultIntegrationVercelApiTransport);
   }
 });
 it("exclusão da partida remove suas stats e preserva jogadores/tabela/base", async () => {
@@ -222,12 +245,12 @@ it("falha persistente antes de excluir partida faz uma tentativa atômica e perm
       c.phase === "before"
     ) {
       attempts++;
-      throw new FirebaseError("unavailable", "Injected persistent failure");
+      throw new FirebaseError("permission-denied", "Injected persistent failure");
     }
   };
   await expect(
     deleteFixtureMatch(),
-  ).rejects.toMatchObject({ code: "unavailable" });
+  ).rejects.toMatchObject({ code: "permission-denied" });
   expect(await read(matchPath())).toBeDefined();
   expect(await read(matchPath() + "/playerStats/p1")).toBeDefined();
   expect(await read(careerPath())).not.toHaveProperty("updatedAt");
@@ -239,7 +262,7 @@ it("falha persistente antes de excluir partida faz uma tentativa atômica e perm
 
 it("falha em deleteSeason depois dos profissionais deixa base e metadados intactos", async () => {
   await tree();
-  failOnce("deleteDoc", "/academyPlayers/a1");
+  failOnce("deleteDoc", "/academyPlayers/a1", "before", "permission-denied");
   await expect(ServiceSeasons.deleteSeason("c1", "s1")).rejects.toThrow(
     "Injected",
   );
@@ -249,7 +272,7 @@ it("falha em deleteSeason depois dos profissionais deixa base e metadados intact
 });
 it("falha ao atualizar metadados da exclusão deixa temporada listada sem profissionais", async () => {
   await tree();
-  failOnce("updateDoc", "/careers/c1");
+  failOnce("updateDoc", "/careers/c1", "before", "permission-denied");
   await expect(ServiceSeasons.deleteSeason("c1", "s1")).rejects.toThrow(
     "Injected",
   );
@@ -315,7 +338,7 @@ it.each([
   "[B08] falha em %s propaga erro e permite repetir até completar",
   async (suffix) => {
     const paths = await tree();
-    failOnce("deleteDoc", suffix);
+    failOnce("deleteDoc", suffix, "before", "permission-denied");
     await expect(ServiceSeasons.deleteSeason("c1", "s1")).rejects.toThrow(
       "Injected",
     );
@@ -330,7 +353,7 @@ it.each([
 );
 it("[B08] falha ao remover metadados permite repetir com descendentes já ausentes", async () => {
   const paths = await tree();
-  failOnce("updateDoc", "/careers/c1");
+  failOnce("updateDoc", "/careers/c1", "before", "permission-denied");
   await expect(ServiceSeasons.deleteSeason("c1", "s1")).rejects.toThrow(
     "Injected",
   );
@@ -373,6 +396,7 @@ it("[B08] exclui apenas s1: preserva irmã, carreira A2, usuário B e grupo exte
   );
   expect(await read(careerPath())).toEqual({
     ...own,
+    updatedAt: expect.any(Number),
     clubData: [{ id: "s2", seasonNumber: 2, players: [] }],
   });
   await login("b");

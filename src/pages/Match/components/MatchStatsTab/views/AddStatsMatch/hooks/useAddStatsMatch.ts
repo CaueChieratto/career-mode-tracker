@@ -9,6 +9,11 @@ import { Match } from "../../../../../../../common/interfaces/Match";
 import { ClubData } from "../../../../../../../common/interfaces/club/clubData";
 import { Career } from "../../../../../../../common/interfaces/Career";
 import { toast } from "../../../../../../../common/services/ToastService";
+import {
+  validateDecimalRange,
+  validateIntegerRange,
+  validatePercentage,
+} from "../../../../../../../common/validators";
 
 type UseAddStatsMatchProps = {
   career: Career;
@@ -70,6 +75,61 @@ export const useAddStatsMatch = ({
   }, [match, career, isUserHome, setFormValues]);
 
   const saveStats = useCallback(async () => {
+    for (const [key, label] of [
+      ["userPossession", "Posse de Bola (%)"],
+      ["homeShotAccuracy", "Prec. Finalização (%)"],
+      ["awayShotAccuracy", "Prec. Finalização (%)"],
+      ["homePassAccuracy", "Prec. Passes (%)"],
+      ["awayPassAccuracy", "Prec. Passes (%)"],
+    ] as const) {
+      const val = formValues[key];
+      if (val !== undefined && val !== "") {
+        const res = validatePercentage(val, label);
+        if (!res.valid) {
+          toast.warning(res.error!);
+          return;
+        }
+      }
+    }
+
+    for (const [key, label] of [
+      ["homeXG", "xG (Mandante)"],
+      ["awayXG", "xG (Visitante)"],
+    ] as const) {
+      const val = formValues[key];
+      if (val !== undefined && val !== "") {
+        const res = validateDecimalRange(val, label, { min: 0 });
+        if (!res.valid) {
+          toast.warning(res.error!);
+          return;
+        }
+      }
+    }
+
+    for (const [key, label] of [
+      ["homeBallRecovery", "Recup. Bola"],
+      ["awayBallRecovery", "Recup. Bola"],
+      ["homeFinishings", "Finalizações"],
+      ["awayFinishings", "Finalizações"],
+      ["homePasses", "Passes"],
+      ["awayPasses", "Passes"],
+      ["homeDefenses", "Defesas"],
+      ["awayDefenses", "Defesas"],
+      ["homeYellowCards", "Amarelos"],
+      ["awayYellowCards", "Amarelos"],
+      ["homeRedCards", "Vermelhos"],
+      ["awayRedCards", "Vermelhos"],
+    ] as const) {
+      const val = formValues[key];
+      if (val !== undefined && val !== "") {
+        const res = validateIntegerRange(val, label, { min: 0 });
+        if (!res.valid) {
+          toast.warning(res.error!);
+          return;
+        }
+      }
+    }
+
     setIsSaving(true);
     try {
       const matchToSave = buildMatchUpdate(formValues, match, isUserHome);

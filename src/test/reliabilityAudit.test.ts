@@ -8,7 +8,11 @@ import {
   isQuotaExceededActive,
   resetQuotaExceeded,
 } from "../common/utils/firestoreRetry";
-import { getAllCareers, clearGettersCache } from "../common/helpers/Getters";
+import {
+  getAllCareers,
+  clearGettersCache,
+  hydrateCareerOnDemand,
+} from "../common/helpers/Getters";
 import { ServiceMatches } from "../common/services/ServiceMatches";
 import { ServicePlayers } from "../common/services/ServicePlayers";
 import { ServiceTable } from "../common/services/ServiceTable";
@@ -152,44 +156,38 @@ describe("Auditoria de Confiabilidade — Getters Caching & N+1 Prevention", () 
       clubData: [season({ id: "s1", seasonNumber: 1 })],
     });
 
+    // Hidratação sob demanda inicial popula o cache para updatedAt = 1000
+    await hydrateCareerOnDemand("test-user", c1);
+    expect(ServiceMatches.getMatchesBySeason).toHaveBeenCalledTimes(1);
+
+    // Nova chamada com mesmo updatedAt reutiliza o cache sem reconsultar
+    await hydrateCareerOnDemand("test-user", c1);
+    expect(ServiceMatches.getMatchesBySeason).toHaveBeenCalledTimes(1);
+
     const callback = vi.fn();
     getAllCareers("test-user", callback);
 
-    // 1º snapshot: hidrata c1
+    // 1º e 2º snapshots na listagem preservam cache com zero consultas adicionais
     await deliver!(querySnapshot([{ id: "c1", data: c1 }]));
-    expect(ServiceMatches.getMatchesBySeason).toHaveBeenCalledTimes(1);
-    expect(callback).toHaveBeenCalledTimes(1);
-
-    // 2º snapshot: carreira c1 com mesmo updatedAt (ex: confirmação de escrita do Firestore)
     await deliver!(querySnapshot([{ id: "c1", data: c1 }]));
-    // NÃO deve ter chamado ServiceMatches novamente!
     expect(ServiceMatches.getMatchesBySeason).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledTimes(2);
   });
 
   it("re-hidrata a carreira quando updatedAt for atualizado", async () => {
-    let deliver: ((snapshot: ReturnType<typeof querySnapshot>) => Promise<void>) | undefined;
-    onSnapshot.mockImplementation((_ref, callback) => {
-      deliver = callback as typeof deliver;
-      return vi.fn();
-    });
-
     const c1Initial: Career = career({
       id: "c1",
       updatedAt: 1000,
       clubData: [season({ id: "s1", seasonNumber: 1 })],
     });
 
-    const callback = vi.fn();
-    getAllCareers("test-user", callback);
-
-    // 1º snapshot: c1 com updatedAt = 1000
-    await deliver!(querySnapshot([{ id: "c1", data: c1Initial }]));
+    // 1ª hidratação: c1 com updatedAt = 1000
+    await hydrateCareerOnDemand("test-user", c1Initial);
     expect(ServiceMatches.getMatchesBySeason).toHaveBeenCalledTimes(1);
 
-    // 2º snapshot: c1 modificado com updatedAt = 2000
+    // 2ª hidratação: c1 modificado com updatedAt = 2000
     const c1Updated: Career = { ...c1Initial, updatedAt: 2000 };
-    await deliver!(querySnapshot([{ id: "c1", data: c1Updated }]));
+    await hydrateCareerOnDemand("test-user", c1Updated);
     // Deve ter re-hidratado c1 porque updatedAt mudou
     expect(ServiceMatches.getMatchesBySeason).toHaveBeenCalledTimes(2);
   });

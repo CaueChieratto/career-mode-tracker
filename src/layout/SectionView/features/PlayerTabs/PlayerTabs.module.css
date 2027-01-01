@@ -81,6 +81,11 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
 }
 
 .selectWrapper {

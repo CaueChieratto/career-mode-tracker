@@ -38,9 +38,11 @@ export const LineupSection = ({
         <div style={{ flex: 1 }}>
           <SearchableSelect
             name="addPlayerSelect"
-            options={availablePlayerNames.filter((name) =>
-              name.toLowerCase().includes(selectedSearchValue.toLowerCase()),
-            )}
+            options={availablePlayerNames.filter((name) => {
+              const norm = (s: string) =>
+                s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+              return norm(name).includes(norm(selectedSearchValue));
+            })}
             value={selectedSearchValue}
             placeholder="Buscar jogador..."
             onChange={(e) => setSelectedSearchValue(e.target.value)}

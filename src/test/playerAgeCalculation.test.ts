@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { calculatePlayerAge } from "../common/utils/calculatePlayerAge";
+import {
+  calculatePlayerAge,
+  resolvePlayerAge,
+} from "../common/utils/calculatePlayerAge";
 import { Match } from "../common/interfaces/Match";
 import { Career } from "../common/interfaces/Career";
 import { ClubData } from "../common/interfaces/club/clubData";
@@ -225,5 +228,49 @@ describe("Item 5 - calculatePlayerAge (Marco Temporal de Temporada e Aniversári
     );
 
     expect(formValues.age).toBe("23");
+  });
+
+  it("considera a data exata de criação da carreira na Temporada 1 (aniversário antes vs depois da data de referência)", () => {
+    // Carreira iniciada em 15/10/2025 na Espanha
+    expect(calculatePlayerAge("10/09/2003", "15/10/2025", 1, "ESP")).toBe(22);
+    expect(calculatePlayerAge("20/11/2003", "15/10/2025", 1, "ESP")).toBe(21);
+  });
+
+  it("recalcula corretamente com mudança de ano da carreira", () => {
+    const career2025 = {
+      id: "c-fcb",
+      clubName: "FC Barcelona",
+      nation: "ESP",
+      createdAt: "01/07/2025",
+    } as unknown as Career;
+    const career2028 = {
+      id: "c-fcb",
+      clubName: "FC Barcelona",
+      nation: "ESP",
+      createdAt: "01/07/2028",
+    } as unknown as Career;
+
+    const lamine = { birthDate: "13/07/2007", age: 17 };
+    expect(resolvePlayerAge(lamine, career2025, { seasonNumber: 1 })).toBe(17);
+    expect(resolvePlayerAge(lamine, career2028, { seasonNumber: 1 })).toBe(20);
+  });
+
+  it("lida corretamente com datas de nascimento e referência em anos bissextos", () => {
+    // Nascido em 29/02/2004:
+    // No ano não bissexto 2025, antes de março tem 20 e a partir de 01/03 completa 21
+    expect(calculatePlayerAge("29/02/2004", "28/02/2025", 1, "BRA")).toBe(20);
+    expect(calculatePlayerAge("29/02/2004", "01/03/2025", 1, "BRA")).toBe(21);
+    // No ano bissexto 2024, exatamente em 29/02 já completa 20 anos
+    expect(calculatePlayerAge("29/02/2004", "29/02/2024", 1, "BRA")).toBe(20);
+    // Data de nascimento inexistente em ano não bissexto retorna 0
+    expect(calculatePlayerAge("29/02/2003", "01/07/2025", 1, "ESP")).toBe(0);
+  });
+
+  it("retorna 0 quando a data da carreira está ausente ou inválida em vez de usar o relógio do computador", () => {
+    expect(calculatePlayerAge("14/11/2003", undefined, 1, "ESP")).toBe(0);
+    expect(calculatePlayerAge("14/11/2003", null, 1, "ESP")).toBe(0);
+    expect(calculatePlayerAge("14/11/2003", "", 1, "ESP")).toBe(0);
+    expect(calculatePlayerAge("14/11/2003", "data-invalida", 1, "ESP")).toBe(0);
+    expect(calculatePlayerAge("14/11/2003", new Date("invalid"), 1, "ESP")).toBe(0);
   });
 });

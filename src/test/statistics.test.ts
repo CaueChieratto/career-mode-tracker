@@ -215,12 +215,31 @@ describe("agregação de carreira e histórico", () => {
       ).toBe(expected);
     },
   );
-  it("identidade unifica jogador por nome e nacionalidade normalizados", () => {
-    const input = deepFreeze(
+  it("mantém homônimos com IDs distintos separados e unifica no fallback sem ID por nome e nacionalidade normalizados", () => {
+    const separatedById = deepFreeze(
       career({ clubData: [season({ players: homonyms() })] }),
     );
-    const result = getAggregatedPlayersForCareer(input);
-    expect(result.map((p) => p.nation.trim().toLowerCase())).toEqual([
+    expect(
+      getAggregatedPlayersForCareer(separatedById).map((p) =>
+        p.nation.trim().toLowerCase(),
+      ),
+    ).toEqual(["brasil", "brasil", "portugal"]);
+
+    const withoutIds = deepFreeze(
+      career({
+        clubData: [
+          season({
+            players: [
+              { ...player(), id: "" },
+              { ...player({ name: " ana ", nation: " brasil " }), id: "" },
+              { ...player({ nation: "Portugal" }), id: "" },
+            ],
+          }),
+        ],
+      }),
+    );
+    const fallbackResult = getAggregatedPlayersForCareer(withoutIds);
+    expect(fallbackResult.map((p) => p.nation.trim().toLowerCase())).toEqual([
       "brasil",
       "portugal",
     ]);

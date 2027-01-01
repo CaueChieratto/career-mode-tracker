@@ -194,8 +194,12 @@ describe("Edição de Empréstimo Finalizado em Tela Única (Padrão FC Barcelon
     expect(screen.getByText("Status")).toBeDefined();
 
     // O salário semanal exibido deve ser o valor integral (50k), e NÃO o valor parcial (30k)
-    const salaryInput = screen.getByPlaceholderText("Ex: 120k") as HTMLInputElement;
-    expect(salaryInput.value).toBe("50k");
+    const salaryInput = screen.getByPlaceholderText("50k") as HTMLInputElement;
+    expect(salaryInput.getAttribute("aria-valuetext")).toBe("50k");
+    const hiddenSalary = document.querySelector(
+      'input[name="salary"]',
+    ) as HTMLInputElement;
+    expect(hiddenSalary?.value).toBe("50k");
 
     // Clica em 'Salvar Alterações'
     const saveBtn = screen.getByText("Salvar Alterações");
@@ -260,8 +264,8 @@ describe("Edição de Empréstimo Finalizado em Tela Única (Padrão FC Barcelon
 
     render(<RouterProvider router={router} />);
 
-    const salaryInput = screen.getByPlaceholderText("Ex: 120k") as HTMLInputElement;
-    expect(salaryInput.value).toBe("50k");
+    const salaryInput = screen.getByPlaceholderText("50k") as HTMLInputElement;
+    expect(salaryInput.getAttribute("aria-valuetext")).toBe("50k");
   });
 
   it("reconstitui o valor integral de 50k caso fullSalary esteja ausente ou igual a 25k com divisão de 50%", async () => {
@@ -305,9 +309,9 @@ describe("Edição de Empréstimo Finalizado em Tela Única (Padrão FC Barcelon
 
     render(<RouterProvider router={router} />);
 
-    const salaryInput = screen.getByPlaceholderText("Ex: 120k") as HTMLInputElement;
+    const salaryInput = screen.getByPlaceholderText("50k") as HTMLInputElement;
     // Deve recuperar os 50k originais (25k / 0.5) sem aplicar redução cumulativa
-    expect(salaryInput.value).toBe("50k");
+    expect(salaryInput.getAttribute("aria-valuetext")).toBe("50k");
   });
 
   it("ao clicar em uma chegada por empréstimo no TransfersPanel, aciona onOpenScreen com addTransferPlayer e editTransfer", () => {

@@ -91,22 +91,50 @@ export function isQuotaExceededError(error: unknown): boolean {
   );
 }
 
+export class PersistenceLeaseLostError extends Error {
+  code = "failed-precondition";
+  constructor(
+    message = "O lease de persistência desta imagem expirou ou foi invalidado.",
+  ) {
+    super(message);
+    this.name = "PersistenceLeaseLostError";
+  }
+}
+
+export function isLeaseLostError(error: unknown): boolean {
+  if (!error) return false;
+  if (error instanceof PersistenceLeaseLostError) return true;
+  if (typeof error === "object" && error !== null && "name" in error) {
+    return (error as { name?: unknown }).name === "PersistenceLeaseLostError";
+  }
+  return false;
+}
+
+export interface FirestoreRetryOptions {
+  beforeAttempt?: () => void;
+}
+
 /**
  * Utilitário de resiliência e retry com backoff exponencial para operações do Firestore.
  * Trata erros transitórios comuns em produção como unavailable (falhas pontuais de conexão).
- * Se o erro for de quota (429 / resource-exhausted), marca imediatamente o circuit breaker e aborta sem retries redundantes.
+ * Se o erro for de quota (429 / resource-exhausted) ou perda de lease, aborta imediatamente sem retries.
  */
 export async function withFirestoreRetry<T>(
   operation: () => Promise<T>,
   maxRetries = 2,
   initialDelayMs = 200,
   shouldRetry?: (error: unknown) => boolean,
+  retryOptions?: FirestoreRetryOptions,
 ): Promise<T> {
   let attempt = 0;
   while (true) {
+    retryOptions?.beforeAttempt?.();
     try {
       return await operation();
     } catch (error: unknown) {
+      if (isLeaseLostError(error)) {
+        throw error;
+      }
       if (isQuotaExceededError(error)) {
         markQuotaExceeded();
         throw error;
@@ -130,6 +158,7 @@ export async function withFirestoreRetry<T>(
       const delay =
         initialDelayMs * Math.pow(2, attempt - 1) + Math.random() * 50;
       await new Promise((resolve) => setTimeout(resolve, delay));
+      retryOptions?.beforeAttempt?.();
     }
   }
 }

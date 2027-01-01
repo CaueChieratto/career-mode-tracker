@@ -152,7 +152,9 @@ it("Lineup -> salvar -> AddDetails -> salvar -> Lineup preserva formação e jog
 
   // Reidratação conclui em background e season.players volta a ter 2 jogadores
   await waitFor(() => {
+    expect(matchHook.current.loading).toBe(false);
     expect(matchHook.current.season?.players?.length).toBe(2);
+    expect(matchHook.current.match?.homeScore).toBe(3);
   });
 
   lineupMount2.rerender({

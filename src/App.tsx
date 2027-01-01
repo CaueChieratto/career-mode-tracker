@@ -1,6 +1,8 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import Welcome from "./pages/Welcome";
 import CareersPage from "./pages/CareersPage";
+import Season from "./pages/Season";
+import Geral from "./pages/Geral";
 import { createElement, lazy, Suspense, useEffect } from "react";
 import { useIsMobile } from "./common/hooks/useIsMobile";
 import { CareersProvider } from "./common/hooks/Career/UseCareer";
@@ -8,9 +10,9 @@ import Load from "./components/Load";
 import { toast } from "./common/services/ToastService";
 import { NavigationSessionStore } from "./common/services/NavigationSessionStore";
 import { classifyMacroRoute } from "./common/hooks/useMacroNavigationSession";
-
-const Season = lazy(() => import("./pages/Season"));
-const Geral = lazy(() => import("./pages/Geral"));
+import { AuthProvider } from "./common/contexts/AuthContext";
+import { RequireAuth } from "./components/RequireAuth";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 const Academy = lazy(() =>
   import("./pages/Academy").then((m) => ({ default: m.Academy })),
@@ -31,43 +33,60 @@ const Match = lazy(() =>
 const Tutorial = lazy(() => import("./pages/Tutorial"));
 
 const withSuspense = (element: React.ReactNode) => (
-  <Suspense fallback={<Load />}>{element}</Suspense>
+  <ErrorBoundary areaName="route">
+    <Suspense fallback={<Load />}>{element}</Suspense>
+  </ErrorBoundary>
+);
+
+const withProtectedSuspense = (element: React.ReactNode) => (
+  <RequireAuth>{withSuspense(element)}</RequireAuth>
+);
+
+const withProtectedImmediate = (element: React.ReactNode) => (
+  <RequireAuth>
+    <ErrorBoundary areaName="route">{element}</ErrorBoundary>
+  </RequireAuth>
 );
 
 const router = createBrowserRouter([
   { path: "/", element: <Welcome /> },
-  { path: "/Career/:careerId/Academy", element: withSuspense(<Academy />) },
-  { path: "/Career/:careerId/Geral", element: withSuspense(<Geral />) },
+  {
+    path: "/Career/:careerId/Academy",
+    element: withProtectedSuspense(<Academy />),
+  },
+  {
+    path: "/Career/:careerId/Geral",
+    element: withProtectedImmediate(<Geral />),
+  },
 
-  { path: "/Career/:careerId/Season/:seasonId", element: withSuspense(<Season />) },
+  {
+    path: "/Career/:careerId/Season/:seasonId",
+    element: withProtectedImmediate(<Season />),
+  },
   {
     path: "/CareersPage",
-    element: createElement(
-      Suspense,
-      { fallback: createElement(Load) },
-      createElement(CareersPage),
-    ),
+    element: withProtectedSuspense(createElement(CareersPage)),
   },
   {
     path: "/CareerGroup/:groupId/Geral",
-    element: withSuspense(<GroupCareerPage />),
+    element: withProtectedSuspense(<GroupCareerPage />),
   },
   {
     path: "/Career/:careerId/Season/:seasonId/Compare",
-    element: withSuspense(<ComparePlayers />),
+    element: withProtectedSuspense(<ComparePlayers />),
   },
   {
     path: "/Career/:careerId/Geral/Compare",
-    element: withSuspense(<ComparePlayers />),
+    element: withProtectedSuspense(<ComparePlayers />),
   },
   {
     path: "/Career/:careerId/Geral/Player/:playerId/Compare",
-    element: withSuspense(<ComparePlayers />),
+    element: withProtectedSuspense(<ComparePlayers />),
   },
 
   {
     path: "/Career/:careerId/Season/:seasonId/Match/:matchesId",
-    element: withSuspense(<Match />),
+    element: withProtectedSuspense(<Match />),
   },
 
   { path: "/tutorial", element: withSuspense(<Tutorial />) },
@@ -175,8 +194,10 @@ export default function App() {
   }
 
   return (
-    <CareersProvider>
-      <RouterProvider router={router} />
-    </CareersProvider>
+    <AuthProvider>
+      <CareersProvider>
+        <RouterProvider router={router} />
+      </CareersProvider>
+    </AuthProvider>
   );
 }

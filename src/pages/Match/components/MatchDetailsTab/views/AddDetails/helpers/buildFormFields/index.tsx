@@ -45,8 +45,11 @@ export const buildFormFields = (
     }
 
     if (!search) return opponentPlayerOptions;
+    const normalizeNfd = (s: string) =>
+      s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const normalizedSearch = normalizeNfd(search);
     return opponentPlayerOptions.filter((opt) =>
-      opt.toLowerCase().includes(search.toLowerCase()),
+      normalizeNfd(opt).includes(normalizedSearch),
     );
   };
 

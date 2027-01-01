@@ -1,6 +1,11 @@
 import { FormValues, BooleanValues } from "../../types";
 import { parseValue } from "../../../../../../../../../common/utils/FormatValue";
 import {
+  validateCurrencyAmount,
+  validateEntityName,
+  validateShortDate,
+} from "../../../../../../../../../common/validators";
+import {
   TransferTiming,
   TransferInstallments,
   PlayerSwapTerm,
@@ -53,6 +58,14 @@ export const validateTransfer = (
     return { isValid: false, error: "Por favor, preencha a data do acordo." };
   }
 
+  const dateExitRes = validateShortDate(dateExit, {
+    required: true,
+    label: "Data do acordo",
+  });
+  if (!dateExitRes.valid) {
+    return { isValid: false, error: dateExitRes.error };
+  }
+
   if (
     !booleanValues.isRetirement &&
     !booleanValues.isEndContract &&
@@ -60,6 +73,22 @@ export const validateTransfer = (
   ) {
     if (!sellValue || !toClub) {
       return { isValid: false, error: "Por favor, preencha todos os campos." };
+    }
+
+    const toClubRes = validateEntityName(toClub, "Clube de destino", {
+      required: true,
+    });
+    if (!toClubRes.valid) {
+      return { isValid: false, error: toClubRes.error };
+    }
+
+    const sellValueRes = validateCurrencyAmount(
+      sellValue,
+      "Valor da transferência",
+      { required: true, allowZero: true },
+    );
+    if (!sellValueRes.valid) {
+      return { isValid: false, error: sellValueRes.error };
     }
 
     const timing = (formValues.timing as TransferTiming) || "Imediato";

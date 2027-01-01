@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { Profiler } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Career } from "../common/interfaces/Career";
 import type { ClubData } from "../common/interfaces/club/clubData";
@@ -178,6 +178,7 @@ function buildBarcaCareer(id: string, matchCount = 5): Career {
 
 describe("Fase 6 — F-03 (AllMatchesTab) e F-09 (CareersPage + React.memo)", () => {
   beforeEach(() => {
+    cleanup();
     profilerCounts.matchCardRenders = 0;
     profilerCounts.careerCardRenders = 0;
     sessionStorage.clear();

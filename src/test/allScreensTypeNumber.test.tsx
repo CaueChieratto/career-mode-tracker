@@ -218,7 +218,7 @@ describe("All Screens type='number' contract (Padrão FC Barcelona)", () => {
       setPosition: vi.fn(),
       setNationality: vi.fn(),
     });
-    const { container } = render(
+    const { container, unmount: unmountPlayer } = render(
       <AcademyFormRenderer
         formRows={rows}
         onSubmit={vi.fn()}
@@ -232,14 +232,16 @@ describe("All Screens type='number' contract (Padrão FC Barcelona)", () => {
       const el = container.querySelector(`#${id}`) as HTMLInputElement | null;
       if (el) expect(el.getAttribute("type")).toBe("number");
     });
+    unmountPlayer();
 
     const tRows = getTournamentFormRows({
       texts: { dateLabel: "Data", datePlaceholder: "DD/MM", submitText: "Salvar", loadingText: "Salvando" } as never,
     });
-    const { container: tContainer } = render(
+    const { container: tContainer, unmount: unmountTournament } = render(
       <AcademyFormRenderer formRows={tRows} onSubmit={vi.fn()} submitText="Salvar" loadingText="Salvando" isLoading={false} />,
     );
     expect(tContainer.querySelector("#date")?.getAttribute("type")).toBe("number");
+    unmountTournament();
 
     const mRows = getMatchFormRows({
       texts: {
@@ -257,10 +259,13 @@ describe("All Screens type='number' contract (Padrão FC Barcelona)", () => {
       status: "",
       setStatus: vi.fn(),
     });
-    const { container: mContainer } = render(
+    const { container: mContainer, unmount: unmountMatch } = render(
       <AcademyFormRenderer formRows={mRows} onSubmit={vi.fn()} submitText="Salvar" loadingText="Salvando" isLoading={false} />,
     );
-    expect(mContainer.querySelector("#date")?.getAttribute("type")).toBe("number");
+    const matchDateInput = mContainer.querySelector("#date");
+    expect(matchDateInput, mContainer.innerHTML).not.toBeNull();
+    expect(matchDateInput?.getAttribute("type")).toBe("number");
+    unmountMatch();
   });
 
   it("Standalone modals (ReturnLoanConfirmModal & EditInfoClub) render type='number' and preserve date values", () => {

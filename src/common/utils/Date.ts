@@ -2,9 +2,17 @@ import { getContinentByCountry } from "./league";
 
 export const isFirestoreTimestamp = (
   val: unknown,
-): val is { seconds: number; nanoseconds?: number; toDate?: () => Date } =>
+): val is {
+  seconds?: number;
+  _seconds?: number;
+  nanoseconds?: number;
+  _nanoseconds?: number;
+  toDate?: () => Date;
+} =>
   Boolean(
-    val && typeof val === "object" && ("seconds" in val || "toDate" in val),
+    val &&
+      typeof val === "object" &&
+      ("seconds" in val || "_seconds" in val || "toDate" in val),
   );
 
 export const getValidDate = (dateInput: unknown): Date => {
@@ -14,9 +22,43 @@ export const getValidDate = (dateInput: unknown): Date => {
   }
   if (isFirestoreTimestamp(dateInput)) {
     if (typeof dateInput.toDate === "function") return dateInput.toDate();
-    return new Date(dateInput.seconds * 1000);
+    const rawSeconds =
+      typeof dateInput.seconds === "number"
+        ? dateInput.seconds
+        : dateInput._seconds;
+    if (typeof rawSeconds === "number" && Number.isFinite(rawSeconds)) {
+      return new Date(rawSeconds * 1000);
+    }
+    return new Date(0);
   }
-  if (typeof dateInput === "string" || typeof dateInput === "number") {
+  if (typeof dateInput === "string") {
+    const trimmed = dateInput.trim();
+    if (!trimmed) return new Date(0);
+
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) {
+      return parseFullBrasilDate(trimmed) ?? new Date(0);
+    }
+
+    const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (isoDateMatch) {
+      const y = Number(isoDateMatch[1]);
+      const m = Number(isoDateMatch[2]) - 1;
+      const d = Number(isoDateMatch[3]);
+      const localDate = new Date(y, m, d);
+      if (
+        localDate.getFullYear() === y &&
+        localDate.getMonth() === m &&
+        localDate.getDate() === d
+      ) {
+        return localDate;
+      }
+      return new Date(0);
+    }
+
+    const parsed = new Date(trimmed);
+    return isNaN(parsed.getTime()) ? new Date(0) : parsed;
+  }
+  if (typeof dateInput === "number") {
     const parsed = new Date(dateInput);
     return isNaN(parsed.getTime()) ? new Date(0) : parsed;
   }

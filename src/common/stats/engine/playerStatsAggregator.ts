@@ -6,6 +6,7 @@ import { Match } from "../../interfaces/Match";
 import { AugmentedCareer } from "../../interfaces/ComparePlayers";
 import { formatDisplayValue } from "../../utils/FormatValue";
 import { calculateTotalStats } from "../helpers/calculateTotalStats";
+import { resolvePlayerAge } from "../../utils/calculatePlayerAge";
 import {
   augmentSeasonWithMatchStats,
   areLeagueStatsIdentical,
@@ -520,9 +521,19 @@ export const aggregateSinglePlayerStats = (
   const completedDribbles = totalDribbles - dribblesMissed;
   const completedTackles = totalTackles - tacklesMissed;
 
+  const referenceSeason =
+    compareMode === "season"
+      ? augmentedCareer.clubData.find((s) => String(s.id) === String(seasonId))
+      : augmentedCareer.clubData.reduce<ClubData | undefined>(
+          (latest, cur) =>
+            !latest || cur.seasonNumber > latest.seasonNumber ? cur : latest,
+          undefined,
+        );
+  const resolvedAge = resolvePlayerAge(player, augmentedCareer, referenceSeason);
+
   return {
     player,
-    age: `${player.age} anos`,
+    age: `${resolvedAge} anos`,
     position: player.position,
     marketValue:
       player.playerValue !== undefined

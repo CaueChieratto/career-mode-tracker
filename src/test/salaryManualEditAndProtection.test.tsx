@@ -375,7 +375,10 @@ describe("Cenários 12 e 13 da Seção 11 de PLANEJAMENTO_SALARIOS.md (Padrão F
       });
 
       // Altera o valor no input para "12M"
-      const amountInput = screen.getByPlaceholderText(/150k, 2.5M, 1B/i);
+      const amountInput = document.querySelector(
+        'input[name="amount"]',
+      ) as HTMLInputElement;
+      expect(amountInput).toBeTruthy();
       fireEvent.change(amountInput, { target: { value: "12M" } });
 
       // Clica em "Salvar Alterações" na Navbar

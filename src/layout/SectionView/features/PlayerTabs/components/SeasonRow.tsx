@@ -23,9 +23,15 @@ const SeasonRow = ({
 
   return (
     <section className={Styles.section}>
-      <div className={Styles.copy} onClick={onClickCopy}>
-        <BsCopy size={25} />
-      </div>
+      <button
+        type="button"
+        className={Styles.copy}
+        onClick={onClickCopy}
+        aria-label={`Copiar estatísticas de ${seasonString}`}
+        title={`Copiar estatísticas de ${seasonString}`}
+      >
+        <BsCopy size={25} aria-hidden="true" />
+      </button>
       {isOpponentView && teamBadge ? (
         <div className={Styles.opponentCell}>
           <div className={Styles.opponentBadgeBox}>

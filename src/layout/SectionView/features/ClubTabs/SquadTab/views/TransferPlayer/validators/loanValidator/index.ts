@@ -2,6 +2,11 @@ import { FormValues, BooleanValues } from "../../types";
 import { parseValue } from "../../../../../../../../../common/utils/FormatValue";
 import { LoanTerms } from "../../../../../../../../../common/interfaces/playersInfo/transferTerms";
 import { parseLoanDuration } from "../../../../../../../../../common/utils/parseLoanDuration";
+import {
+  validateEntityName,
+  validatePercentage,
+  validateShortDate,
+} from "../../../../../../../../../common/validators";
 
 export const validateLoan = (
   formValues: FormValues,
@@ -19,6 +24,16 @@ export const validateLoan = (
     return { isValid: true, data: { isReturning: true, dateLoan } };
   }
 
+  if (dateLoan) {
+    const dateLoanRes = validateShortDate(dateLoan, {
+      required: false,
+      label: "Data",
+    });
+    if (!dateLoanRes.valid) {
+      return { isValid: false, error: dateLoanRes.error };
+    }
+  }
+
   const toClub = (formValues.toClub || "").trim();
   const loanDuration = (formValues.loanDuration || "").trim();
   const wagePercentage = (formValues.wagePercentage || "").trim();
@@ -33,6 +48,22 @@ export const validateLoan = (
       isValid: false,
       error: "Por favor, preencha os campos obrigatórios de empréstimo.",
     };
+  }
+
+  const toClubRes = validateEntityName(toClub, "Clube de destino", {
+    required: true,
+  });
+  if (!toClubRes.valid) {
+    return { isValid: false, error: toClubRes.error };
+  }
+
+  const wageRes = validatePercentage(
+    wagePercentage,
+    "% de salário pago pelo clube",
+    { required: true },
+  );
+  if (!wageRes.valid) {
+    return { isValid: false, error: wageRes.error };
   }
 
   let loanTerms: LoanTerms | undefined;

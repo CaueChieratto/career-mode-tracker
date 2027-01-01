@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AcademyService } from "../Academy/layouts/AcademyContent/services/AcademyService";
 import Load from "../../components/Load";
 import NotFoundDisplay from "../../components/NotFoundDisplay";
 import TransfersModal from "../../components/TransfersModal";
@@ -25,6 +26,17 @@ const Geral = () => {
   } = useSeasonView(true);
 
   const { activeModal } = useModalManager();
+
+  useEffect(() => {
+    if (loading || !career?.id) return;
+
+    void import("../Match").catch(() => {});
+    void import("../Academy").catch(() => {});
+    const seasonIds = (career.clubData || []).map((s) => s.id).filter(Boolean);
+    if (seasonIds.length > 0) {
+      void AcademyService.preloadAcademy(career.id, seasonIds).catch(() => {});
+    }
+  }, [loading, career?.id, career?.clubData]);
 
   if (loading) return <Load />;
   if (!career || !season) return <NotFoundDisplay />;

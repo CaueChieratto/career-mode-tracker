@@ -130,7 +130,7 @@ describe("Opponent Cards Persistence & Concurrency Integration", () => {
     };
 
     // Inject failure on career updateDoc inside writeBatch
-    failOnce("updateDoc", "/careers/c1");
+    failOnce("updateDoc", "/careers/c1", "before", "permission-denied");
 
     await expect(
       ServiceMatches.updateMatchDetailsInSeason(

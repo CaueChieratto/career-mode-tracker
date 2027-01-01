@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { FaEdit } from "react-icons/fa";
 import Styles from "./FeedItemModal.module.css";
@@ -118,9 +119,25 @@ export const FeedItemModal = ({
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   return createPortal(
     <div className={Styles.overlay} onClick={onClose}>
-      <div className={Styles.modalCard} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={Styles.modalCard}
+        role="dialog"
+        aria-modal="true"
+        aria-label={getModalTitle(type)}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className={Styles.modalHeader}>
           {canEdit && (
             <button

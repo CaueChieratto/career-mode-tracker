@@ -67,7 +67,9 @@ export const useSeasonView = (isGeralPage: boolean, isPlayer?: boolean) => {
     ensureSeasonHydrated,
   ]);
 
-  const aggregatedPlayers = useAggregatedPlayers(career);
+  const aggregatedPlayers = useAggregatedPlayers(
+    isGeralPage ? career : undefined,
+  );
 
   const latestSeason = useMemo(() => {
     if (!career || !career.clubData || career.clubData.length === 0) {

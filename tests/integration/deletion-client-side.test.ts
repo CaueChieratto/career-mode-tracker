@@ -15,20 +15,12 @@ import {
 import { auth } from "./firebaseClient";
 import { login, put, read, seedCareer } from "./helpers";
 
-let callableCallCount = 0;
-vi.mock("firebase/functions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("firebase/functions")>();
-  return {
-    ...actual,
-    httpsCallable: (
-      functionsInstance: Parameters<typeof actual.httpsCallable>[0],
-      name: string,
-    ) => {
-      callableCallCount++;
-      return actual.httpsCallable(functionsInstance, name);
-    },
-  };
-});
+import {
+  setVercelApiTestTransport,
+} from "../../src/common/services/VercelApiClient";
+import { defaultIntegrationVercelApiTransport } from "./setup";
+
+let apiDeleteCallCount = 0;
 
 // Mock localStorage para o ambiente Node dos testes
 class MemoryStorage implements Storage {
@@ -54,7 +46,13 @@ class MemoryStorage implements Storage {
 }
 
 beforeEach(() => {
-  callableCallCount = 0;
+  apiDeleteCallCount = 0;
+  setVercelApiTestTransport(async (input, init) => {
+    if (input.includes("/api/delete-career")) {
+      apiDeleteCallCount += 1;
+    }
+    return defaultIntegrationVercelApiTransport(input, init);
+  });
   globalThis.localStorage = new MemoryStorage();
 });
 
@@ -106,36 +104,32 @@ async function populateFullTree(careerId = "c1") {
   return { uid, docs: docs.map(([path]) => path) };
 }
 
-it("modo Emulator continua usando a callable B12", async () => {
+it("modo Emulator usa o backend Vercel /api/delete-career com recursiveDelete", async () => {
   await populateFullTree("c-emu");
-  const initialCallCount = callableCallCount;
+  const initialCallCount = apiDeleteCallCount;
 
   // No modo padrão de teste, VITE_USE_FIREBASE_EMULATOR === "true"
   expect(import.meta.env.VITE_USE_FIREBASE_EMULATOR).toBe("true");
 
   await deleteCareerFromFirestore("c-emu");
 
-  // Prova que chamou a Cloud Function via httpsCallable
-  expect(callableCallCount).toBe(initialCallCount + 1);
+  // Prova que chamou a rota /api/delete-career
+  expect(apiDeleteCallCount).toBe(initialCallCount + 1);
 });
 
-it("modo real sem VITE_ALLOW_REAL_MANUAL_DELETE=true aborta antes de qualquer delete", async () => {
-  const { uid, docs } = await populateFullTree("c-protect");
+it("modo real sem VITE_ALLOW_REAL_MANUAL_DELETE=true tambem usa a rota /api/delete-career", async () => {
+  await populateFullTree("c-protect");
+  const initialCallCount = apiDeleteCallCount;
 
   try {
-    // Simula ambiente de produção sem a flag explícita
+    // Simula ambiente de produção sem a flag legada
     vi.stubEnv("VITE_USE_FIREBASE_EMULATOR", "false");
     vi.stubEnv("VITE_ALLOW_REAL_MANUAL_DELETE", "false");
 
-    await expect(deleteCareerFromFirestore("c-protect")).rejects.toThrow(
-      /desabilitada neste ambiente/i,
-    );
+    await deleteCareerFromFirestore("c-protect");
 
-    // Garante que a raiz e todos os documentos foram preservados intactos
-    expect(await read(careerPathFor("c-protect", uid))).toBeDefined();
-    for (const docPath of docs) {
-      expect(await read(docPath)).toBeDefined();
-    }
+    // Garante que usou a rota backend autoritativa, sem contorno client-side
+    expect(apiDeleteCallCount).toBe(initialCallCount + 1);
   } finally {
     vi.unstubAllEnvs();
   }
@@ -212,25 +206,18 @@ it("falha intermediaria em batch nao apaga a raiz prematuramente e retry consegu
   }
 });
 
-it("nenhuma chamada para httpsCallable / Cloud Function ocorre no modo real manual com flag ativa", async () => {
-  const { uid, docs } = await populateFullTree("c-realmode");
-  const initialCallCount = callableCallCount;
+it("mesmo com VITE_ALLOW_REAL_MANUAL_DELETE=true no modo real, usa exclusivamente a rota /api/delete-career", async () => {
+  await populateFullTree("c-realmode");
+  const initialCallCount = apiDeleteCallCount;
 
   try {
     vi.stubEnv("VITE_USE_FIREBASE_EMULATOR", "false");
     vi.stubEnv("VITE_ALLOW_REAL_MANUAL_DELETE", "true");
 
-    // Chama a API pública deleteCareerFromFirestore no modo real manual
     await deleteCareerFromFirestore("c-realmode");
 
-    // Prova que NENHUMA chamada para httpsCallable ocorreu
-    expect(callableCallCount).toBe(initialCallCount);
-
-    // Prova que a deleção client-side removeu a carreira e todos os seus descendentes
-    expect(await read(careerPathFor("c-realmode", uid))).toBeUndefined();
-    for (const docPath of docs) {
-      expect(await read(docPath)).toBeUndefined();
-    }
+    // Prova que chamou /api/delete-career e não executou contorno client-side
+    expect(apiDeleteCallCount).toBe(initialCallCount + 1);
   } finally {
     vi.unstubAllEnvs();
   }

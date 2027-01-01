@@ -1,10 +1,33 @@
-import * as functions from "firebase-functions";
-import * as admin from "firebase-admin";
+import * as functions from "firebase-functions/v1";
+import { defineSecret } from "firebase-functions/params";
+import { initializeApp } from "firebase-admin/app";
+import { handleGetFootballDataTeamsCatalogRequest } from "./footballDataCatalog";
+import { fetchSharedClubCatalog } from "./sharedClubCatalog";
+import { handleDeleteCareerRecursiveRequest } from "./deleteCareer";
+import {
+  handleCleanupFailedBadgeUploadRequest,
+  handleConfirmBadgePersistenceRequest,
+  handleReactivateExhaustedBadgeReceiptsRequest,
+  handleReconcilePendingBadgeUploadsRequest,
+  handleUploadBadgeImageRequest,
+} from "./cloudinaryUpload";
 
-admin.initializeApp();
+initializeApp();
 
-export const deleteCareerRecursive = functions.https.onCall(
-  async (data, context) => {
+const footballDataApiToken = defineSecret("FOOTBALL_DATA_API_TOKEN");
+const cloudinaryApiSecret = defineSecret("CLOUDINARY_API_SECRET");
+const enforceAppCheckInProd =
+  process.env.ENABLE_APP_CHECK_ENFORCEMENT === "true";
+
+export const getSharedClubCatalog = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    timeoutSeconds: 30,
+    memory: "256MB",
+    maxInstances: 10,
+  })
+  .https.onCall(async (_data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(
         "unauthenticated",
@@ -12,42 +35,146 @@ export const deleteCareerRecursive = functions.https.onCall(
       );
     }
 
-    const uid = context.auth.uid;
-    const careerId = data.careerId;
+    return fetchSharedClubCatalog({
+      specialUserId: process.env.SHARED_CATALOG_UID ?? "",
+    });
+  });
 
-    if (
-      !careerId ||
-      typeof careerId !== "string" ||
-      careerId.includes("/") ||
-      careerId.includes("\\") ||
-      careerId.trim() === ""
-    ) {
-      throw new functions.https.HttpsError(
-        "invalid-argument",
-        'The function must be called with one argument "careerId" containing the career ID to delete.',
-      );
-    }
+export const getFootballDataTeamsCatalog = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    secrets: [footballDataApiToken],
+    timeoutSeconds: 30,
+    memory: "256MB",
+    maxInstances: 5,
+  })
+  .https.onCall(async (_data, context) => {
+    return handleGetFootballDataTeamsCatalogRequest({
+      auth: context.auth,
+      specialUserId: process.env.SHARED_CATALOG_UID ?? "",
+      apiToken: footballDataApiToken.value(),
+    });
+  });
 
-    const db = admin.firestore();
-    const careerRef = db
-      .collection("users")
-      .doc(uid)
-      .collection("careers")
-      .doc(careerId);
+export const deleteCareerRecursive = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    timeoutSeconds: 120,
+    memory: "512MB",
+    maxInstances: 10,
+  })
+  .https.onCall(async (data, context) => {
+    return handleDeleteCareerRecursiveRequest({
+      auth: context.auth,
+      data,
+    });
+  });
 
-    console.log(
-      `Starting recursive delete for career ${careerId} of user ${uid}`,
-    );
-    try {
-      await db.recursiveDelete(careerRef);
-      console.log(`Finished recursive delete for career ${careerId}`);
-      return { success: true };
-    } catch (error) {
-      console.error("Error during recursive delete:", error);
-      throw new functions.https.HttpsError(
-        "internal",
-        "An error occurred while deleting the career.",
-      );
-    }
-  },
-);
+export const uploadBadgeImage = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    secrets: [cloudinaryApiSecret],
+    timeoutSeconds: 30,
+    memory: "512MB",
+    maxInstances: 10,
+  })
+  .https.onCall(async (data, context) => {
+    return handleUploadBadgeImageRequest({
+      auth: context.auth,
+      data,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+      apiKey: process.env.CLOUDINARY_API_KEY ?? "",
+      apiSecret: cloudinaryApiSecret.value(),
+    });
+  });
+
+export const confirmBadgePersistence = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    timeoutSeconds: 30,
+    memory: "256MB",
+    maxInstances: 10,
+  })
+  .https.onCall(async (data, context) => {
+    return handleConfirmBadgePersistenceRequest({
+      auth: context.auth,
+      data,
+    });
+  });
+
+export const cleanupFailedBadgeUpload = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    secrets: [cloudinaryApiSecret],
+    timeoutSeconds: 30,
+    memory: "256MB",
+    maxInstances: 10,
+  })
+  .https.onCall(async (data, context) => {
+    return handleCleanupFailedBadgeUploadRequest({
+      auth: context.auth,
+      data,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+      apiKey: process.env.CLOUDINARY_API_KEY ?? "",
+      apiSecret: cloudinaryApiSecret.value(),
+    });
+  });
+
+export const reconcilePendingBadgeUploads = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    secrets: [cloudinaryApiSecret],
+    timeoutSeconds: 60,
+    memory: "256MB",
+    maxInstances: 5,
+  })
+  .https.onCall(async (data, context) => {
+    return handleReconcilePendingBadgeUploadsRequest({
+      mode: "user",
+      auth: context.auth,
+      data,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+      apiKey: process.env.CLOUDINARY_API_KEY ?? "",
+      apiSecret: cloudinaryApiSecret.value(),
+    });
+  });
+
+export const reactivateExhaustedBadgeUploads = functions
+  .region("us-central1")
+  .runWith({
+    enforceAppCheck: enforceAppCheckInProd,
+    timeoutSeconds: 60,
+    memory: "256MB",
+    maxInstances: 5,
+  })
+  .https.onCall(async (data, context) => {
+    return handleReactivateExhaustedBadgeReceiptsRequest({
+      mode: "user",
+      auth: context.auth,
+      data,
+    });
+  });
+
+export const reconcileOrphanBadgeReceiptsScheduled = functions
+  .region("us-central1")
+  .runWith({
+    secrets: [cloudinaryApiSecret],
+    timeoutSeconds: 60,
+    memory: "256MB",
+    maxInstances: 1,
+  })
+  .pubsub.schedule("every 15 minutes")
+  .onRun(async () => {
+    await handleReconcilePendingBadgeUploadsRequest({
+      mode: "scheduled",
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+      apiKey: process.env.CLOUDINARY_API_KEY ?? "",
+      apiSecret: cloudinaryApiSecret.value(),
+    });
+  });

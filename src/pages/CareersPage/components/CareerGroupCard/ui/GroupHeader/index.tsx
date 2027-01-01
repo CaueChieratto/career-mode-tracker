@@ -28,7 +28,18 @@ export const GroupHeader = ({
 }: GroupHeaderProps) => {
   return (
     <header className={Styles.header}>
-      <div className={Styles.managerInfo} onClick={onNavigate}>
+      <div
+        className={Styles.managerInfo}
+        onClick={onNavigate}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onNavigate();
+          }
+        }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <CrestStack careers={careers} />
           <h2 className={Styles.managerName}>{managerName}</h2>
@@ -38,7 +49,19 @@ export const GroupHeader = ({
         </span>
       </div>
       <div className={Styles.headerActions}>
-        <div className={Styles.totalTitles} onClick={onOpenTrophies}>
+        <div
+          className={Styles.totalTitles}
+          onClick={onOpenTrophies}
+          role="button"
+          tabIndex={0}
+          aria-label="Ver troféus do save"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onOpenTrophies();
+            }
+          }}
+        >
           <FaTrophy size={13} />
           <span>{totalTrophies}</span>
         </div>

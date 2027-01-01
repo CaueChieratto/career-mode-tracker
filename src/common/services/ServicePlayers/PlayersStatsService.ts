@@ -1,6 +1,7 @@
 import { deleteField, doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../Firebase";
 import { updateCareerFirestore } from "../../helpers/Setters";
+import { updateCachedCareer } from "../../helpers/Getters";
 import { Career } from "../../interfaces/Career";
 import { LeagueStats } from "../../interfaces/playersStats/leagueStats";
 import { requireAuth } from "./helpers/authHelpers";
@@ -27,7 +28,27 @@ export const PlayersStatsService = {
       { statsLeagues: allLeagueStats, manualStatsLeagues: deleteField() },
       { merge: true },
     );
-    await updateCareerFirestore(user.uid, career.id, { updatedAt: Date.now() });
+    const nextUpdatedAt = Date.now();
+    await updateCareerFirestore(user.uid, career.id, { updatedAt: nextUpdatedAt });
+
+    if (Array.isArray(career.clubData)) {
+      const updatedClubData = career.clubData.map((season) => {
+        if (season.id !== seasonId || !Array.isArray(season.players)) {
+          return season;
+        }
+        return {
+          ...season,
+          players: season.players.map((p) =>
+            p.id === playerId ? { ...p, statsLeagues: allLeagueStats } : p,
+          ),
+        };
+      });
+      updateCachedCareer({
+        ...career,
+        updatedAt: nextUpdatedAt,
+        clubData: updatedClubData,
+      });
+    }
   },
 
   updatePlayerBallonDor: async (

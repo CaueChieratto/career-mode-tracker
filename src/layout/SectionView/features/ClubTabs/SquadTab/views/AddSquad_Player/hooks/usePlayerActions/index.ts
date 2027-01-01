@@ -14,6 +14,12 @@ import { getSortedCaptains } from "../../../../../GeneralTab/components/Captains
 import { buildReturnContractHistory } from "../../../../../../../../../common/services/ServicePlayers/helpers/contractHelpers";
 import { getSeasonDateRange } from "../../../../../../../../../common/utils/GetSeasonDateRange";
 import { toRawPlayer } from "../../../../../../../../../common/stats/helpers/mergeMatchStats";
+import {
+  validateCurrencyAmount,
+  validateEntityName,
+  validateFullDate,
+  validateIntegerRange,
+} from "../../../../../../../../../common/validators";
 
 type usePlayerActionsProps = {
   careerId: string;
@@ -57,6 +63,87 @@ export const usePlayerActions = ({
     });
 
   const handleAddOrEditPlayer = async (formData: FormData) => {
+    const getStr = (k: string) => String(formData.get(k) ?? "").trim();
+
+    const nameRes = validateEntityName(getStr("playerName"), "Nome do Jogador", {
+      required: true,
+    });
+    if (!nameRes.valid) {
+      toast.warning(nameRes.error!);
+      return;
+    }
+
+    const nationVal = getStr("nation");
+    if (nationVal) {
+      const nationRes = validateEntityName(nationVal, "País", {
+        required: false,
+        maxLength: 60,
+      });
+      if (!nationRes.valid) {
+        toast.warning(nationRes.error!);
+        return;
+      }
+    }
+
+    const intValidations: Array<[string, string, number, number, boolean]> = [
+      ["overall", "Overall", 1, 99, true],
+      ["potential", "Potencial", 1, 99, false],
+      ["shirtNumber", "Número", 0, 99, false],
+      ["height", "Altura (cm)", 100, 250, false],
+      ["weight", "Peso (kg)", 30, 150, false],
+    ];
+    for (const [key, label, min, max, required] of intValidations) {
+      const raw = getStr(key);
+      if (raw || required) {
+        const res = validateIntegerRange(raw, label, { required, min, max });
+        if (!res.valid) {
+          toast.warning(res.error!);
+          return;
+        }
+      }
+    }
+
+    const birthDateVal = getStr("birthDate");
+    if (birthDateVal) {
+      const birthRes = validateFullDate(birthDateVal, {
+        required: false,
+        label: "Data de Nascimento",
+      });
+      if (!birthRes.valid) {
+        toast.warning(birthRes.error!);
+        return;
+      }
+    }
+
+    const contractUntilVal = getStr("contractUntil");
+    if (contractUntilVal) {
+      const contractRes = validateFullDate(contractUntilVal, {
+        required: false,
+        label: "Contrato até",
+      });
+      if (!contractRes.valid) {
+        toast.warning(contractRes.error!);
+        return;
+      }
+    }
+
+    for (const [key, label] of [
+      ["playerValue", "Valor de mercado"],
+      ["salary", "Salário semanal"],
+    ] as const) {
+      const raw = getStr(key);
+      if (raw) {
+        const moneyRes = validateCurrencyAmount(raw, label, {
+          required: false,
+          allowZero: true,
+        });
+        if (!moneyRes.valid) {
+          toast.warning(moneyRes.error!);
+          return;
+        }
+      }
+    }
+
     let newPlayerData;
     try {
       newPlayerData = mapFormDataToPlayerData(

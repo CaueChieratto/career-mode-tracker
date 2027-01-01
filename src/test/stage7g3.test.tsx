@@ -17,8 +17,6 @@ import type { Career } from "../common/interfaces/Career";
 
 import { ThemeProvider } from "../contexts/LightThemeContext";
 
-vi.stubEnv("VITE_FOOTBALL_DATA_API_TOKEN", "test-token");
-
 vi.mock("../common/services/ServiceCareer", () => ({
   ServiceCareer: {
     updateCareer: vi.fn(),

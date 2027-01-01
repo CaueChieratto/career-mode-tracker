@@ -72,6 +72,14 @@ import {
   PendingTransferDraft,
 } from "../../../../../../../../common/services/TransferDraftService";
 import { toast } from "../../../../../../../../common/services/ToastService";
+import {
+  validateCurrencyAmount,
+  validateDecimalRange,
+  validateEntityName,
+  validateFullDate,
+  validatePercentage,
+  validateShortDate,
+} from "../../../../../../../../common/validators";
 import { NavigationSessionStore } from "../../../../../../../../common/services/NavigationSessionStore";
 import { OptimisticUpdateData } from "../../../../../../helpers/updateSectionCareer";
 import { ServiceProposals } from "../../../../../../../../common/services/ServiceProposals";
@@ -437,9 +445,32 @@ export const useAddTransferPlayerActions = ({
       return null;
     }
 
-    if (!fromClubName) {
-      toast.warning("Por favor, selecione ou informe o clube de origem.");
+    const playerNameRes = validateEntityName(playerName, "Nome do jogador", {
+      required: true,
+    });
+    if (!playerNameRes.valid) {
+      toast.warning(playerNameRes.error!);
       return null;
+    }
+
+    const fromClubRes = validateEntityName(fromClubName, "Clube de origem", {
+      required: true,
+    });
+    if (!fromClubRes.valid) {
+      toast.warning(fromClubRes.error!);
+      return null;
+    }
+
+    if (formValues.playerValue?.trim()) {
+      const valRes = validateCurrencyAmount(
+        formValues.playerValue,
+        "Valor do jogador",
+        { allowZero: true },
+      );
+      if (!valRes.valid) {
+        toast.warning(valRes.error!);
+        return null;
+      }
     }
 
     if (!formValues.position || !formValues.sector) {
@@ -462,17 +493,38 @@ export const useAddTransferPlayerActions = ({
         toast.warning("Por favor, informe o salário semanal.");
         return null;
       }
+      const salaryRes = validateCurrencyAmount(
+        formValues.salary,
+        "Salário semanal",
+        { required: true, allowZero: true },
+      );
+      if (!salaryRes.valid) {
+        toast.warning(salaryRes.error!);
+        return null;
+      }
       if (!formValues.wagePercentage || !formValues.wagePercentage.trim()) {
         toast.warning(
           "Por favor, informe a porcentagem do salário paga pelo clube.",
         );
         return null;
       }
+      const wageRes = validatePercentage(
+        formValues.wagePercentage,
+        "% Salário Pago por Nós",
+        { required: true },
+      );
+      if (!wageRes.valid) {
+        toast.warning(wageRes.error!);
+        return null;
+      }
       if (booleanValues.hasBuyOption) {
-        if (!formValues.buyOption || !formValues.buyOption.trim()) {
-          toast.warning(
-            "Por favor, informe a taxa de transferência da opção de compra.",
-          );
+        const buyOptRes = validateCurrencyAmount(
+          formValues.buyOption,
+          "Taxa de transferência da opção de compra",
+          { required: true, allowZero: false },
+        );
+        if (!buyOptRes.valid) {
+          toast.warning(buyOptRes.error!);
           return null;
         }
       }
@@ -799,6 +851,14 @@ export const useAddTransferPlayerActions = ({
         toast.warning("Por favor, informe a data de término do contrato.");
         return;
       }
+      const contractDateRes = validateFullDate(contractUntilRaw, {
+        required: true,
+        label: "Tempo de Contrato",
+      });
+      if (!contractDateRes.valid) {
+        toast.warning(contractDateRes.error!);
+        return;
+      }
       duration = calculateContractYears(
         contractUntilRaw,
         career.createdAt,
@@ -806,7 +866,46 @@ export const useAddTransferPlayerActions = ({
         career.nation,
       );
     } else {
-      duration = parseLoanDuration(formValues.loanDuration || "1") || 1;
+      const rawLoanDuration = (formValues.loanDuration || "").trim();
+      if (rawLoanDuration) {
+        const parsedLoan = parseLoanDuration(rawLoanDuration);
+        if (parsedLoan === undefined) {
+          const decRes = validateDecimalRange(
+            rawLoanDuration,
+            "Duração do Empréstimo",
+            { min: 0.1, max: 10 },
+          );
+          if (!decRes.valid) {
+            toast.warning(decRes.error!);
+            return;
+          }
+        }
+      }
+      duration = parseLoanDuration(rawLoanDuration || "1") || 1;
+    }
+
+    if (formValues.signingBonus?.trim()) {
+      const sbRes = validateCurrencyAmount(
+        formValues.signingBonus,
+        "Taxa de Contratação / Luvas",
+        { allowZero: true },
+      );
+      if (!sbRes.valid) {
+        toast.warning(sbRes.error!);
+        return;
+      }
+    }
+
+    if (formValues.agentFee?.trim()) {
+      const afRes = validateCurrencyAmount(
+        formValues.agentFee,
+        "Taxa de Agência",
+        { allowZero: true },
+      );
+      if (!afRes.valid) {
+        toast.warning(afRes.error!);
+        return;
+      }
     }
 
     const seasonRange = getSeasonDateRange(
@@ -817,7 +916,15 @@ export const useAddTransferPlayerActions = ({
 
     let parsedArrivalDate: Date = new Date();
     if (formValues.dateArrival || formValues.dataArrival) {
-      const dateStr = formValues.dateArrival || formValues.dataArrival;
+      const dateStr = (formValues.dateArrival || formValues.dataArrival).trim();
+      const arrivalDateRes =
+        dateStr.includes("/") && dateStr.split("/").length === 3
+          ? validateFullDate(dateStr, { label: "Data" })
+          : validateShortDate(dateStr, { label: "Data" });
+      if (!arrivalDateRes.valid) {
+        toast.warning(arrivalDateRes.error!);
+        return;
+      }
       const parsed =
         dateStr.includes("/") && dateStr.split("/").length === 3
           ? parseFullBrasilDate(dateStr)

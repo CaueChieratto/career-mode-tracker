@@ -6,7 +6,8 @@ import { ModalType } from "../../common/types/enums/ModalType";
 import BottomMenu from "../../ui/BottomMenu";
 import { useModalManager } from "../../common/hooks/Modal/UseModalManager";
 import SectionView from "../../layout/SectionView";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AcademyService } from "../Academy/layouts/AcademyContent/services/AcademyService";
 import { TransferEvent } from "../../components/TransfersModal/components/TransfersPanel/utils/sortTransfersByValue";
 import { SeasonThemeProvider } from "../../contexts/SeasonThemeContext";
 import { ActiveSectionScreen } from "../../layout/SectionView/components/ActiveSectionScreen";
@@ -33,6 +34,14 @@ const Season = () => {
   } = useSeasonView(false);
 
   const { activeModal } = useModalManager();
+
+  useEffect(() => {
+    if (loading || !career?.id || !season?.id) return;
+
+    void import("../Match").catch(() => {});
+    void import("../Academy").catch(() => {});
+    void AcademyService.preloadAcademy(career.id, [season.id]).catch(() => {});
+  }, [loading, career?.id, season?.id]);
 
   if (loading) return <Load />;
   if (!career || !season) return <NotFoundDisplay />;

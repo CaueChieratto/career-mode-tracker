@@ -785,7 +785,7 @@ describe("Bônus de 'Objetivo atingido' com Liga dedicada e Auto-Liquidação (P
 
     // O campo Status do bônus DEVE aparecer no menu lateral para Chegadas (Cláusulas do Clube)
     const comboboxes = screen.getAllByRole("combobox");
-    const bonusStatusCombobox = comboboxes[comboboxes.length - 1];
+    const bonusStatusCombobox = comboboxes[1];
     fireEvent.mouseDown(bonusStatusCombobox);
 
     const pendingOption = screen.getByRole("option", { name: "Pendente" });
@@ -834,20 +834,20 @@ describe("Bônus de 'Objetivo atingido' com Liga dedicada e Auto-Liquidação (P
     expect(section.rows[0][0].id).toBe("releaseClause");
     // Linha 1: Tipo de ajuste
     expect(section.rows[1][0].id).toBe("wageAdjustmentType");
-    // Linha 2: Critério de ajuste + Competição / Liga
+    // Linha 2: Critério de ajuste
     expect(section.rows[2][0].id).toBe("wageAdjustmentObjective");
-    expect(section.rows[2][1].id).toBe("wageAdjustmentLeague");
-    expect(section.rows[2][1].name).toBe("Competição / Liga");
+    // Linha 3: Competição / Liga + Porcentagem de ajuste
+    expect(section.rows[3][0].id).toBe("wageAdjustmentLeague");
+    expect(section.rows[3][0].name).toBe("Competição / Liga");
 
-    const leagueOptions = (section.rows[2][1] as { options?: readonly string[] })
+    const leagueOptions = (section.rows[3][0] as { options?: readonly string[] })
       .options || [];
     expect(leagueOptions).toContain("LaLiga");
     expect(leagueOptions).toContain("LaLiga 2");
     expect(leagueOptions).toContain("Copa del Rey");
     expect(leagueOptions).toContain("Champions League");
 
-    // Linha 3: Porcentagem de ajuste
-    expect(section.rows[3][0].id).toBe("wageAdjustmentPercentage");
+    expect(section.rows[3][1].id).toBe("wageAdjustmentPercentage");
   });
 
   it("evaluateWageAdjustment avalia meta esportiva na liga específica informada (LaLiga vs Copa del Rey)", () => {

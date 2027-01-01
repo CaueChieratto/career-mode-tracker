@@ -17,7 +17,7 @@ it.each([false, true])(
     const initial = match(existing ? { lineup: previous } : {});
     await seedCareer();
     await put(matchPath(), initial);
-    failOnce("setDoc", "/matches/m1", "before", "permission-denied");
+    failOnce("updateDoc", "/matches/m1", "before", "permission-denied");
     vi.spyOn(console, "error").mockImplementation(() => {});
     clearAllToasts();
     const onSaved = vi.fn();

@@ -1,8 +1,14 @@
 import { Dispatch, SetStateAction } from "react";
-import { AcademyPlayers } from "../../../../../../common/interfaces/AcademyData";
-import { AcademyTournaments } from "../../../../../../common/interfaces/AcademyData";
+import {
+  AcademyMatches,
+  AcademyPlayers,
+  AcademyTournaments,
+} from "../../../../../../common/interfaces/AcademyData";
 import { AcademyService } from "../../services/AcademyService";
-import { toast } from "../../../../../../common/services/ToastService";
+import {
+  markErrorAsNotified,
+  toast,
+} from "../../../../../../common/services/ToastService";
 
 type UseAcademyActionsProps = {
   careerId: string;
@@ -110,19 +116,20 @@ export const useAcademyActions = ({
     }
   };
 
-  const updateTournament = async (
-    updatedTournament: AcademyTournaments,
+  const updateTournamentMetadata = async (
+    tournamentId: string,
+    metadata: Partial<Pick<AcademyTournaments, "name" | "date">>,
     isSilent?: boolean,
   ) => {
-    setTournamentsAcademy((prev) =>
-      prev.map((t) => (t.id === updatedTournament.id ? updatedTournament : t)),
-    );
-
     try {
-      await AcademyService.updateTournamentAcademy(
+      const persisted = await AcademyService.updateTournamentMetadataAcademy(
         careerId,
         seasonId,
-        updatedTournament,
+        tournamentId,
+        metadata,
+      );
+      setTournamentsAcademy((prev) =>
+        prev.map((t) => (t.id === tournamentId ? persisted : t)),
       );
       if (refetchTournaments) refetchTournaments(true);
 
@@ -135,6 +142,98 @@ export const useAcademyActions = ({
       if (refetchTournaments) refetchTournaments();
       console.error("Erro ao atualizar torneio:", error);
       toast.error("Falha ao atualizar o torneio da base.");
+      markErrorAsNotified(error);
+      throw error;
+    }
+  };
+
+  const addTournamentMatch = async (
+    tournamentId: string,
+    match: AcademyMatches,
+    isSilent?: boolean,
+  ) => {
+    try {
+      const persisted = await AcademyService.addTournamentMatchAcademy(
+        careerId,
+        seasonId,
+        tournamentId,
+        match,
+      );
+      setTournamentsAcademy((prev) =>
+        prev.map((t) => (t.id === tournamentId ? persisted : t)),
+      );
+      if (refetchTournaments) refetchTournaments(true);
+
+      if (!isSilent) {
+        toast.success("Torneio da base atualizado!");
+        back();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } catch (error) {
+      if (refetchTournaments) refetchTournaments();
+      console.error("Erro ao adicionar partida do torneio:", error);
+      toast.error("Falha ao adicionar a partida do torneio da base.");
+      throw error;
+    }
+  };
+
+  const updateTournamentMatch = async (
+    tournamentId: string,
+    match: AcademyMatches,
+    isSilent?: boolean,
+  ) => {
+    try {
+      const persisted = await AcademyService.updateTournamentMatchAcademy(
+        careerId,
+        seasonId,
+        tournamentId,
+        match,
+      );
+      setTournamentsAcademy((prev) =>
+        prev.map((t) => (t.id === tournamentId ? persisted : t)),
+      );
+      if (refetchTournaments) refetchTournaments(true);
+
+      if (!isSilent) {
+        toast.success("Torneio da base atualizado!");
+        back();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } catch (error) {
+      if (refetchTournaments) refetchTournaments();
+      console.error("Erro ao salvar partida do torneio:", error);
+      toast.error("Falha ao salvar a partida do torneio da base.");
+      throw error;
+    }
+  };
+
+  const deleteTournamentMatch = async (
+    tournamentId: string,
+    matchId: string,
+    isSilent?: boolean,
+  ) => {
+    try {
+      const persisted = await AcademyService.deleteTournamentMatchAcademy(
+        careerId,
+        seasonId,
+        tournamentId,
+        matchId,
+      );
+      setTournamentsAcademy((prev) =>
+        prev.map((t) => (t.id === tournamentId ? persisted : t)),
+      );
+      if (refetchTournaments) refetchTournaments(true);
+
+      if (!isSilent) {
+        toast.success("Torneio da base atualizado!");
+        back();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } catch (error) {
+      if (refetchTournaments) refetchTournaments();
+      console.error("Erro ao excluir partida do torneio:", error);
+      toast.error("Falha ao excluir a partida do torneio da base.");
+      throw error;
     }
   };
 
@@ -165,7 +264,10 @@ export const useAcademyActions = ({
     updatePlayer,
     releasePlayer,
     deletePlayer,
-    updateTournament,
+    updateTournamentMetadata,
+    addTournamentMatch,
+    updateTournamentMatch,
+    deleteTournamentMatch,
     deleteTournament,
   };
 };

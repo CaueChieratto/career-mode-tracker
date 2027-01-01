@@ -16,6 +16,11 @@ import { RenewalFormValues } from "../../types";
 import { OptimisticUpdateData } from "../../../../../../../helpers/updateSectionCareer";
 import { SectionScreen } from "../../../../../../../config/screens";
 import { toast } from "../../../../../../../../../common/services/ToastService";
+import {
+  validateCurrencyAmount,
+  validateEntityName,
+  validateIntegerRange,
+} from "../../../../../../../../../common/validators";
 import { NavigationSessionStore } from "../../../../../../../../../common/services/NavigationSessionStore";
 import { ServiceProposals } from "../../../../../../../../../common/services/ServiceProposals";
 import { calculateOverallProposalStatus } from "../../../../../../../../../common/helpers/proposals/proposalStatusHelper";
@@ -107,15 +112,66 @@ export const useRenewPlayerActions = ({
         return;
       }
 
+      const salaryRes = validateCurrencyAmount(
+        formValues.salary,
+        "Salário semanal",
+        { required: true, allowZero: true },
+      );
+      if (!salaryRes.valid) {
+        toast.warning(salaryRes.error!);
+        return;
+      }
+
+      if (formValues.contractTime?.trim()) {
+        const timeRes = validateIntegerRange(
+          formValues.contractTime,
+          "Extensão de contrato",
+          { min: 0, max: 20 },
+        );
+        if (!timeRes.valid) {
+          toast.warning(timeRes.error!);
+          return;
+        }
+      }
+
+      if (formValues.signingBonus?.trim()) {
+        const bonusRes = validateCurrencyAmount(
+          formValues.signingBonus,
+          "Taxa da contratação",
+          { allowZero: true },
+        );
+        if (!bonusRes.valid) {
+          toast.warning(bonusRes.error!);
+          return;
+        }
+      }
+
+      if (formValues.releaseClause?.trim()) {
+        const rcRes = validateCurrencyAmount(
+          formValues.releaseClause,
+          "Multa rescisória",
+          { allowZero: true },
+        );
+        if (!rcRes.valid) {
+          toast.warning(rcRes.error!);
+          return;
+        }
+      }
+
       const isWageAdjActive =
         formValues.wageAdjustmentType === "Aumentar" ||
         formValues.wageAdjustmentType === "Diminuir";
 
-      if (isWageAdjActive && !formValues.wageAdjustmentObjective?.trim()) {
-        toast.warning(
-          "Por favor, selecione um critério para o ajuste automático de salário.",
+      if (isWageAdjActive) {
+        const objRes = validateEntityName(
+          formValues.wageAdjustmentObjective,
+          "Critério de ajuste",
+          { required: true },
         );
-        return;
+        if (!objRes.valid) {
+          toast.warning(objRes.error!);
+          return;
+        }
       }
 
       setIsSaving(true);

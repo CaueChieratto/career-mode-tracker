@@ -60,7 +60,7 @@ const StatisticsTable_Title = ({
             onTouchMove={(e) => e.stopPropagation()}
           >
             <div className={`${Styles.logo_container} ${Styles.positon}`}>
-              <img src={badge} className={Styles.logo} />
+              <img src={badge} alt={name} className={Styles.logo} />
             </div>
             <h3 className={Styles.season_number}>
               <span className={Styles.name_season}>{name}</span>

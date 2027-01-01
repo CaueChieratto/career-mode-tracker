@@ -489,15 +489,25 @@ it("[B16-B] concorrência: operação 1 remove A e operação 2 remove A e B", a
   expect(final.parent.lineup).toEqual(lineupFor(["B", "C", "D"]));
 });
 
-it("[C3] save de lineup executa leitura transacional autoritativa do documento pai", async () => {
+it("[C3] save transacional de lineup executa leitura autoritativa única do documento pai", async () => {
   await seed();
   const original = await appMatch();
+  const target = lineupFor(["B", "C", "D"]);
+  const update = buildLineupStatsUpdate(target, original.playerStats);
   boundary.calls = [];
-  await remove(["A"], original);
+  await ServiceLineup.saveLineupTransactional(
+    "c1",
+    "s1",
+    "m1",
+    target,
+    update.updatedPlayerStats,
+    update.removedPlayerIds,
+  );
   const reads = boundary.calls.filter(
     (call) => call.phase === "before" && call.operation.startsWith("get"),
   );
-  expect(reads.length).toBeGreaterThan(0);
+  expect(reads.filter((r) => r.operation === "getDocs")).toEqual([]);
+  expect(reads.filter((r) => r.operation === "getDoc")).toHaveLength(1);
   expect(reads[0].path).toBe(matchPath());
   const final = await state();
   expectSources(final, ["B", "C", "D"], ["B", "C", "D"], ["B", "C", "D"]);

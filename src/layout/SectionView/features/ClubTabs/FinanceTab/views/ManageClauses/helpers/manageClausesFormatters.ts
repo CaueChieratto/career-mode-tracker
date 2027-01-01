@@ -3,15 +3,10 @@ import {
   brasilDatePlaceholderShort,
   getValidDate,
 } from "../../../../../../../../common/utils/Date";
+import { validateShortDate } from "../../../../../../../../common/validators";
 
-export const isValidShortDate = (str?: string | null): boolean => {
-  if (!str || typeof str !== "string") return false;
-  const parts = str.split("/");
-  if (parts.length !== 2) return false;
-  const d = parseInt(parts[0], 10);
-  const m = parseInt(parts[1], 10);
-  return !isNaN(d) && !isNaN(m) && d >= 1 && d <= 31 && m >= 1 && m <= 12;
-};
+export const isValidShortDate = (str?: string | null): boolean =>
+  validateShortDate(str, { required: true }).valid;
 
 export const getContractFormattedDate = (c?: Contract | null): string => {
   const dateVal = c?.dataExit || c?.dataArrival;

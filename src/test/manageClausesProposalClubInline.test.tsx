@@ -11,7 +11,10 @@ import { Players } from "../common/interfaces/playersInfo/players";
 import { career, season } from "./factories/domain";
 import { parseValue } from "../common/utils/FormatValue";
 import { createTransferInstallments } from "../common/interfaces/playersInfo/transferTerms";
-import { getAddTransferPlayerFields } from "../layout/SectionView/features/ClubTabs/SquadTab/views/AddTransferPlayer/constants/transferFormFields";
+import {
+  getAddTransferPlayerFields,
+  getAddTransferPlayerStep2Fields,
+} from "../layout/SectionView/features/ClubTabs/SquadTab/views/AddTransferPlayer/constants/transferFormFields";
 import { ServiceProposals } from "../common/services/ServiceProposals";
 
 const mockConfirm = vi.fn();
@@ -246,11 +249,20 @@ describe("ManageClauses Proposal Club Inline Tests (Padrão FC Barcelona)", () =
     const contractSection = sections.find(
       (s) => s.title === "Detalhes Contratuais",
     );
-    const buyValueField = contractSection?.fields
+    const playerValueField = contractSection?.fields
       .flat()
-      .find((f) => f.id === "buyValue");
+      .find((f) => f.id === "playerValue");
 
-    expect(buyValueField?.maxLength).toBe(15);
+    expect(playerValueField?.maxLength).toBe(15);
+
+    const step2Sections = getAddTransferPlayerStep2Fields("Compra");
+    const step2Contract = step2Sections.find(
+      (s) => s.title === "Informações do Contrato",
+    );
+    const signingBonusField = step2Contract?.fields
+      .flat()
+      .find((f) => f.id === "signingBonus");
+    expect(signingBonusField?.maxLength).toBe(15);
   });
 
   it("em proposta de compra sem atleta de troca inicial, direction é arrivals, card fica Nenhum e ao selecionar atleta do clube resolve dados automáticos", () => {

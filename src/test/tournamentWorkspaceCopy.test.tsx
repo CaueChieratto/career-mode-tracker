@@ -113,7 +113,7 @@ describe("TournamentWorkspace — Copiar Torneio", () => {
     });
 
     const copiedArg = writeTextMock.mock.calls[0][0];
-    expect(copiedArg).toContain("4ª edição da Copa Jorge Griffa {");
+    expect(copiedArg).toContain("4ª edição da Copa Jorge Griffa dia 01/08/2024 {");
     expect(copiedArg).toContain("QUARTAS DE FINAL {");
     expect(copiedArg).toContain("Newell’s Old Boys 2 x 0 Talleres");
     expect(copiedArg).toContain("• Lucas Blanco — nota 8,6; 2 gols.");

@@ -4,6 +4,7 @@ import Styles from "./AddPlayerAnnotations.module.css";
 import Button from "../../../../../../../../components/Button";
 import { useAcademyContext } from "../../../../../contexts/AcademyContext/hooks/useAcademyContext";
 import { toast } from "../../../../../../../../common/services/ToastService";
+import { sanitizeAnnotationHtml } from "../../../../../../../../common/validators";
 
 export const AddPlayerAnnotations = () => {
   const { selectedPlayer, onUpdatePlayer } = useAcademyContext();
@@ -18,7 +19,9 @@ export const AddPlayerAnnotations = () => {
 
   useEffect(() => {
     if (editorRef.current && selectedPlayer?.annotations) {
-      editorRef.current.innerHTML = selectedPlayer.annotations;
+      editorRef.current.innerHTML = sanitizeAnnotationHtml(
+        selectedPlayer.annotations,
+      );
     }
   }, [selectedPlayer?.annotations]);
 
@@ -40,7 +43,8 @@ export const AddPlayerAnnotations = () => {
     if (!editorRef.current) return;
     setIsLoading(true);
     try {
-      const updatedContent = editorRef.current.innerHTML;
+      const updatedContent = sanitizeAnnotationHtml(editorRef.current.innerHTML);
+      editorRef.current.innerHTML = updatedContent;
       const updatedPlayer = {
         ...selectedPlayer,
         annotations: updatedContent,

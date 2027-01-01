@@ -66,5 +66,7 @@ export const useAddSeasons = (params?: UseAddSeasonsParams) => {
     handleAddSeason,
     goBack,
     loading: effectiveLoadingCareers || loading,
+    ensureSeasonHydrated: careersResult?.ensureSeasonHydrated,
+    ensureCareerHydrated: careersResult?.ensureCareerHydrated,
   };
 };

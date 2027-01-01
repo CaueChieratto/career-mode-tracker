@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Career } from "../../../common/interfaces/Career";
 import { ServiceCareer } from "../../../common/services/ServiceCareer";
 import Button from "../../../components/Button";
@@ -23,8 +23,11 @@ const DeleteConfirmModal = ({
   errorMessage,
 }: DeleteConfirmModalProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   const deleteCareer = async () => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setIsLoading(true);
     try {
       if (selectedCareer) {
@@ -47,6 +50,7 @@ const DeleteConfirmModal = ({
         toast.error("Erro na operação de exclusão. Tente novamente.");
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsLoading(false);
     }
   };

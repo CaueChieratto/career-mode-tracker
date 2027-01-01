@@ -67,6 +67,11 @@
   height: 26px;
   width: 50px;
   font-size: 20px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
 
   position: absolute;
   right: -14px;

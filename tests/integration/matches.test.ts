@@ -31,7 +31,7 @@ it('CRUD e salvamentos repetidos usam o mesmo ID e merge conserva campos', async
   expect((await ServiceMatches.getMatchesBySeason('c1', 's1'))[0]).toMatchObject({ homeScore: 3, playerStats: [{ goals: 4 }] });
 });
 it('falha no updatedAt ainda deixa nova partida gravada', async () => {
-  await seedCareer(); failOnce('updateDoc', '/careers/c1');
+  await seedCareer(); failOnce('updateDoc', '/careers/c1', 'before', 'permission-denied');
   await expect(ServiceMatches.addMatchToSeason('c1', 's1', match())).rejects.toThrow('Injected');
   expect(await read(matchPath())).toMatchObject({ matchesId: 'm1' });
   expect(await read(careerPath())).not.toHaveProperty('updatedAt');

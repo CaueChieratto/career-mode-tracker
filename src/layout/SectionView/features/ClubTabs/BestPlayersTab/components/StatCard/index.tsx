@@ -84,14 +84,15 @@ export const StatCard = ({
         <div className={Styles.titleRow}>
           <div className={Styles.wrapper}>
             <h3 className={Styles.title}>{title}</h3>
-            <span
+            <button
+              type="button"
               className={Styles.copy}
               onClick={copyStats}
-              style={{ cursor: "pointer" }}
               title="Copiar estatísticas"
+              aria-label={`Copiar estatísticas de ${title}`}
             >
-              <CgCopy />
-            </span>
+              <CgCopy aria-hidden="true" />
+            </button>
           </div>
           {sortedAndFilteredData.length > 3 && (
             <button

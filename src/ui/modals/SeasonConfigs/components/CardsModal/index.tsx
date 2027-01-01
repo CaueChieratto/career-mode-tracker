@@ -41,7 +41,18 @@ export const CardsModal = ({
         } as React.CSSProperties
       }
     >
-      <div className={Styles.card_inner} onClick={onClick}>
+      <div
+        className={Styles.card_inner}
+        onClick={onClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClick();
+          }
+        }}
+      >
         {customIconNode ?? <div className={Styles.icon_wrap}>{icon}</div>}
 
         <div className={Styles.card_content}>

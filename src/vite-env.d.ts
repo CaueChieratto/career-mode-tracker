@@ -8,30 +8,15 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID: string;
   readonly VITE_FIREBASE_APP_ID: string;
   readonly VITE_FIREBASE_MEASUREMENT_ID: string;
-  readonly VITE_FOOTBALL_DATA_API_TOKEN: string;
   readonly VITE_CLOUDINARY_CLOUD_NAME: string;
   readonly VITE_CLOUDINARY_UPLOAD_PRESET: string;
   readonly VITE_SPECIAL_USER_ID: string;
   readonly VITE_USE_FIREBASE_EMULATOR?: string;
   readonly VITE_ALLOW_REAL_MANUAL_DELETE?: string;
+  readonly VITE_FIREBASE_APPCHECK_SITE_KEY?: string;
+  readonly VITE_API_BASE_URL?: string;
 }
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
-}
-
-declare module "react-world-flags" {
-  import { FC, CSSProperties } from "react";
-
-  export interface FlagProps {
-    code: string;
-    className?: string;
-    style?: CSSProperties;
-    title?: string;
-    alt?: string;
-  }
-
-  const Flag: FC<FlagProps>;
-
-  export default Flag;
 }

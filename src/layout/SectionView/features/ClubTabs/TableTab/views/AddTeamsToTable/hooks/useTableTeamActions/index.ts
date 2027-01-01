@@ -5,6 +5,10 @@ import { v4 as uuidv4 } from "uuid";
 import { resolveTableTeamStatValues } from "../../helpers/tableTeamFormStats";
 import { toast } from "../../../../../../../../../common/services/ToastService";
 import { NavigationSessionStore } from "../../../../../../../../../common/services/NavigationSessionStore";
+import {
+  validateEntityName,
+  validateIntegerRange,
+} from "../../../../../../../../../common/validators";
 
 import { TableRowData } from "../../../../../../../../../common/interfaces/Table";
 
@@ -42,9 +46,31 @@ export function useTableTeamActions(
   }, [careerId, seasonId, teamId, onSuccess]);
 
   const saveTableTeam = useCallback(async () => {
-    if (!formValues.teamName) {
-      toast.warning("Por favor, selecione um time.");
+    const teamNameRes = validateEntityName(formValues.teamName, "Time", {
+      required: true,
+    });
+    if (!teamNameRes.valid) {
+      toast.warning(teamNameRes.error!);
       return;
+    }
+
+    const tableNumericFields: Array<[string, string, number]> = [
+      ["played", "Jogos (J)", 99],
+      ["won", "Vitórias (V)", 99],
+      ["drawn", "Empates (E)", 99],
+      ["lost", "Derrotas (D)", 99],
+      ["goalsFor", "Gols Pró (GP)", 999],
+      ["goalsAgainst", "Gols Contra (GC)", 999],
+    ];
+    for (const [key, label, max] of tableNumericFields) {
+      const rawVal = formValues[key];
+      if (rawVal !== undefined && rawVal !== "") {
+        const res = validateIntegerRange(rawVal, label, { min: 0, max });
+        if (!res.valid) {
+          toast.warning(res.error!);
+          return;
+        }
+      }
     }
     const searchName = formValues.teamName.trim().toLowerCase();
     const existingTeam = season.teams?.find(

@@ -930,7 +930,7 @@ describe("Frente 5: Tela Dedicada 'Cláusulas do Clube' (Padrão FC Barcelona)",
           }),
           formState: expect.objectContaining({
             formValues: expect.objectContaining({
-              sellValue: "75M",
+              sellValue: "75000000",
             }),
           }),
         }),

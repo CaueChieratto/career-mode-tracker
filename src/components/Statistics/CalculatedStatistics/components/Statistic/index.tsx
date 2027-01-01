@@ -39,9 +39,15 @@ const Statistic = ({
   return (
     <div className={divClass} style={divStyle}>
       {deleteIcon ? (
-        <span className={Styles.deleteIcon} onClick={onClick}>
+        <button
+          type="button"
+          className={Styles.deleteIcon}
+          onClick={onClick}
+          aria-label={label ? `Excluir ${label}` : "Excluir estatística"}
+          style={{ background: "transparent", border: "none", padding: 0 }}
+        >
           {deleteIcon}
-        </span>
+        </button>
       ) : isInfo ? (
         <>
           <span className={Styles.hidden}>{label}</span>

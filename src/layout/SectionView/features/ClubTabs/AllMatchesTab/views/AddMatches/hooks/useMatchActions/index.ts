@@ -6,6 +6,7 @@ import { MONTH_TO_NUM } from "../../../../constants/MONTH_OPTIONS";
 import { buildTeamData } from "../../helpers/buildTeamData";
 import { Teams } from "../../../../../../../../../common/interfaces/Teams";
 import { auth } from "../../../../../../../../../common/services/Firebase";
+import { isSpecialUserUid } from "../../../../../../../../../common/services/Auth/specialUser";
 import { useAddMatchesContext } from "../../contexts/context";
 import { ServiceCareer } from "../../../../../../../../../common/services/ServiceCareer";
 import { getSeasonName } from "../../../../../../../../../common/utils/GetSeasonName";
@@ -113,41 +114,38 @@ export function useMatchActions() {
           colors: teamFromUserHistory.colors,
         };
       } else {
-        const specialUserId = import.meta.env.VITE_SPECIAL_USER_ID;
-        const isSpecialUser = Boolean(
-          auth.currentUser?.uid &&
-          specialUserId &&
-          auth.currentUser.uid === specialUserId,
-        );
+        const isSpecialUser = isSpecialUserUid(auth.currentUser?.uid);
 
         if (isSpecialUser) {
           newTeamData = await buildTeamData({
             opponentTeam: formValues.opponentTeam,
           });
-        } else if (specialUserId) {
-          const teamFromSpecialUser =
-            await ServiceMatches.findTeamInSpecialUserCareers(
-              specialUserId,
-              formValues.opponentTeam,
-            );
+        } else {
+          try {
+            const teamFromSharedCatalog =
+              await ServiceMatches.findTeamInSpecialUserCareers(
+                "",
+                formValues.opponentTeam,
+              );
 
-          if (teamFromSpecialUser && teamFromSpecialUser.badge) {
-            newTeamData = {
-              name: formValues.opponentTeam,
-              badge: teamFromSpecialUser.badge,
-              colors: teamFromSpecialUser.colors,
-            };
-          } else {
+            if (teamFromSharedCatalog && teamFromSharedCatalog.badge) {
+              newTeamData = {
+                name: formValues.opponentTeam,
+                badge: teamFromSharedCatalog.badge,
+                colors: teamFromSharedCatalog.colors,
+              };
+            } else {
+              newTeamData = {
+                name: formValues.opponentTeam,
+                badge: "",
+              };
+            }
+          } catch {
             newTeamData = {
               name: formValues.opponentTeam,
               badge: "",
             };
           }
-        } else {
-          newTeamData = {
-            name: formValues.opponentTeam,
-            badge: "",
-          };
         }
       }
 

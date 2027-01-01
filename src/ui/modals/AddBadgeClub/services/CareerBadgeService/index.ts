@@ -2,6 +2,9 @@ import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { ClubData } from "../../../../../common/interfaces/club/clubData";
 import { auth, db } from "../../../../../common/services/Firebase";
 import { Teams } from "../../../../../common/interfaces/Teams";
+import { CloudinaryService } from "../../../../../common/services/CloudinaryService";
+import { assertValidBadgePersistenceUrl } from "../../../../../common/validators";
+import { withFirestoreRetry } from "../../../../../common/utils/firestoreRetry";
 
 type UpdateBadgeParams = {
   careerId: string;
@@ -19,6 +22,12 @@ export const CareerBadgeService = {
   }: UpdateBadgeParams): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+
+    const safeImageUrl = assertValidBadgePersistenceUrl(imageUrl, {
+      uid: user.uid,
+      isNewUpload: true,
+      allowedPurposes: ["teamBadge"],
+    });
 
     const careerRef = doc(db, `users/${user.uid}/careers/${careerId}`);
     const snapshot = await getDoc(careerRef);
@@ -41,7 +50,7 @@ export const CareerBadgeService = {
               team.name.trim().toLowerCase() === teamName.trim().toLowerCase()
             ) {
               teamFound = true;
-              return { ...team, badge: imageUrl };
+              return { ...team, badge: safeImageUrl };
             }
             return team;
           });
@@ -59,9 +68,28 @@ export const CareerBadgeService = {
       throw new Error("A temporada foi achada, mas o time não foi encontrado.");
     }
 
-    await updateDoc(careerRef, {
-      clubData: updatedClubData,
-      updatedAt: Date.now(),
-    });
+    await CloudinaryService.beginBadgePersistenceByUrl(safeImageUrl);
+
+    try {
+      await withFirestoreRetry(
+        () =>
+          updateDoc(careerRef, {
+            clubData: updatedClubData,
+            updatedAt: Date.now(),
+          }),
+        2,
+        200,
+        undefined,
+        {
+          beforeAttempt: () =>
+            CloudinaryService.assertBadgePersistenceLeaseActive(safeImageUrl),
+        },
+      );
+
+      CloudinaryService.assertBadgePersistenceLeaseActive(safeImageUrl);
+      await CloudinaryService.commitBadgePersistenceByUrl(safeImageUrl);
+    } finally {
+      CloudinaryService.stopBadgePersistenceHeartbeat(safeImageUrl);
+    }
   },
 };

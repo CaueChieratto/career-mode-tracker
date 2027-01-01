@@ -75,7 +75,19 @@ export const MatchBody = ({
   };
 
   return (
-    <main className={Styles.match_row} onClick={onClick}>
+    <main
+      className={Styles.match_row}
+      role="button"
+      tabIndex={0}
+      aria-label={`${match.homeTeam} x ${match.awayTeam}`}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+    >
       <aside className={Styles.aside_date}>
         <span className={Styles.date}>{match.date}</span>
       </aside>
@@ -84,6 +96,13 @@ export const MatchBody = ({
         <div className={Styles.teams}>
           <div
             className={Styles.wrapper}
+            role={!homeBadge && onAddBadge ? "button" : undefined}
+            tabIndex={!homeBadge && onAddBadge ? 0 : undefined}
+            aria-label={
+              !homeBadge && onAddBadge
+                ? `Adicionar escudo de ${match.homeTeam}`
+                : undefined
+            }
             onClick={
               !homeBadge
                 ? (event) => {
@@ -92,12 +111,30 @@ export const MatchBody = ({
                   }
                 : undefined
             }
+            onKeyDown={
+              !homeBadge && onAddBadge
+                ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onAddBadge(match.homeTeam);
+                    }
+                  }
+                : undefined
+            }
           >
             <div className={Styles.wrapper_img}>
               {homeBadge ? (
-                <img src={homeBadge} className={Styles.badge} />
+                <img
+                  src={homeBadge}
+                  alt={match.homeTeam}
+                  className={Styles.badge}
+                />
               ) : (
-                <IoMdAddCircleOutline className={Styles.badge_fallback} />
+                <IoMdAddCircleOutline
+                  className={Styles.badge_fallback}
+                  aria-hidden="true"
+                />
               )}
             </div>
 
@@ -106,6 +143,13 @@ export const MatchBody = ({
 
           <div
             className={Styles.wrapper}
+            role={!awayBadge && onAddBadge ? "button" : undefined}
+            tabIndex={!awayBadge && onAddBadge ? 0 : undefined}
+            aria-label={
+              !awayBadge && onAddBadge
+                ? `Adicionar escudo de ${match.awayTeam}`
+                : undefined
+            }
             onClick={
               !awayBadge
                 ? (event) => {
@@ -114,12 +158,30 @@ export const MatchBody = ({
                   }
                 : undefined
             }
+            onKeyDown={
+              !awayBadge && onAddBadge
+                ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onAddBadge(match.awayTeam);
+                    }
+                  }
+                : undefined
+            }
           >
             <div className={Styles.wrapper_img}>
               {awayBadge ? (
-                <img src={awayBadge} className={Styles.badge} />
+                <img
+                  src={awayBadge}
+                  alt={match.awayTeam}
+                  className={Styles.badge}
+                />
               ) : (
-                <IoMdAddCircleOutline className={Styles.badge_fallback} />
+                <IoMdAddCircleOutline
+                  className={Styles.badge_fallback}
+                  aria-hidden="true"
+                />
               )}
             </div>
 

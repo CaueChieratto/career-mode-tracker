@@ -5,8 +5,11 @@ import { PlayerMatchesStats } from "../../../../../../../../../../../../common/i
 import { getAvailablePlayers } from "../../helpers/getAvailablePlayers";
 import { buildUpdatedMatch } from "../../helpers/buildUpdatedMatch";
 import { getSuggestedLineup } from "../../helpers/getSuggestedLineup";
-import { evaluateTournamentStatus } from "../../../../../../helpers/evaluateTournamentStatus";
 import { toast } from "../../../../../../../../../../../../common/services/ToastService";
+import {
+  validateDecimalRange,
+  validateIntegerRange,
+} from "../../../../../../../../../../../../common/validators";
 import { ScrollReturnPlayer } from "../useScrollToStatsCard";
 
 export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
@@ -15,7 +18,7 @@ export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
     allPlayersAcademy,
     selectedTournament,
     allTournamentsAcademy,
-    onUpdateTournament,
+    onUpdateTournamentMatch,
     career,
   } = useAcademyContext();
 
@@ -79,7 +82,23 @@ export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
     currentOPenalties: number | string,
     isFinishing: boolean = false,
   ) => {
-    if (!selectedTournament || !onUpdateTournament) return;
+    if (!selectedTournament || !onUpdateTournamentMatch) return;
+
+    for (const [val, label] of [
+      [currentUGoals, "Seus Gols"],
+      [currentOGoals, `Gols ${match.opponentTeam}`],
+      [currentUPenalties, "Pênaltis (Seus)"],
+      [currentOPenalties, `Pênaltis (${match.opponentTeam})`],
+    ] as const) {
+      if (val !== "" && val !== undefined && val !== null) {
+        const res = validateIntegerRange(val, label, { min: 0 });
+        if (!res.valid) {
+          toast.warning(res.error!);
+          return;
+        }
+      }
+    }
+
     setIsSaving(true);
 
     const updatedMatch = buildUpdatedMatch(
@@ -93,23 +112,7 @@ export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
       allPlayersAcademy,
     );
 
-    const updatedMatches = selectedTournament.matches.map((m) =>
-      m.id === match.id ? updatedMatch : m,
-    );
-
-    const { isFinished, isChampion, tournamentResult } =
-      evaluateTournamentStatus(updatedMatches);
-
-    await onUpdateTournament(
-      {
-        ...selectedTournament,
-        matches: updatedMatches,
-        isFinished,
-        isChampion,
-        tournamentResult,
-      },
-      true,
-    );
+    await onUpdateTournamentMatch(selectedTournament.id, updatedMatch, true);
     setIsSaving(false);
   };
 
@@ -198,6 +201,36 @@ export const useManageMatch = (match: AcademyMatches, onBack: () => void) => {
         defesas: isGol ? playerStats.defesas : null,
         cleanSheets: isGol ? (oppGoalsNum === 0 ? 1 : 0) : null,
       };
+
+      for (const [val, label] of [
+        [finalStats.defesas, "Defesas"],
+        [finalStats.goals, "Gols"],
+        [finalStats.assists, "Assistências"],
+      ] as const) {
+        if (val !== undefined && val !== null && String(val) !== "") {
+          const res = validateIntegerRange(val, label, { min: 0 });
+          if (!res.valid) {
+            toast.warning(res.error!);
+            return;
+          }
+        }
+      }
+
+      if (
+        finalStats.rating !== undefined &&
+        finalStats.rating !== null &&
+        String(finalStats.rating) !== ""
+      ) {
+        const ratingRes = validateDecimalRange(finalStats.rating, "Nota", {
+          min: 0,
+          max: 10,
+          maxDecimals: 2,
+        });
+        if (!ratingRes.valid) {
+          toast.warning(ratingRes.error!);
+          return;
+        }
+      }
 
       const updatedLineup = lineupStats.map((p) =>
         p.playerId === playerId ? finalStats : p,

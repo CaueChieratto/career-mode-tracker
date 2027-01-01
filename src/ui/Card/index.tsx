@@ -24,8 +24,23 @@ const Card = ({
   onClick,
   id,
 }: CardProps) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!onClick) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
-    <div id={id} className={className ?? Styles.card} onClick={onClick}>
+    <div
+      id={id}
+      className={className ?? Styles.card}
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? handleKeyDown : undefined}
+    >
       {!className ? (
         <ContainerIcon
           className={Styles.icon_container}

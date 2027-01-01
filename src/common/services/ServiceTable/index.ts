@@ -9,6 +9,7 @@ import {
 import { updateCareerFirestore } from "../../helpers/Setters";
 import { auth, db } from "../Firebase";
 import { TableTeamData } from "../../interfaces/TableTeamData";
+import { assertValidTableRowInput } from "../../validators";
 
 type NewTableTeamData = Omit<TableTeamData, "id"> & {
   id?: string;
@@ -39,6 +40,7 @@ export const ServiceTable = {
   ): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+    assertValidTableRowInput(teamData);
 
     const tableRef = collection(
       db,
@@ -67,6 +69,7 @@ export const ServiceTable = {
   ): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+    assertValidTableRowInput(updatedData);
 
     const teamRef = doc(
       db,

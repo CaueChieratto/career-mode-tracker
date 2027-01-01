@@ -79,6 +79,14 @@ body {
     color 0.3s ease;
 }
 
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--focus-ring-color, #4f8cff);
+  outline-offset: 2px;
+}
+
 body.modal-open {
   overflow: hidden;
 }

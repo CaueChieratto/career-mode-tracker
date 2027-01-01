@@ -19,6 +19,7 @@ import { SectionScreen } from "../../../config/screens";
 import { AddPlayerChoiceModal } from "./elements/SquadElements/Section/ui/AddPlayerChoiceModal";
 import { getLatestFinishedMatch } from "./elements/SquadElements/Section/components/FooterSection_Player/utils/getLatestFinishedMatch";
 import { useScrollAnchorRestore } from "../../../../../common/hooks/useScrollAnchorRestore";
+import { resolvePlayerAge } from "../../../../../common/utils/calculatePlayerAge";
 
 type SquadTabProps = {
   season: ClubData;
@@ -67,9 +68,19 @@ const SquadTab = ({ season, career, onOpenScreen }: SquadTabProps) => {
     sortOption === "Ordenar por padrão" || sortOption.includes("(Agrupado)");
   const criteria = sortOption.split(" (")[0];
 
+  const resolvedPlayers = useMemo(() => {
+    return (season.players || []).map((player) => {
+      const dynamicAge = resolvePlayerAge(player, career, season);
+      if (dynamicAge > 0 && dynamicAge !== player.age) {
+        return { ...player, age: dynamicAge };
+      }
+      return player;
+    });
+  }, [season, career]);
+
   const { groupedData, flatData } = useMemo(() => {
-    return buildSquadData(season.players, criteria, isAsc, season.matches);
-  }, [season.players, criteria, isAsc, season.matches]);
+    return buildSquadData(resolvedPlayers, criteria, isAsc, season.matches);
+  }, [resolvedPlayers, criteria, isAsc, season.matches]);
 
   const currency = career.currency || "€";
 

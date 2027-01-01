@@ -1,12 +1,32 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/api/football-data/(.*)",
-      "destination": "https://api.football-data.org/v4/$1"
-    },
-    {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/delete-career.ts": {
+      "maxDuration": 300
+    },
+    "api/upload-badge-image.ts": {
+      "maxDuration": 30
+    },
+    "api/reconcile-pending-badges.ts": {
+      "maxDuration": 60
+    },
+    "api/reactivate-exhausted-badges.ts": {
+      "maxDuration": 60
+    },
+    "api/cron/reconcile-badges.ts": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/reconcile-badges",
+      "schedule": "0 4 * * *"
     }
   ]
 }

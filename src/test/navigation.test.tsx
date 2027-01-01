@@ -5,6 +5,7 @@ import {
   renderHook,
   screen,
   fireEvent,
+  waitFor,
 } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getCareerCardButtons } from "../pages/CareersPage/constants/CareerCardButtons";
@@ -15,6 +16,13 @@ import { CareerPageContext } from "../pages/CareersPage/contexts/CareerPageConte
 import CareerCard from "../pages/CareersPage/components/CareerCard";
 
 const navigateMock = vi.hoisted(() => vi.fn());
+const ensureSeasonHydratedMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(undefined),
+);
+const ensureCareerHydratedMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(undefined),
+);
+const toastErrorMock = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", async () => {
   const actual =
@@ -26,6 +34,27 @@ vi.mock("react-router-dom", async () => {
     useNavigate: () => navigateMock,
   };
 });
+
+vi.mock("../common/hooks/Career/UseCareer", () => ({
+  ensureSeasonHydrated: ensureSeasonHydratedMock,
+  ensureCareerHydrated: ensureCareerHydratedMock,
+}));
+
+vi.mock("../common/services/ToastService", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../common/services/ToastService")>();
+  return {
+    ...actual,
+    toast: {
+      ...actual.toast,
+      error: toastErrorMock,
+    },
+  };
+});
+
+vi.mock("../pages/Season", () => ({
+  default: () => null,
+}));
 
 vi.mock("../common/services/ServiceCareer", () => ({
   ServiceCareer: {},
@@ -67,6 +96,11 @@ describe("Stage 7C — Contrato de Navegação SPA", () => {
 
   beforeEach(() => {
     navigateMock.mockReset();
+    ensureSeasonHydratedMock.mockReset();
+    ensureSeasonHydratedMock.mockResolvedValue(undefined);
+    ensureCareerHydratedMock.mockReset();
+    ensureCareerHydratedMock.mockResolvedValue(undefined);
+    toastErrorMock.mockReset();
     scrollToSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     document.body.className = "";
   });
@@ -159,7 +193,7 @@ describe("Stage 7C — Contrato de Navegação SPA", () => {
       expect(document.body.classList.contains("modal-open")).toBe(false);
     });
 
-    it("ao clicar em Entrar na Temporada no SeasonConfigs, limpa modal-open preventivamente", () => {
+    it("ao clicar em Entrar na Temporada no SeasonConfigs, navega imediatamente enquanto aquece a hidratação sem bloquear", async () => {
       document.body.classList.add("modal-open");
       const onNavigateMock = vi.fn();
       const mockCareer = career({
@@ -195,8 +229,71 @@ describe("Stage 7C — Contrato de Navegação SPA", () => {
       });
       fireEvent.click(enterBtn);
 
-      expect(onNavigateMock).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(onNavigateMock).toHaveBeenCalledTimes(1);
+      });
+      expect(ensureSeasonHydratedMock).toHaveBeenCalledWith("c1", "s1", {
+        silent: true,
+      });
       expect(document.body.classList.contains("modal-open")).toBe(false);
+    });
+
+    it("mantém navegação imediata ao clicar mesmo com hidratação em background pendente ou rejeitada", async () => {
+      document.body.classList.add("modal-open");
+      const onNavigateMock = vi.fn();
+      const onEnteringChange = vi.fn();
+      let rejectHydration!: (err: Error) => void;
+      ensureSeasonHydratedMock.mockImplementation(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            rejectHydration = reject;
+          }),
+      );
+
+      const mockCareer = career({
+        id: "c-err",
+        nation: "Espanha",
+        clubData: [
+          season({
+            id: "s1",
+            leagues: [
+              {
+                name: "LaLiga",
+                trophy: "trophy.png",
+                logo: "logo.png",
+              },
+            ],
+            seasonNumber: 1,
+          }),
+        ],
+      });
+
+      render(
+        <SeasonConfigs
+          career={mockCareer}
+          setSelectedCareer={vi.fn()}
+          onNavigate={onNavigateMock}
+          onEnteringChange={onEnteringChange}
+          seasonName="Temporada 1"
+          season={mockCareer.clubData[0]}
+        />,
+      );
+
+      const enterBtn = screen.getByRole("button", {
+        name: "Entrar na Temporada",
+      }) as HTMLButtonElement;
+      fireEvent.click(enterBtn);
+
+      expect(onEnteringChange).toHaveBeenCalledWith(true);
+      await waitFor(() => {
+        expect(onNavigateMock).toHaveBeenCalledTimes(1);
+      });
+      expect(document.body.classList.contains("modal-open")).toBe(false);
+
+      await act(async () => {
+        rejectHydration(new Error("Firestore offline"));
+      });
+      expect(toastErrorMock).not.toHaveBeenCalled();
     });
   });
 });

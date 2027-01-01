@@ -175,4 +175,95 @@ describe("ServiceLineup persistência sem batchGet e fallback em caso de quota e
 
     expect(mockSetDoc).not.toHaveBeenCalled();
   });
+
+  it("saveLineupTransactional preserva estatísticas autoritativas do servidor não presentes no snapshot local", async () => {
+    const serverExtra = stat({ playerId: "p3", goals: 2, minutesPlayed: 90 });
+    const mockTxUpdate = vi.fn();
+    const mockTxSet = vi.fn();
+    const mockTxDelete = vi.fn();
+    const txLineup = {
+      formation: "4-3-3",
+      goalkeeper: { slotId: "gk", playerId: "g1", playerName: "G1" },
+      lines: [
+        { slotId: "s1", playerId: "p1", playerName: "P1" },
+        { slotId: "s2", playerId: "p2", playerName: "P2" },
+        { slotId: "s3", playerId: "p3", playerName: "P3" },
+      ],
+      bench: [],
+    };
+
+    mockRunTransaction.mockImplementationOnce(async (_db, callback) => {
+      const tx = {
+        get: vi.fn().mockResolvedValue({
+          exists: () => true,
+          data: () => ({
+            playerStats: [
+              stat({ playerId: "g1", minutesPlayed: 90 }),
+              stat({ playerId: "p1", minutesPlayed: 90 }),
+              serverExtra,
+              stat({ playerId: "removed-1", minutesPlayed: 0 }),
+            ],
+          }),
+        }),
+        set: mockTxSet,
+        update: mockTxUpdate,
+        delete: mockTxDelete,
+      };
+      return callback(tx);
+    });
+
+    const result = await ServiceLineup.saveLineupTransactional(
+      "career-1",
+      "season-1",
+      "match-tx",
+      txLineup,
+      [stat({ playerId: "g1", minutesPlayed: 90 }), stat({ playerId: "p1", minutesPlayed: 90 })],
+      ["removed-1"],
+    );
+
+    expect(mockRunTransaction).toHaveBeenCalledTimes(1);
+    expect(result.some((s) => s.playerId === "p3")).toBe(true);
+    expect(result.some((s) => s.playerId === "removed-1")).toBe(false);
+    expect(mockTxDelete).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "playerStats/removed-1" }),
+    );
+    expect(mockTxUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "users/user-123/careers/career-1/seasons/season-1/matches/match-tx",
+      }),
+      expect.objectContaining({
+        lineup: txLineup,
+        _playerStatsVersion: 1,
+      }),
+    );
+  });
+
+  it("saveLineupTransactional aciona fallback direto quando quota estoura", async () => {
+    mockRunTransaction.mockRejectedValueOnce({
+      code: "resource-exhausted",
+      message: "429 Too Many Requests",
+    });
+
+    const result = await ServiceLineup.saveLineupTransactional(
+      "career-1",
+      "season-1",
+      "match-tx-quota",
+      testLineup,
+      testStats,
+      ["removed-1"],
+    );
+
+    expect(isQuotaExceededActive()).toBe(true);
+    expect(result.some((s) => s.playerId === "removed-1")).toBe(false);
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "users/user-123/careers/career-1/seasons/season-1/matches/match-tx-quota",
+      }),
+      expect.objectContaining({
+        lineup: testLineup,
+        _playerStatsVersion: 1,
+      }),
+      { merge: true },
+    );
+  });
 });

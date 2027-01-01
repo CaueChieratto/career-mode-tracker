@@ -30,9 +30,15 @@ const MatchStatsCard = ({ season, career }: MatchStatsCardProps) => {
       <div className={Styles.container_card}>
         <div className={Styles.wrapper}>
           <h1 className={Titles.h1}> Estatísticas da Equipe</h1>
-          <span className={Styles.icon} onClick={copyClubStats}>
-            <BsCopy />
-          </span>
+          <button
+            type="button"
+            className={Styles.icon}
+            onClick={copyClubStats}
+            aria-label="Copiar estatísticas da equipe"
+            title="Copiar estatísticas da equipe"
+          >
+            <BsCopy aria-hidden="true" />
+          </button>
         </div>
 
         <div className={Styles.categories_container}>

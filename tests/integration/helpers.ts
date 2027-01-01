@@ -1,6 +1,6 @@
 import { FirebaseError } from 'firebase/app';
 import { signInWithCustomToken, signOut } from 'firebase/auth';
-import { collection, doc, getDocFromServer, getDocsFromServer, setDoc } from 'firebase/firestore';
+import { collection, disableNetwork, doc, enableNetwork, getDocFromServer, getDocsFromServer, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebaseClient';
 import { boundary, type Operation } from './firestoreBoundary';
 import { career, season } from '../../src/test/factories/domain';
@@ -26,8 +26,36 @@ export const seasonPath = (id = 's1') => `${careerPath()}/seasons/${id}`;
 export const matchPath = (id = 'm1') => `${seasonPath()}/matches/${id}`;
 export const groupPath = () => `users/${auth.currentUser!.uid}/careerGroups/g1`;
 export async function put(path: string, data: object) { assertSafePath(path); await setDoc(doc(db, path), data); }
-export async function read(path: string) { const snapshot = await getDocFromServer(doc(db, path)); return snapshot.exists() ? snapshot.data() : undefined; }
-export async function list<T extends object = Record<string, unknown>>(path: string): Promise<(T & { _documentId: string })[]> { return (await getDocsFromServer(collection(db, path))).docs.map(d => ({ ...d.data(), _documentId: d.id }) as T & { _documentId: string }); }
+const shouldRetryEmulatorRead = (error: unknown): boolean => {
+  if (boundary.hook) return false;
+  if (!error || typeof error !== 'object') return false;
+  const code = (error as { code?: string }).code;
+  const message = (error as { message?: string }).message || '';
+  return code === 'unavailable' || message.includes('Failed to get document from server');
+};
+
+export async function read(path: string) {
+  try {
+    const snapshot = await getDocFromServer(doc(db, path));
+    return snapshot.exists() ? snapshot.data() : undefined;
+  } catch (error) {
+    if (!shouldRetryEmulatorRead(error)) throw error;
+    await disableNetwork(db);
+    await enableNetwork(db);
+    const snapshot = await getDocFromServer(doc(db, path));
+    return snapshot.exists() ? snapshot.data() : undefined;
+  }
+}
+export async function list<T extends object = Record<string, unknown>>(path: string): Promise<(T & { _documentId: string })[]> {
+  try {
+    return (await getDocsFromServer(collection(db, path))).docs.map(d => ({ ...d.data(), _documentId: d.id }) as T & { _documentId: string });
+  } catch (error) {
+    if (!shouldRetryEmulatorRead(error)) throw error;
+    await disableNetwork(db);
+    await enableNetwork(db);
+    return (await getDocsFromServer(collection(db, path))).docs.map(d => ({ ...d.data(), _documentId: d.id }) as T & { _documentId: string });
+  }
+}
 export async function seedCareer(input: Career = career({ clubData: [season()] })) { await put(careerPath(input.id), input); return input; }
 export async function resetData() {
   assertSafeEnvironment();

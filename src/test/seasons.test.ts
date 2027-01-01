@@ -25,6 +25,8 @@ import { loanPlayer, rosterScenarios } from "./fixtures/scenarios";
 vi.mock("../common/helpers/Getters", () => ({
   getCareerById: vi.fn(),
   updateCachedCareer: vi.fn(),
+  hydrateSeasonOnDemand: vi.fn(async (_uid, _careerId, s) => s),
+  invalidateSeasonCache: vi.fn(),
 }));
 vi.mock("../common/helpers/Setters", () => ({
   updateCareerFirestore: vi.fn(),

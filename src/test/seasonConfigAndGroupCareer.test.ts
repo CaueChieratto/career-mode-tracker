@@ -74,7 +74,7 @@ describe("1. Emulator Guard — Aviso único em domínios remotos", () => {
 });
 
 describe("2. Identidade Canônica de Jogadores (playerIdentity)", () => {
-  it("unifica jogador da base promovido pelo nome + nacionalidade", () => {
+  it("unifica jogador da base promovido via vínculo canônico academy/id", () => {
     const rawAcademyPlayer = player({
       id: "a1",
       name: "Gabriel Menino",
@@ -87,10 +87,8 @@ describe("2. Identidade Canônica de Jogadores (playerIdentity)", () => {
       nation: "Brasil",
     });
 
-    expect(getPlayerIdentityKey(rawAcademyPlayer)).toBe(
-      "gabriel menino-brasil",
-    );
-    expect(getPlayerIdentityKey(promotedPlayer)).toBe("gabriel menino-brasil");
+    expect(getPlayerIdentityKey(rawAcademyPlayer)).toBe("a1");
+    expect(getPlayerIdentityKey(promotedPlayer)).toBe("a1");
 
     expect(isSamePlayerId("a1", "academy-a1")).toBe(true);
     expect(isSamePlayerId("academy-a1", "a1")).toBe(true);
@@ -131,16 +129,12 @@ describe("2. Identidade Canônica de Jogadores (playerIdentity)", () => {
     expect(keyAle).toBe(keyGer);
     expect(keyAle).toBe("thomas müller-ger");
 
-    // Em outra carreira, ALE e GER continuam distintos
-    expect(getPlayerIdentityKey(playerAle, "other-career")).toBe(
-      "thomas müller-ale",
-    );
-    expect(getPlayerIdentityKey(playerGer, "other-career")).toBe(
-      "thomas müller-ger",
-    );
+    // Em outra carreira sem regra especial, registros com tokens distintos permanecem distintos
+    expect(getPlayerIdentityKey(playerAle, "other-career")).toBe("token-1");
+    expect(getPlayerIdentityKey(playerGer, "other-career")).toBe("token-2");
   });
 
-  it("diferencia jogadores com mesmo nome mas nacionalidades distintas", () => {
+  it("diferencia jogadores com mesmo nome por identidade distinta (ID ou nacionalidade no fallback)", () => {
     const playerA = player({
       id: "silva-1",
       name: "Lucas Silva",
@@ -152,11 +146,17 @@ describe("2. Identidade Canônica de Jogadores (playerIdentity)", () => {
       nation: "Portugal",
     });
 
-    expect(getPlayerIdentityKey(playerA)).toBe("lucas silva-brasil");
-    expect(getPlayerIdentityKey(playerB)).toBe("lucas silva-portugal");
+    expect(getPlayerIdentityKey(playerA)).toBe("silva-1");
+    expect(getPlayerIdentityKey(playerB)).toBe("silva-2");
     expect(getPlayerIdentityKey(playerA)).not.toBe(
       getPlayerIdentityKey(playerB),
     );
+    expect(
+      getPlayerIdentityKey({ name: "Lucas Silva", nation: "Brasil" }),
+    ).toBe("lucas silva-brasil");
+    expect(
+      getPlayerIdentityKey({ name: "Lucas Silva", nation: "Portugal" }),
+    ).toBe("lucas silva-portugal");
 
     expect(isSamePlayerId(playerA.id, playerB.id)).toBe(false);
     expect(isSamePlayerId(playerA, playerB)).toBe(false);
@@ -500,8 +500,8 @@ describe("4. GroupCareer e Estatísticas de Jogadores (Resolução da Multiplica
 
     const key1 = getPlayerIdentityKey(s1Player);
     const key2 = getPlayerIdentityKey(s2Player);
-    expect(key1).toBe("endrick-brasil");
-    expect(key2).toBe("endrick-brasil");
+    expect(key1).toBe("a10");
+    expect(key2).toBe("a10");
 
     const historyMap = new Map<string, Players[]>();
     historyMap.set(key1, [s1Player, s2Player]);
@@ -553,8 +553,8 @@ describe("4. GroupCareer e Estatísticas de Jogadores (Resolução da Multiplica
     const key1 = getPlayerIdentityKey(playerClub1);
     const key2 = getPlayerIdentityKey(playerClub2);
 
-    expect(key1).toBe("base-brasil");
-    expect(key2).toBe("base-brasil");
+    expect(key1).toBe("a1");
+    expect(key2).toBe("a1");
     expect(key1).toBe(key2);
 
     const historyMap = new Map<string, Players[]>();

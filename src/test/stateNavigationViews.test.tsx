@@ -138,6 +138,7 @@ vi.mock("../pages/GroupCareerPage/services/ServiceCareerGroup", () => ({
       careerIds: ["c1"],
       createdAt: new Date("2024-07-01"),
     }),
+    revalidateIfStale: vi.fn().mockResolvedValue(null),
   },
 }));
 
@@ -160,7 +161,8 @@ describe("Navegação Controlada por Estado — Views AddSeasons e Players", () 
       careers: [mockBarcaCareer],
       careerIds: ["c1"],
       createdAt: new Date("2024-07-01"),
-    });
+    } as never);
+    vi.mocked(ServiceCareerGroup.revalidateIfStale).mockResolvedValue(null);
     vi.mocked(PlayersGroupService.getAggregatedGroupStats).mockResolvedValue([mockBarcaPlayer]);
     vi.mocked(PlayersGroupService.getGroupSeasonsData).mockResolvedValue([
       {

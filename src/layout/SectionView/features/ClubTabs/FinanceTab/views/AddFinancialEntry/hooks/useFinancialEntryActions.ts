@@ -6,6 +6,10 @@ import { ServiceFinance } from "../../../../../../../../common/services/ServiceF
 import { SectionScreen } from "../../../../../../config/screens";
 import { OptimisticUpdateData } from "../../../../../../helpers/updateSectionCareer";
 import { toast } from "../../../../../../../../common/services/ToastService";
+import {
+  validateCurrencyAmount,
+  validateEntityName,
+} from "../../../../../../../../common/validators";
 
 export interface UseFinancialEntryActionsProps {
   career: Career;
@@ -56,13 +60,21 @@ export const useFinancialEntryActions = ({
       return;
     }
 
-    const trimmedCategory = category.trim();
-    if (!trimmedCategory) {
-      setErrorMessage("Por favor, selecione ou informe uma categoria.");
+    const categoryRes = validateEntityName(category, "Categoria", {
+      required: true,
+      maxLength: 80,
+    });
+    if (!categoryRes.valid) {
+      setErrorMessage(categoryRes.error!);
       return;
     }
+    const trimmedCategory = category.trim();
 
-    if (parsedAmount <= 0) {
+    const amountRes = validateCurrencyAmount(parsedAmount, "Valor", {
+      required: true,
+      allowZero: false,
+    });
+    if (!amountRes.valid) {
       setErrorMessage(
         "Por favor, informe um valor monetário válido maior que zero.",
       );

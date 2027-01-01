@@ -1,4 +1,4 @@
-import { ReactNode, useState, useMemo, useCallback, useEffect } from "react";
+import { ReactNode, useState, useMemo, useCallback } from "react";
 import { Career } from "../../../../../common/interfaces/Career";
 import { getConfig } from "../../AcademyContent/config";
 import { useAcademyActions } from "../../AcademyContent/hooks/useAcademyActions";
@@ -15,7 +15,8 @@ import {
   useSortedTournaments,
 } from "../../AcademyContent/hooks/Sorts/useSortedTournaments";
 import { useAcademyFeed } from "../../AcademyContent/components/FeedItem/hooks/useAcademyFeed";
-import { ServiceCareer } from "../../../../../common/services/ServiceCareer";
+import { useCareers } from "../../../../../common/hooks/Career/UseCareer";
+import { resolvePlayerAge } from "../../../../../common/utils/calculatePlayerAge";
 
 type ProviderProps = {
   children: ReactNode;
@@ -28,24 +29,11 @@ export const AcademyProvider = ({
   career,
   seasonId,
 }: ProviderProps) => {
-  const [allCareers, setAllCareers] = useState<Career[]>([career]);
-
-  useEffect(() => {
-    let unsubscribe: (() => void) | undefined;
-    try {
-      unsubscribe = ServiceCareer.getAll((careers) => {
-        if (careers && careers.length > 0) {
-          setAllCareers(careers);
-        }
-      });
-    } catch {
-      // Fallback gracioso em ambientes de teste sem mocks de Firestore configurados
-    }
-
-    return () => {
-      unsubscribe?.();
-    };
-  }, []);
+  const { careers: storeCareers } = useCareers(true);
+  const allCareers = useMemo(
+    () => (storeCareers && storeCareers.length > 0 ? storeCareers : [career]),
+    [storeCareers, career],
+  );
 
   const [editingEvolutionEvent, setEditingEvolutionEvent] =
     useState<EditingEvolutionEvent | null>(null);
@@ -68,12 +56,44 @@ export const AcademyProvider = ({
 
   const {
     playersAcademy: rawPlayers,
-    allPlayersAcademy,
+    allPlayersAcademy: rawAllPlayers,
     setPlayersAcademy,
     applyPromotedPlayer,
     isLoading: isLoadingPlayers,
     refetchPlayers,
   } = useAcademyPlayers(career, seasonId, isGeral);
+
+  const ageReferenceSeason = useMemo(() => {
+    if (!career.clubData || career.clubData.length === 0) return undefined;
+    if (!isGeral) {
+      return career.clubData.find((s) => s.id === seasonId);
+    }
+    return career.clubData.reduce((latest, current) =>
+      current.seasonNumber > latest.seasonNumber ? current : latest,
+    );
+  }, [career.clubData, isGeral, seasonId]);
+
+  const resolvedRawPlayers = useMemo(
+    () =>
+      rawPlayers.map((player) => {
+        const dynamicAge = resolvePlayerAge(player, career, ageReferenceSeason);
+        return dynamicAge > 0 && dynamicAge !== player.age
+          ? { ...player, age: dynamicAge }
+          : player;
+      }),
+    [rawPlayers, career, ageReferenceSeason],
+  );
+
+  const allPlayersAcademy = useMemo(
+    () =>
+      rawAllPlayers.map((player) => {
+        const dynamicAge = resolvePlayerAge(player, career, ageReferenceSeason);
+        return dynamicAge > 0 && dynamicAge !== player.age
+          ? { ...player, age: dynamicAge }
+          : player;
+      }),
+    [rawAllPlayers, career, ageReferenceSeason],
+  );
 
   const {
     tournamentsAcademy: rawTournaments,
@@ -88,7 +108,7 @@ export const AcademyProvider = ({
     sortedPlayers: playersAcademy,
     playerSort,
     setPlayerSort,
-  } = useSortedPlayers(rawPlayers, career);
+  } = useSortedPlayers(resolvedRawPlayers, career);
 
   const {
     sortedTournaments: tournamentsAcademy,
@@ -154,7 +174,10 @@ export const AcademyProvider = ({
     updatePlayer,
     deletePlayer,
     releasePlayer,
-    updateTournament,
+    updateTournamentMetadata,
+    addTournamentMatch,
+    updateTournamentMatch,
+    deleteTournamentMatch,
     deleteTournament,
   } = useAcademyActions({
     careerId: career.id,
@@ -242,7 +265,10 @@ export const AcademyProvider = ({
       onUpdatePlayer: updatePlayer,
       onDeletePlayer: deletePlayer,
       onReleasePlayer: releasePlayer,
-      onUpdateTournament: updateTournament,
+      onUpdateTournamentMetadata: updateTournamentMetadata,
+      onAddTournamentMatch: addTournamentMatch,
+      onUpdateTournamentMatch: updateTournamentMatch,
+      onDeleteTournamentMatch: deleteTournamentMatch,
       onDeleteTournament: deleteTournament,
       refetchTournaments,
       refetchPlayers,
@@ -285,7 +311,10 @@ export const AcademyProvider = ({
       updatePlayer,
       deletePlayer,
       releasePlayer,
-      updateTournament,
+      updateTournamentMetadata,
+      addTournamentMatch,
+      updateTournamentMatch,
+      deleteTournamentMatch,
       deleteTournament,
       refetchTournaments,
       refetchPlayers,

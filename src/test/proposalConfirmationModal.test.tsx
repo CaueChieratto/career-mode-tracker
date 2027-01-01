@@ -511,7 +511,7 @@ describe("ProposalConfirmationModal (Opção C - Painel Tático de Mercado)", ()
           overall: 79,
           salary: 145000,
           contractTime: 2,
-          contractUntil: "31/07/2028",
+          contractUntil: "31/07/2029",
           contract: [],
         } as unknown as Players,
       ],

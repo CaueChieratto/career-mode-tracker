@@ -1,5 +1,9 @@
 import { ServiceTable } from "../ServiceTable";
 import {
+  assertValidMatchInput,
+  assertValidPlayerMatchStatsInput,
+} from "../../validators";
+import {
   collection,
   deleteField,
   doc,
@@ -267,6 +271,7 @@ export const ServiceMatches = {
     seasonId: string,
     match: Match,
   ): Promise<void> => {
+    assertValidMatchInput(match);
     if (match.status === "FINISHED") {
       await ServiceTable.reconcileMatch(
         careerId,
@@ -418,6 +423,7 @@ export const ServiceMatches = {
     removePenalties = false,
     previousMatch?: Match,
   ): Promise<void> => {
+    assertValidMatchInput(updatedMatch);
     if (
       previousMatch &&
       previousMatch.status !== "FINISHED" &&
@@ -482,6 +488,7 @@ export const ServiceMatches = {
   ): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+    assertValidMatchInput(updatedMatch);
 
     const matchRef = doc(
       db,
@@ -497,12 +504,15 @@ export const ServiceMatches = {
       ]),
     );
 
-    const batch = writeBatch(db);
-    batch.update(matchRef, statsUpdate);
-    batch.update(careerRef, { updatedAt: Date.now() });
+    const commitStatsBatch = () => {
+      const batch = writeBatch(db);
+      batch.update(matchRef, statsUpdate);
+      batch.update(careerRef, { updatedAt: Date.now() });
+      return batch.commit();
+    };
 
     try {
-      await withFirestoreRetry(() => batch.commit());
+      await withFirestoreRetry(commitStatsBatch);
     } catch (error) {
       if (isQuotaExceededError(error)) {
         markQuotaExceeded();
@@ -534,6 +544,7 @@ export const ServiceMatches = {
   ): Promise<void> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+    assertValidMatchInput(updatedMatch);
 
     const base = `users/${user.uid}/careers/${career.id}/seasons/${season.id}`;
     const matchRef = doc(db, `${base}/matches/${updatedMatch.matchesId}`);
@@ -598,7 +609,7 @@ export const ServiceMatches = {
     batch.update(careerRef, careerUpdate);
 
     try {
-      await withFirestoreRetry(() => batch.commit());
+      await batch.commit();
     } catch (error) {
       if (isQuotaExceededError(error)) {
         markQuotaExceeded();
@@ -663,18 +674,21 @@ export const ServiceMatches = {
       );
     }
 
-    const batch = writeBatch(db);
-    for (const playerId of playerIds) {
-      batch.delete(doc(matchRef, "playerStats", playerId));
-    }
-    for (const row of rows) {
-      batch.set(doc(db, `${base}/table/${row.id}`), row, { merge: true });
-    }
-    batch.delete(matchRef);
-    batch.update(careerRef, { updatedAt: Date.now() });
+    const commitDeleteBatch = () => {
+      const batch = writeBatch(db);
+      for (const playerId of playerIds) {
+        batch.delete(doc(matchRef, "playerStats", playerId));
+      }
+      for (const row of rows) {
+        batch.set(doc(db, `${base}/table/${row.id}`), row, { merge: true });
+      }
+      batch.delete(matchRef);
+      batch.update(careerRef, { updatedAt: Date.now() });
+      return batch.commit();
+    };
 
     try {
-      await withFirestoreRetry(() => batch.commit());
+      await withFirestoreRetry(commitDeleteBatch);
     } catch (error) {
       if (isQuotaExceededError(error)) {
         markQuotaExceeded();
@@ -699,6 +713,10 @@ export const ServiceMatches = {
   ): Promise<PlayerMatchStat[]> => {
     const user = auth.currentUser;
     if (!user) throw new Error("Usuário não autenticado");
+    assertValidPlayerMatchStatsInput(playerStats);
+    if (updatedPlayerStats) {
+      assertValidPlayerMatchStatsInput(updatedPlayerStats);
+    }
 
     // Se o circuit breaker de quota estiver ativo, salva diretamente sem passar por runTransaction
     // para evitar chamadas de rede que geram 429 no console do navegador.
@@ -787,7 +805,7 @@ export const ServiceMatches = {
 
           return finalPlayerStats;
         },
-        { maxAttempts: 1 },
+        { maxAttempts: 5 },
       );
     } catch (error: unknown) {
       if (isQuotaExceededError(error)) {
@@ -891,12 +909,7 @@ export const ServiceMatches = {
     specialUserId: string,
     clubName: string,
   ): Promise<string | null> => {
-    if (!specialUserId || !clubName || !clubName.trim()) return null;
-    const cleanTarget = clubName
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .trim()
-      .toLowerCase();
+    if (!clubName || !clubName.trim()) return null;
 
     try {
       const teamFromSpecial =
@@ -906,56 +919,6 @@ export const ServiceMatches = {
         );
       if (teamFromSpecial?.badge) {
         return teamFromSpecial.badge;
-      }
-
-      const specialCareersRef = collection(
-        db,
-        `users/${specialUserId}/careers`,
-      );
-      const snapshot = await getDocs(specialCareersRef);
-      for (const careerDoc of snapshot.docs) {
-        const careerData = careerDoc.data() as Career;
-        if (
-          careerData.clubName &&
-          (careerData.clubName
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .trim()
-            .toLowerCase() === cleanTarget ||
-            isClubNameMatch(careerData.clubName, clubName)) &&
-          careerData.teamBadge
-        ) {
-          return careerData.teamBadge;
-        }
-        if (careerData.clubData) {
-          for (const s of careerData.clubData) {
-            const tMatch = s.teams?.find(
-              (t) =>
-                t.name &&
-                (t.name
-                  .normalize("NFD")
-                  .replace(/[\u0300-\u036f]/g, "")
-                  .trim()
-                  .toLowerCase() === cleanTarget ||
-                  isClubNameMatch(t.name, clubName)) &&
-                t.badge,
-            );
-            if (tMatch?.badge) return tMatch.badge;
-
-            const tblMatch = s.table?.find(
-              (t) =>
-                t.name &&
-                (t.name
-                  .normalize("NFD")
-                  .replace(/[\u0300-\u036f]/g, "")
-                  .trim()
-                  .toLowerCase() === cleanTarget ||
-                  isClubNameMatch(t.name, clubName)) &&
-                t.badge,
-            );
-            if (tblMatch?.badge) return tblMatch.badge;
-          }
-        }
       }
     } catch {
       // Ignora falhas transitórias

@@ -31,6 +31,10 @@
 .copy {
   display: flex;
   color: var(--color, #919191);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
   transition: color 0.2s ease;
 }
 

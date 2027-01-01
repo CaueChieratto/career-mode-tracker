@@ -231,7 +231,7 @@ describe("7B Dual-Write, Concurrency, Match Detail Contract & Migration", () => 
     expect(embeddedP2?.assists).toEqual(subP2?.assists);
   });
 
-  it("F: concorrência delete vs update mantém as fontes consistentes com o último batch", async () => {
+  it("F: concorrência delete vs update mantém as fontes consistentes em transação", async () => {
     const uid = auth.currentUser?.uid;
 
     // Inicializar com p1 e p2
@@ -247,9 +247,9 @@ describe("7B Dual-Write, Concurrency, Match Detail Contract & Migration", () => 
       initialStats,
     );
 
-    // Concorrente: remover p1 via lineup vs atualizar p2 via stats
+    // Concorrente: remover p1 via lineup transacional vs atualizar p2 via stats transacional
     await Promise.all([
-      ServiceLineup.saveLineupToMatch(
+      ServiceLineup.saveLineupTransactional(
         careerId,
         seasonId,
         matchId,
@@ -298,8 +298,9 @@ describe("7B Dual-Write, Concurrency, Match Detail Contract & Migration", () => 
       ),
     );
 
-    // O último snapshot local pode manter ou remover p1, mas as fontes convergem.
-    expect(Boolean(p1InEmbedded)).toBe(p1Sub.exists());
+    // Ambas as fontes convergem: p1 removido e p2 atualizado preservado
+    expect(Boolean(p1InEmbedded)).toBe(false);
+    expect(p1Sub.exists()).toBe(false);
 
     // p2 sobreviveu e convergiu com gols atualizados
     expect(p2InEmbedded).toBeDefined();

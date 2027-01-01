@@ -4,6 +4,7 @@ import { AcademyTournaments } from "../../../../../../../../../../common/interfa
 import { isEuropeanSeason } from "../../../../../../utils/isEuropeanSeason";
 import { extractDateInfo } from "../../../../../FeedItem/helpers/extractDateInfo";
 import { TotalStats, TournamentStats } from "../../types";
+import { getSeasonStartYear } from "../../../../../../../../../../common/utils/Date";
 
 export const calculatePlayerStats = (
   selectedPlayer: AcademyPlayers | undefined,
@@ -39,10 +40,7 @@ export const calculatePlayerStats = (
     };
   }
 
-  const careerStartYear =
-    career && career.createdAt
-      ? new Date(career.createdAt).getFullYear()
-      : new Date().getFullYear();
+  const careerStartYear = getSeasonStartYear(career?.createdAt, 1);
 
   const isEurope = career ? isEuropeanSeason(career) : false;
 

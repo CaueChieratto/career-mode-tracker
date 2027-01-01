@@ -144,14 +144,7 @@ for (const mode of ["bundle", "navigation", "profile"]) {
   await build({
     configFile: false,
     envDir: mode === "bundle" ? process.cwd() : resolve("tests/performance"),
-    define:
-      mode === "bundle"
-        ? {}
-        : {
-            "import.meta.env.VITE_FOOTBALL_DATA_API_TOKEN": JSON.stringify(
-              "synthetic-offline-token",
-            ),
-          },
+    define: {},
     plugins: [
       ...(mode !== "bundle" ? [instrumentation(mode === "profile")] : []),
       react(),

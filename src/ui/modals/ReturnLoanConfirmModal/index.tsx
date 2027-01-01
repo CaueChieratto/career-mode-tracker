@@ -8,6 +8,7 @@ import FormSectionStyles from "../../../components/FormSection/FormSection.modul
 import { BsCalendar2Event } from "react-icons/bs";
 import Styles from "../DeleteConfirmModal/DeleteConfirmModal.module.css";
 import { toast } from "../../../common/services/ToastService";
+import { validateShortDate } from "../../../common/validators";
 
 type ReturnLoanConfirmModalProps = {
   closeModal: () => void;
@@ -24,8 +25,12 @@ const ReturnLoanConfirmModal = ({
 
   const handleReturn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!returnDate) {
-      toast.warning("Por favor, preencha a data.");
+    const dateRes = validateShortDate(returnDate, {
+      required: true,
+      label: "Data de Retorno",
+    });
+    if (!dateRes.valid) {
+      toast.warning(dateRes.error!);
       return;
     }
     if (isLoading) return;

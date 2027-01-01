@@ -1,3 +1,8 @@
+import {
+  invokeVercelApi,
+  normalizeBackendErrorCode,
+} from "../VercelApiClient";
+
 export interface FootballDataClubResult {
   id: string;
   name: string;
@@ -14,8 +19,7 @@ interface FootballDataTeam {
 }
 
 interface FootballDataResponse {
-  count: number;
-  teams: FootballDataTeam[];
+  teams?: FootballDataTeam[];
 }
 
 const TEAMS_CACHE_STORAGE_KEY = "football_data_teams_cache_v1";
@@ -73,7 +77,7 @@ function saveCachedTeamsToSession(teams: FootballDataTeam[]): void {
   }
 }
 
-async function getTeamsCatalog(apiToken: string): Promise<FootballDataTeam[] | null> {
+async function getTeamsCatalog(): Promise<FootballDataTeam[] | null> {
   if (
     cachedTeamsList &&
     cachedTeamsList.length > 0 &&
@@ -93,36 +97,28 @@ async function getTeamsCatalog(apiToken: string): Promise<FootballDataTeam[] | n
     return inFlightTeamsRequest;
   }
 
-  const url = `/api/football-data/teams?limit=500`;
-
   inFlightTeamsRequest = (async () => {
     try {
-      const res = await fetch(url, {
-        method: "GET",
-        headers: {
-          "X-Auth-Token": apiToken,
-        },
-      });
+      const data = await invokeVercelApi<FootballDataResponse>(
+        "/api/football-data-catalog",
+        {},
+      );
+      const teams = data?.teams;
 
-      if (res.status === 429) {
-        console.warn("Limite da API football-data atingido (429)");
-        return null;
-      }
-
-      if (!res.ok) {
-        console.warn(`Erro na API football-data (Status: ${res.status})`);
-        return null;
-      }
-
-      const json = (await res.json()) as FootballDataResponse;
-      const teams: FootballDataTeam[] = json.teams;
-
-      if (!teams || teams.length === 0) return null;
+      if (!Array.isArray(teams) || teams.length === 0) return null;
 
       cachedTeamsList = teams;
       cachedTeamsAt = Date.now();
       saveCachedTeamsToSession(teams);
       return teams;
+    } catch (error) {
+      const code = normalizeBackendErrorCode(error);
+      if (code === "resource-exhausted") {
+        console.warn("Limite da API football-data atingido (429)");
+      } else {
+        console.warn("Erro ao consultar catálogo football-data via API");
+      }
+      return null;
     } finally {
       inFlightTeamsRequest = null;
     }
@@ -150,14 +146,8 @@ export async function fetchTeamByClubName(
 ): Promise<FootballDataClubResult | null> {
   if (!club || !club.trim()) return null;
 
-  const apiToken = import.meta.env.VITE_FOOTBALL_DATA_API_TOKEN;
-  if (!apiToken) {
-    console.warn("VITE_FOOTBALL_DATA_API_TOKEN não definido no .env");
-    return null;
-  }
-
   try {
-    const teams = await getTeamsCatalog(apiToken);
+    const teams = await getTeamsCatalog();
 
     if (!teams || teams.length === 0) return null;
 
@@ -218,4 +208,3 @@ export const FootballDataService = {
   fetchTeamByClubName,
   clearCache: clearFootballDataCache,
 };
-

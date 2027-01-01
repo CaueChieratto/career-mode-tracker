@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAllCareers, getCareerById } from '../common/helpers/Getters';
+import {
+  clearGettersCache,
+  getAllCareers,
+  getCareerById,
+  hydrateCareerOnDemand,
+} from '../common/helpers/Getters';
 import { ServiceMatches } from '../common/services/ServiceMatches';
 import { PlayersCrudService } from '../common/services/ServicePlayers/PlayersCrudService';
 import { ServiceTable } from '../common/services/ServiceTable';
@@ -13,6 +18,7 @@ vi.mock('../common/services/ServicePlayers/PlayersCrudService', () => ({ Players
 vi.mock('../common/services/ServiceTable', () => ({ ServiceTable: { getTableBySeason: vi.fn() } }));
 
 beforeEach(() => {
+  clearGettersCache();
   vi.mocked(ServiceMatches.getMatchesBySeason).mockReset().mockResolvedValue([]);
   vi.mocked(PlayersCrudService.getPlayersBySeason).mockReset().mockResolvedValue([]);
   vi.mocked(ServiceTable.getTableBySeason).mockReset().mockResolvedValue([]);
@@ -44,21 +50,27 @@ describe('precedência legado/subcoleções com fronteiras simuladas', () => {
     expect(result.matches!.map(m => m.matchesId)).toEqual(['m1', 'current-match', 'legacy-match']);
     expect(result.matches![0].homeScore).toBe(3);
   });
-  it('[B05]: lista conserva exclusivos legados quando subcoleção tem dados', async () => {
+  it('[B05]: hidratação sob demanda conserva exclusivos legados quando subcoleção tem dados e listagem é lazy', async () => {
     const f = sourceOverlap();
     vi.mocked(ServiceMatches.getMatchesBySeason).mockResolvedValue(f.currentMatches);
     vi.mocked(PlayersCrudService.getPlayersBySeason).mockResolvedValue(f.currentPlayers);
-    const result = (await loadList(career({ clubData: [season({ players: f.legacyPlayers, matches: f.legacyMatches })] })))[0].clubData[0];
-    expect(result.players.map(p => p.id)).toEqual(['p1', 'current-only', 'legacy-only']);
-    expect(result.matches!.map(m => m.matchesId)).toEqual(['m1', 'current-match', 'legacy-match']);
+    const input = career({ clubData: [season({ players: f.legacyPlayers, matches: f.legacyMatches })] });
+    const rawListed = (await loadList(input))[0].clubData[0];
+    expect(ServiceMatches.getMatchesBySeason).not.toHaveBeenCalled();
+    expect(rawListed.players.map(p => p.id)).toEqual(['p1', 'legacy-only']);
+
+    const hydrated = (await hydrateCareerOnDemand('test-user', input, { force: true })).clubData[0];
+    expect(hydrated.players.map(p => p.id)).toEqual(['p1', 'current-only', 'legacy-only']);
+    expect(hydrated.matches!.map(m => m.matchesId)).toEqual(['m1', 'current-match', 'legacy-match']);
   });
-  it('[B05] legado p1/legacy-only e atual p1/current-only: lista e detalhe devem retornar os três IDs, com p1 atual; mesma regra para partidas', async () => {
+  it('[B05] legado p1/legacy-only e atual p1/current-only: lista hidratada em cache e detalhe devem retornar os três IDs, com p1 atual; mesma regra para partidas', async () => {
     const f = sourceOverlap();
-    const input = deepFreeze(career({ clubData: [season({ players: f.legacyPlayers, matches: f.legacyMatches })] }));
+    const input = deepFreeze(career({ updatedAt: 1000, clubData: [season({ players: f.legacyPlayers, matches: f.legacyMatches })] }));
     getDoc.mockResolvedValue(documentSnapshot('c1', input));
     vi.mocked(ServiceMatches.getMatchesBySeason).mockResolvedValue(f.currentMatches);
     vi.mocked(PlayersCrudService.getPlayersBySeason).mockResolvedValue(f.currentPlayers);
     const detail = (await getCareerById('test-user', 'c1')).clubData[0];
+    await hydrateCareerOnDemand('test-user', input, { includeAcademy: true });
     const listed = (await loadList(input))[0].clubData[0];
     const { academyPlayers, ...listedWithoutAcademy } = listed;
     expect(academyPlayers).toEqual([]);
@@ -80,7 +92,7 @@ describe('precedência legado/subcoleções com fronteiras simuladas', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await getCareerById('test-user', 'c1')).clubData).toEqual(input.clubData);
     expect((await loadList(input))[0].clubData).toEqual(input.clubData);
-    expect(log).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledTimes(1);
   });
   it('carreira inexistente rejeita sem hidratar', async () => {
     getDoc.mockResolvedValue(documentSnapshot('c1', {}, false));

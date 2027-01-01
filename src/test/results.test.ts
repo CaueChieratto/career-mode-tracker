@@ -51,7 +51,7 @@ describe('resultado e classificação', () => {
   it.each(['32/01', '31/04', '30/02', '01/13', '00/01', '01/00', '01', '01/', '/08', '1.5/08', 'xx/yy'])('[B03] rejeita dia, mês ou formato inválido: %s', date => {
     expect(validateMatchForm({ date, league: 'Liga', opponentTeam: 'Rival' }).valid).toBe(false);
   });
-  it.each(['31/08', '29/02', '1/8'])('[B03] preserva data legítima sem ano: %s', date => {
+  it.each(['31/08', '29/02', '1/8', '01/8', '1/08', '01/08'])('[B03] preserva data legítima sem ano: %s', date => {
     expect(validateMatchForm({ date, league: 'Liga', opponentTeam: 'Rival' })).toEqual({ valid: true });
   });
   it('[B03] vazio continua obrigatório', () => {

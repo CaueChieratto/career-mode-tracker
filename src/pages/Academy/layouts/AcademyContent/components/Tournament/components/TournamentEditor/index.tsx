@@ -12,7 +12,7 @@ import { isEuropeanSeason } from "../../../../utils/isEuropeanSeason";
 export const TournamentEditor = () => {
   const {
     selectedTournament,
-    onUpdateTournament,
+    onUpdateTournamentMetadata,
     onDeleteTournament,
     career,
     seasonId,
@@ -23,7 +23,7 @@ export const TournamentEditor = () => {
   if (!selectedTournament) return null;
 
   const handleUpdate = async (data: TournamentDataPayload) => {
-    if (!onUpdateTournament) return;
+    if (!onUpdateTournamentMetadata) return;
 
     let finalDate = selectedTournament.date;
 
@@ -38,12 +38,9 @@ export const TournamentEditor = () => {
       finalDate = `${day}/${month}/${year}`;
     }
 
-    const updatedTournament = {
-      ...selectedTournament,
+    await onUpdateTournamentMetadata(selectedTournament.id, {
       date: finalDate,
-    };
-
-    await onUpdateTournament(updatedTournament);
+    });
   };
 
   const texts = {

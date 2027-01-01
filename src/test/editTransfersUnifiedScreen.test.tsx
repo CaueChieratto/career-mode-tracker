@@ -138,19 +138,17 @@ describe("Edição Unificada de Transferências (Padrão FC Barcelona)", () => {
     const saveBtn = screen.getByText("Salvar Alterações");
     expect(saveBtn).toBeDefined();
 
-    // Os dados da transferência devem estar preenchidos
+    // Os dados básicos da transferência devem estar preenchidos (sellValue foi movido para Cláusulas do Clube)
     const clubInput = screen.getByPlaceholderText("Ex: Barcelona") as HTMLInputElement;
     expect(clubInput.value).toBe("Paris Saint-Germain");
-
-    const feeInput = screen.getByPlaceholderText("Ex: 150k, 50M") as HTMLInputElement;
-    expect(feeInput.value.toLowerCase()).toBe("120m");
+    expect(screen.queryByPlaceholderText("Ex: 150k, 50M")).toBeNull();
 
     // Deve conter a opção de manutenção para desfazer a transferência
     expect(
       screen.getByText("Desfazer essa transferência?"),
     ).toBeDefined();
 
-    // Ao clicar em Salvar Alterações, chama ServicePlayers.editTransferInSeason
+    // Ao clicar em Salvar Alterações, chama ServicePlayers.editTransferInSeason preservando o valor carregado
     fireEvent.click(saveBtn);
 
     expect(editSpy).toHaveBeenCalledWith(
@@ -161,6 +159,7 @@ describe("Edição Unificada de Transferências (Padrão FC Barcelona)", () => {
         direction: "exit",
         transferType: "Venda",
         clubName: "Paris Saint-Germain",
+        transferValue: "120m",
       }),
     );
   });
@@ -236,9 +235,10 @@ describe("Edição Unificada de Transferências (Padrão FC Barcelona)", () => {
     const clubInput = screen.getByPlaceholderText("Ex: Barcelona") as HTMLInputElement;
     expect(clubInput.value).toBe("Sevilla FC");
 
-    // Campos de empréstimo preenchidos
-    const durationInput = screen.getByPlaceholderText("Ex: 1, 2") as HTMLInputElement;
-    expect(durationInput.value).toBe("1");
+    // Campos de empréstimo preenchidos (duração utiliza CustomSelect em vez de input livre)
+    expect(screen.queryByPlaceholderText("Ex: 1, 2")).toBeNull();
+    const durationCombobox = screen.getByRole("combobox");
+    expect(durationCombobox.textContent).toContain("1 ano");
 
     const wageInput = screen.getByPlaceholderText("Ex: 40, 45") as HTMLInputElement;
     expect(wageInput.value).toBe("40");

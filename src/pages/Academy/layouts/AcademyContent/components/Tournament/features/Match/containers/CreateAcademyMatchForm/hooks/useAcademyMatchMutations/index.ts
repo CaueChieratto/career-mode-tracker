@@ -5,22 +5,29 @@ import { AcademyMatches } from "../../../../../../../../../../../../common/inter
 import { getSeasonStartYear } from "../../../../../../../../utils/getSeasonStartYear";
 import { MatchDataPayload } from "../../../../forms/types/MatchDataPayload";
 import { isEuropeanSeason } from "../../../../../../../../utils/isEuropeanSeason";
-import { evaluateTournamentStatus } from "../../../../../../helpers/evaluateTournamentStatus";
 import { toast } from "../../../../../../../../../../../../common/services/ToastService";
 
 export const useAcademyMatchMutations = (
   initialData?: Partial<AcademyMatches>,
   onMatchAdded?: () => void,
 ) => {
-  const { career, seasonId, selectedTournament, onUpdateTournament } =
-    useAcademyContext();
+  const {
+    career,
+    seasonId,
+    selectedTournament,
+    onAddTournamentMatch,
+    onUpdateTournamentMatch,
+    onDeleteTournamentMatch,
+  } = useAcademyContext();
   const [formKey, setFormKey] = useState(0);
 
-  const getRecalculatedStatus = (matches: AcademyMatches[]) =>
-    evaluateTournamentStatus(matches);
-
   const handleSubmitMatch = async (data: MatchDataPayload) => {
-    if (!selectedTournament || !onUpdateTournament) return;
+    if (
+      !selectedTournament ||
+      !onAddTournamentMatch ||
+      !onUpdateTournamentMatch
+    )
+      return;
     if (!data.opponentTeam || data.opponentTeam.trim() === "") {
       toast.warning("Por favor, selecione um adversário.");
       return;
@@ -36,43 +43,37 @@ export const useAcademyMatchMutations = (
       }
 
       const finalDate = `${day}/${month}/${year}`;
-      let updatedMatches = [...(selectedTournament.matches || [])];
+      const existingMatch = initialData?.id
+        ? selectedTournament.matches?.find((m) => m.id === initialData.id)
+        : undefined;
 
-      if (initialData?.id) {
-        updatedMatches = updatedMatches.map((match) =>
-          match.id === initialData.id
-            ? {
-                ...match,
-                date: finalDate,
-                opponentTeam: data.opponentTeam,
-                status: data.status,
-              }
-            : match,
+      const matchToSave: AcademyMatches = existingMatch
+        ? {
+            ...existingMatch,
+            date: finalDate,
+            opponentTeam: data.opponentTeam,
+            status: data.status,
+          }
+        : {
+            id: uuidv4(),
+            date: finalDate,
+            opponentTeam: data.opponentTeam,
+            status: data.status,
+            userGoals: 0,
+            opponentGoals: 0,
+            lineup: [],
+            result: "SCHEDULED",
+          };
+
+      if (existingMatch) {
+        await onUpdateTournamentMatch(
+          selectedTournament.id,
+          matchToSave,
+          true,
         );
       } else {
-        const newMatch: AcademyMatches = {
-          id: uuidv4(),
-          date: finalDate,
-          opponentTeam: data.opponentTeam,
-          status: data.status,
-          userGoals: 0,
-          opponentGoals: 0,
-          lineup: [],
-          result: "SCHEDULED",
-        };
-        updatedMatches.push(newMatch);
+        await onAddTournamentMatch(selectedTournament.id, matchToSave, true);
       }
-
-      const newStatus = getRecalculatedStatus(updatedMatches);
-
-      const updatedTournament = {
-        ...selectedTournament,
-        matches: updatedMatches,
-        totalMatches: updatedMatches.length,
-        ...newStatus,
-      };
-
-      await onUpdateTournament(updatedTournament, true);
       toast.success("Partida da base salva com sucesso!");
       setFormKey((prev) => prev + 1);
       if (onMatchAdded) onMatchAdded();
@@ -83,23 +84,11 @@ export const useAcademyMatchMutations = (
   };
 
   const handleDeleteMatch = async () => {
-    if (!selectedTournament || !onUpdateTournament || !initialData?.id) return;
+    if (!selectedTournament || !onDeleteTournamentMatch || !initialData?.id)
+      return;
 
     try {
-      const updatedMatches =
-        selectedTournament.matches?.filter((m) => m.id !== initialData.id) ||
-        [];
-
-      const newStatus = getRecalculatedStatus(updatedMatches);
-
-      const updatedTournament = {
-        ...selectedTournament,
-        matches: updatedMatches,
-        totalMatches: updatedMatches.length,
-        ...newStatus,
-      };
-
-      await onUpdateTournament(updatedTournament, true);
+      await onDeleteTournamentMatch(selectedTournament.id, initialData.id, true);
       toast.success("Partida da base excluída com sucesso!");
       if (onMatchAdded) onMatchAdded();
     } catch (error) {

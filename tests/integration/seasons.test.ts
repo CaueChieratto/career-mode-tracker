@@ -174,7 +174,7 @@ it.each([
     const input = await seedSource();
     const before = await read(careerPath());
     vi.spyOn(console, "error").mockImplementation(() => {});
-    failOnce(operation, suffix);
+    failOnce(operation, suffix, "before", "permission-denied");
 
     await expect(ServiceSeasons.addSeason(input)).rejects.toThrow("Injected");
     boundary.hook = undefined;
@@ -188,7 +188,7 @@ it.each([
 it("retry após falha usa os mesmos paths e conclui uma única temporada", async () => {
   const input = await seedSource();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  failOnce("setDoc", "/season-2/players/p1");
+  failOnce("setDoc", "/season-2/players/p1", "before", "permission-denied");
   await expect(ServiceSeasons.addSeason(input)).rejects.toThrow("Injected");
   boundary.hook = undefined;
 

@@ -5,6 +5,10 @@ import {
   processTeamAction,
 } from "../../services/EditTeamsService";
 import { useToast } from "../../../../../common/hooks/UseToast";
+import {
+  validateEntityName,
+  validateImageFile,
+} from "../../../../../common/validators";
 
 export const useEditTeams = () => {
   const [teams, setTeams] = useState<EditableTeam[]>([]);
@@ -39,6 +43,11 @@ export const useEditTeams = () => {
     (originalName: string, e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files && e.target.files[0]) {
         const selectedFile = e.target.files[0];
+        const fileRes = validateImageFile(selectedFile, { required: true });
+        if (!fileRes.valid) {
+          showError(fileRes.error || "Imagem inválida.");
+          return;
+        }
         const previewUrl = URL.createObjectURL(selectedFile);
         setTeams((prev) =>
           prev.map((t) =>
@@ -53,6 +62,22 @@ export const useEditTeams = () => {
   );
 
   const handleActionTeam = async (team: EditableTeam, isDeleting = false) => {
+    if (!isDeleting) {
+      const nameRes = validateEntityName(team.name, "Nome do Time", {
+        required: true,
+      });
+      if (!nameRes.valid) {
+        showError(nameRes.error!);
+        return;
+      }
+      if (team.file) {
+        const fileRes = validateImageFile(team.file, { required: false });
+        if (!fileRes.valid) {
+          showError(fileRes.error!);
+          return;
+        }
+      }
+    }
     if (isDeleting) {
       const confirmDelete = await confirm(
         `Deseja realmente excluir o time "${team.name}" de todas as carreiras?`,

@@ -64,13 +64,31 @@ export const getSeasonTabsConfig = (
         ? Buttons.EnterAcademy
         : Buttons.ChangeClubColors,
       action: hasAcademySaved
-        ? () =>
-            navigate(`/Career/${careerId}/Academy`, {
+        ? () => {
+            const targetPath = `/Career/${careerId}/Academy`;
+            try {
+              localStorage.removeItem(`@academy_viewState_${careerId}`);
+            } catch {
+              // Ignore storage unavailability
+            }
+            if (
+              typeof window !== "undefined" &&
+              window.location.pathname === targetPath
+            ) {
+              return;
+            }
+            const returnTo =
+              typeof window !== "undefined"
+                ? `${window.location.pathname}${window.location.search}`
+                : undefined;
+            navigate(targetPath, {
               state: {
                 career,
                 seasonId,
+                returnTo,
               },
-            })
+            });
+          }
         : undefined,
     },
 

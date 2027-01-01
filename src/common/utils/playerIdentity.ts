@@ -45,35 +45,41 @@ export const getPlayerIdentityKey = (
     player.academyData?.nation ||
     "";
 
-  // Para carreiras específicas (save-1786982104992 e 1860 München), a chave mantém a regra estrita de nome + nacionalidade
+  // 1. Para carreiras específicas (save-1786982104992 e 1860 München), a chave mantém a regra estrita de nome + nacionalidade
   if (careerId && STRICT_NAME_NATION_CAREER_IDS.has(careerId)) {
     if (player.name && nation) {
       return `${player.name.trim().toLowerCase()}-${normalizeNationForIdentity(nation, careerId)}`;
     }
   }
 
-  // 1. Identidade canônica por nome + nacionalidade
+  // 2. Vínculo explícito entre registros do mesmo atleta (playedWithUs)
+  if (player.playedWithUs) {
+    return player.playedWithUs.startsWith("academy-")
+      ? player.playedWithUs.slice("academy-".length)
+      : player.playedWithUs;
+  }
+
+  // 3. Base da academia (unifica 'a1', 'academy-a1' e academyData.id de forma simétrica a isSamePlayerId)
+  if (player.academyData?.id) {
+    return player.academyData.id.startsWith("academy-")
+      ? player.academyData.id.slice("academy-".length)
+      : player.academyData.id;
+  }
+  if (player.id?.startsWith("academy-")) {
+    return player.id.slice("academy-".length);
+  }
+
+  // 4. ID persistente do jogador (diferencia homônimos com IDs distintos)
+  if (player.id) {
+    return player.id;
+  }
+
+  // 5. Fallback para nome + nacionalidade apenas quando nenhum identificador confiável está presente
   if (player.name && nation) {
     return `${player.name.trim().toLowerCase()}-${normalizeNationForIdentity(nation, careerId)}`;
   }
 
-  // 2. playedWithUs explícito
-  if (player.playedWithUs) {
-    return player.playedWithUs;
-  }
-
-  // 3. Base da academia
-  if (player.academyData?.id) {
-    return `academy:${player.academyData.id}`;
-  }
-  if (player.id?.startsWith("academy-")) {
-    return `academy:${player.id.slice("academy-".length)}`;
-  }
-  if (player.isAcademy && player.id) {
-    return `academy:${player.id}`;
-  }
-
-  return player.id || "";
+  return "";
 };
 
 export interface PlayerIdentityInput {

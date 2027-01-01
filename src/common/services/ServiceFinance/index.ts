@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
+import { assertValidFinancialEntryInput } from "../../validators";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "../Firebase";
 import { Career } from "../../interfaces/Career";
@@ -702,6 +703,7 @@ export const ServiceFinance = {
         "Mutações financeiras não são permitidas no modo somente leitura (Geral).",
       );
     }
+    assertValidFinancialEntryInput(entry);
 
     const currentReport = await this.getReportBySeason(careerId, seasonId);
 
@@ -797,6 +799,7 @@ export const ServiceFinance = {
         "Mutações financeiras não são permitidas no modo somente leitura (Geral).",
       );
     }
+    assertValidFinancialEntryInput(updatedData);
 
     const currentReport = await this.getReportBySeason(careerId, seasonId);
     const entryIndex = currentReport.entries.findIndex((e) => e.id === entryId);
@@ -959,5 +962,14 @@ export const ServiceFinance = {
     }
 
     notifyFinanceReportUpdated(careerId, seasonId);
+  },
+
+  clearCache(): void {
+    globalReportEpoch += 1;
+    reportEpochs.clear();
+    reportMemoryCache.clear();
+    hydratedReportsSession.clear();
+    deletedEntryIdsByReport.clear();
+    inFlightReportRequests.clear();
   },
 };

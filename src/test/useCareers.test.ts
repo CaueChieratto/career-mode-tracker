@@ -52,8 +52,8 @@ function simulateLoggedOut(): void {
 }
 
 /** Cria um unsubscribe spy para rastrear cancelamentos. */
-function makeUnsub(): ReturnType<typeof vi.fn> {
-  return vi.fn();
+function makeUnsub() {
+  return vi.fn<() => void>();
 }
 
 // ---------------------------------------------------------------------------

@@ -28,7 +28,18 @@ export const EmptySlotRow = ({
         <span className={Styles.plus}>+</span>
       </button>
 
-      <span className={Styles.empty_text} onClick={handleSelect}>
+      <span
+        className={Styles.empty_text}
+        onClick={handleSelect}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleSelect();
+          }
+        }}
+      >
         {UI_TEXT.addPlayer}
       </span>
     </Row>

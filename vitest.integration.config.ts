@@ -51,6 +51,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/integration/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/integration/setup.ts"],
+    pool: "forks",
     fileParallelism: false,
     maxWorkers: 1,
     testTimeout: 30000,

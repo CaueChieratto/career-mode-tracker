@@ -2,13 +2,17 @@ import { doc, updateDoc } from "firebase/firestore";
 import { Career } from "../../interfaces/Career";
 import { db } from "../../services/Firebase";
 import { Trophy } from "../../interfaces/club/trophy";
-import { withFirestoreRetry } from "../../utils/firestoreRetry";
+import {
+  FirestoreRetryOptions,
+  withFirestoreRetry,
+} from "../../utils/firestoreRetry";
 import { sanitizeFirestoreData } from "../../utils/sanitizeFirestore";
 
 export const updateCareerFirestore = async (
   userId: string,
   careerId: string,
   updates: Partial<Career>,
+  retryOptions?: FirestoreRetryOptions,
 ) => {
   if (Object.keys(updates).length === 0) return;
 
@@ -17,8 +21,12 @@ export const updateCareerFirestore = async (
     ...updates,
     updatedAt: updates.updatedAt ?? Date.now(),
   };
-  await withFirestoreRetry(() =>
-    updateDoc(careerRef, sanitizeFirestoreData(payload)),
+  await withFirestoreRetry(
+    () => updateDoc(careerRef, sanitizeFirestoreData(payload)),
+    2,
+    200,
+    undefined,
+    retryOptions,
   );
 };
 

@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, Suspense, lazy } from "react";
+import { Dispatch, SetStateAction, Suspense, lazy, useEffect, useState } from "react";
 import Modal from "../../../components/Modal";
 import DeleteConfirmModal from "../../../ui/modals/DeleteConfirmModal";
 import { Career } from "../../interfaces/Career";
@@ -69,6 +69,14 @@ const ModalManager = ({
   career,
   teamName,
 }: ModalManagerProps) => {
+  const [isEnteringSeason, setIsEnteringSeason] = useState(false);
+
+  useEffect(() => {
+    if (activeModal !== ModalType.SEASON_CONFIGS) {
+      setIsEnteringSeason(false);
+    }
+  }, [activeModal]);
+
   const closeModal = () => {
     UseCloseModal(saveClick!, onClose);
   };
@@ -212,6 +220,7 @@ const ModalManager = ({
         <Modal
           isOpen
           closeModal={closeModal}
+          disableClose={isEnteringSeason}
           animationContainer="grow"
           text={
             isGeral
@@ -227,8 +236,14 @@ const ModalManager = ({
                 setSelectedCareer={setSelectedCareer}
                 seasonName={formattedSeasonName}
                 isGeral={isGeral}
+                onEnteringChange={setIsEnteringSeason}
+                onBeforeNavigate={() => {
+                  document.body.classList.remove("modal-open");
+                  onClose();
+                }}
                 onNavigate={() => {
-                  closeModal();
+                  document.body.classList.remove("modal-open");
+                  onClose();
                   if (onNavigateSeason) onNavigateSeason(selectedSeason.id);
                 }}
               />

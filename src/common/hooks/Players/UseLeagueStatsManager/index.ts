@@ -5,6 +5,10 @@ import { LeagueStats } from "../../../interfaces/playersStats/leagueStats";
 import { Stats } from "../../../interfaces/playersStats/stats";
 import { getAllLeaguesFlat } from "../../../utils/league";
 import { toast } from "../../../services/ToastService";
+import {
+  validateDecimalRange,
+  validateIntegerRange,
+} from "../../../validators";
 
 type UseLeagueStatsManagerProps = {
   career: Career;
@@ -90,6 +94,36 @@ export const useLeagueStatsManager = ({
       toast.error("Liga não encontrada.");
       setIsLoading(false);
       return;
+    }
+
+    const intChecks: Array<[string | undefined, string]> = [
+      [games, "Jogos"],
+      [goals, "Gols"],
+      [assists, "Assistências"],
+      [cleanSheets, "Jogos sem sofrer gols"],
+    ];
+    for (const [val, label] of intChecks) {
+      if (val !== undefined && val !== "") {
+        const res = validateIntegerRange(val, label, { min: 0 });
+        if (!res.valid) {
+          toast.warning(res.error!);
+          setIsLoading(false);
+          return;
+        }
+      }
+    }
+
+    if (rating !== undefined && rating !== "") {
+      const ratingRes = validateDecimalRange(rating, "Nota", {
+        min: 0,
+        max: 10,
+        maxDecimals: 2,
+      });
+      if (!ratingRes.valid) {
+        toast.warning(ratingRes.error!);
+        setIsLoading(false);
+        return;
+      }
     }
 
     const newStats: Stats = {

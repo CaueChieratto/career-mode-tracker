@@ -19,11 +19,19 @@ import { SelectCurrency } from "./ui/SelectCurrency";
 import { AcademyConfigs } from "./ui/AcademyConfigs";
 import { useAcademyConfigs } from "./ui/AcademyConfigs/hooks/useAcademyConfigs";
 import { useNavigate } from "react-router-dom";
+import {
+  ensureCareerHydrated,
+  ensureSeasonHydrated,
+} from "../../../common/hooks/Career/UseCareer";
+import { AcademyService } from "../../../pages/Academy/layouts/AcademyContent/services/AcademyService";
+import { toast } from "../../../common/services/ToastService";
 
 type SeasonConfigsProps = {
   career: Career;
   setSelectedCareer: Dispatch<SetStateAction<Career>>;
-  onNavigate: () => void;
+  onNavigate: () => void | Promise<void>;
+  onEnteringChange?: (entering: boolean) => void;
+  onBeforeNavigate?: () => void;
   seasonName: string;
   season: ClubData;
   isGeral?: boolean;
@@ -33,11 +41,14 @@ export const SeasonConfigs = ({
   career,
   setSelectedCareer,
   onNavigate,
+  onEnteringChange,
+  onBeforeNavigate,
   seasonName,
   season,
   isGeral,
 }: SeasonConfigsProps) => {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [isEntering, setIsEntering] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -61,6 +72,41 @@ export const SeasonConfigs = ({
   const updatedSeason =
     career.clubData.find((s) => s.id === (season?.id || currentSeasonId)) || season;
 
+  useEffect(() => {
+    if (!career?.id) return;
+
+    if (!isGeral && canProceed) {
+      if (currentSeasonId) {
+        void ensureSeasonHydrated(career.id, currentSeasonId, {
+          silent: true,
+        }).catch(() => {});
+        void AcademyService.preloadAcademy(career.id, [currentSeasonId]).catch(
+          () => {},
+        );
+      }
+      return;
+    }
+
+    if (isGeral) {
+      void import("../../../pages/Academy").catch(() => {});
+      void ensureCareerHydrated(career.id, {
+        includeAcademy: false,
+        silent: true,
+      }).catch(() => {});
+      const seasonIds = (career.clubData || []).map((s) => s.id);
+      if (seasonIds.length > 0) {
+        void AcademyService.preloadAcademy(career.id, seasonIds).catch(() => {});
+      }
+    }
+  }, [career?.id, career?.clubData, isGeral, canProceed, currentSeasonId]);
+
+  useEffect(() => {
+    if (!isGeral || !selectedPath) return;
+    if (selectedPath.endsWith("/Academy")) {
+      void import("../../../pages/Academy").catch(() => {});
+    }
+  }, [isGeral, selectedPath]);
+
   const seasonForTrophies: ClubData = {
     ...updatedSeason,
     leagues: selectedLeagues,
@@ -71,6 +117,70 @@ export const SeasonConfigs = ({
     setSelectedCareer,
   });
 
+  const updateEnteringState = (next: boolean) => {
+    setIsEntering(next);
+    onEnteringChange?.(next);
+  };
+
+  const handleEnterSeason = async () => {
+    if (isEntering) return;
+    updateEnteringState(true);
+    try {
+      // Dispara a hidratação sem bloquear a navegação: a rota de destino
+      // reutiliza a mesma promise em voo se ainda não tiver terminado.
+      if (career?.id && currentSeasonId) {
+        void ensureSeasonHydrated(career.id, currentSeasonId, {
+          silent: true,
+        }).catch(() => {});
+      }
+      document.body.classList.remove("modal-open");
+      await Promise.resolve(onNavigate());
+    } catch (error) {
+      console.error("Erro ao carregar temporada:", error);
+      toast.error("Não foi possível carregar os dados da temporada. Tente novamente.");
+      updateEnteringState(false);
+    }
+  };
+
+  const handleEnterGeralTarget = async () => {
+    if (!selectedPath || isEntering) return;
+    const isAcademyTarget = selectedPath.endsWith("/Academy");
+    updateEnteringState(true);
+    try {
+      if (isAcademyTarget) {
+        try {
+          localStorage.removeItem(`@academy_viewState_${career.id}`);
+        } catch {
+          // Ignore storage unavailability
+        }
+        const seasonIds = (career.clubData || []).map((s) => s.id);
+        void import("../../../pages/Academy").catch(() => {});
+        void AcademyService.preloadAcademy(career.id, seasonIds).catch(() => {});
+      } else {
+        void ensureCareerHydrated(career.id, {
+          includeAcademy: false,
+          silent: true,
+        }).catch(() => {});
+      }
+      document.body.classList.remove("modal-open");
+      onBeforeNavigate?.();
+      const returnTo =
+        typeof window !== "undefined"
+          ? `${window.location.pathname}${window.location.search}`
+          : undefined;
+      if (
+        typeof window === "undefined" ||
+        window.location.pathname !== selectedPath
+      ) {
+        navigate(selectedPath, { state: { career, returnTo } });
+      }
+    } catch (error) {
+      console.error("Erro ao carregar visão geral:", error);
+      toast.error("Não foi possível carregar os dados. Tente novamente.");
+      updateEnteringState(false);
+    }
+  };
+
   if (isGeral) {
     return (
       <div className={Styles.container}>
@@ -79,7 +189,9 @@ export const SeasonConfigs = ({
             icon={<IoPeopleOutline className={Styles.icon} />}
             label="Visualizar"
             title="Clube"
-            onClick={() => setSelectedPath(`/Career/${career.id}/Geral`)}
+            onClick={() => {
+              if (!isEntering) setSelectedPath(`/Career/${career.id}/Geral`);
+            }}
             clubColor={clubColor}
             darkClubColor={darkClubColor}
             className={
@@ -92,7 +204,9 @@ export const SeasonConfigs = ({
             icon={<IoBusinessOutline className={Styles.icon} />}
             label="Visualizar"
             title="Base"
-            onClick={() => setSelectedPath(`/Career/${career.id}/Academy`)}
+            onClick={() => {
+              if (!isEntering) setSelectedPath(`/Career/${career.id}/Academy`);
+            }}
             clubColor={clubColor}
             darkClubColor={darkClubColor}
             className={
@@ -106,17 +220,16 @@ export const SeasonConfigs = ({
         {selectedPath && (
           <Button
             className={Styles.button}
-            onClick={() => {
-              document.body.classList.remove("modal-open");
-
-              navigate(selectedPath, { state: { career } });
-            }}
+            disabled={isEntering}
+            onClick={handleEnterGeralTarget}
             style={{
               backgroundColor: clubColor,
               border: `1px solid ${darkClubColor}`,
             }}
           >
-            Entrar {selectedPath.endsWith("/Academy") ? "na Base" : "no Clube"}
+            {isEntering
+              ? "Entrando..."
+              : `Entrar ${selectedPath.endsWith("/Academy") ? "na Base" : "no Clube"}`}
           </Button>
         )}
       </div>
@@ -132,7 +245,9 @@ export const SeasonConfigs = ({
               icon={<IoOptionsOutline className={Styles.icon} />}
               label="Selecionar"
               title="Ligas"
-              onClick={() => setView("selecting")}
+              onClick={() => {
+                if (!isEntering) setView("selecting");
+              }}
               clubColor={clubColor}
               darkClubColor={darkClubColor}
             />
@@ -141,7 +256,9 @@ export const SeasonConfigs = ({
                 icon={<GiTrophiesShelf className={Styles.icon} />}
                 label="Adicionar"
                 title="Títulos"
-                onClick={() => setView("add")}
+                onClick={() => {
+                  if (!isEntering) setView("add");
+                }}
                 clubColor={clubColor}
                 darkClubColor={darkClubColor}
               />
@@ -150,7 +267,9 @@ export const SeasonConfigs = ({
               icon={<BsCurrencyExchange className={Styles.icon} />}
               label="Alterar"
               title="Moeda"
-              onClick={() => setView("currency")}
+              onClick={() => {
+                if (!isEntering) setView("currency");
+              }}
               clubColor={clubColor}
               darkClubColor={darkClubColor}
             />
@@ -159,7 +278,9 @@ export const SeasonConfigs = ({
                 icon={<IoPeopleOutline className={Styles.icon} />}
                 label="Configurar"
                 title="Base"
-                onClick={() => setView("base")}
+                onClick={() => {
+                  if (!isEntering) setView("base");
+                }}
                 clubColor={clubColor}
                 darkClubColor={darkClubColor}
               />
@@ -168,16 +289,14 @@ export const SeasonConfigs = ({
           {canProceed && (
             <Button
               className={Styles.button}
-              onClick={() => {
-                document.body.classList.remove("modal-open");
-                onNavigate();
-              }}
+              disabled={isEntering}
+              onClick={handleEnterSeason}
               style={{
                 backgroundColor: clubColor,
                 border: `1px solid ${darkClubColor}`,
               }}
             >
-              {SEASON_ENTER_LABEL}
+              {isEntering ? "Entrando..." : SEASON_ENTER_LABEL}
             </Button>
           )}
         </div>
