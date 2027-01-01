@@ -1,3 +1,5 @@
+import { useStrictNumericInput } from "../../common/hooks/UseStrictNumericInput";
+import { syncInputDomValue } from "../../common/utils/inputSanitizers";
 import { Field } from "../FormSection/types";
 import Input from "../Input";
 import MaskedNumberInput from "../MaskedNumberInput";
@@ -19,6 +21,19 @@ const NUMERIC_TEXT_FIELDS = new Set([
   "shirtNumber",
   "overall",
   "potential",
+]);
+
+const RATING_DECIMAL_FIELDS = new Set([
+  "rating",
+  "xG",
+  "xA",
+  "opponentMvpRating",
+]);
+
+const FREE_DECIMAL_FIELDS = new Set([
+  "homeXG",
+  "awayXG",
+  "distanceKm",
 ]);
 
 const FormField = ({
@@ -44,6 +59,7 @@ const FormField = ({
       const patchedEvent = {
         ...e,
         target: {
+          ...e.target,
           name: field.id,
           value: e.target.value,
         },
@@ -52,6 +68,39 @@ const FormField = ({
       return;
     }
     onChange(e);
+  };
+
+  const isPlainNumberInput = !field.numberMode && field.inputType === "number";
+  const isRatingField = RATING_DECIMAL_FIELDS.has(field.id);
+  const isFreeDecimal =
+    FREE_DECIMAL_FIELDS.has(field.id) ||
+    field.step === "any" ||
+    String(field.step ?? "").includes(".");
+  const strictKind = isRatingField
+    ? "rating"
+    : isFreeDecimal
+      ? "decimal"
+      : "integer";
+
+  const strictNumeric = useStrictNumericInput({
+    value,
+    kind: strictKind,
+    maxDigits: field.maxDigits ?? field.maxLength,
+    disabled: field.disabled,
+    onChange: isGrouped ? handleGroupedChange : onChange,
+    onKeyDown,
+  });
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (field.maxLength !== undefined && e.target.value.length > field.maxLength) {
+      const sliced = e.target.value.slice(0, field.maxLength);
+      syncInputDomValue(e.target, sliced);
+    }
+    if (isGrouped) {
+      handleGroupedChange(e);
+    } else {
+      onChange(e);
+    }
   };
 
   if (field.numberMode) {
@@ -107,6 +156,7 @@ const FormField = ({
           />
         )}
         <input
+          ref={isPlainNumberInput ? strictNumeric.inputRef : undefined}
           id={field.id}
           name={hasActivePlaceholder ? undefined : field.id}
           type={field.inputType || "text"}
@@ -119,14 +169,14 @@ const FormField = ({
               : Styles.grouped_input
           }
           value={value}
-          onChange={handleGroupedChange}
+          onChange={isPlainNumberInput ? strictNumeric.handleChange : handleTextChange}
           disabled={field.disabled}
           maxLength={field.maxLength}
           max={field.max}
           min={field.min}
           onBlur={field.onBlur}
           onPaste={field.onPaste}
-          onKeyDown={onKeyDown}
+          onKeyDown={isPlainNumberInput ? strictNumeric.handleKeyDown : onKeyDown}
           onKeyUp={onKeyUp}
         />
       </div>
@@ -143,6 +193,7 @@ const FormField = ({
         />
       )}
       <Input
+        ref={isPlainNumberInput ? strictNumeric.inputRef : undefined}
         id={field.id}
         name={hasActivePlaceholder ? undefined : field.id}
         type={field.inputType || "text"}
@@ -155,14 +206,14 @@ const FormField = ({
             : Styles.input
         }
         value={value}
-        onChange={onChange}
+        onChange={isPlainNumberInput ? strictNumeric.handleChange : handleTextChange}
         disabled={field.disabled}
         maxLength={field.maxLength}
         max={field.max}
         min={field.min}
         onBlur={field.onBlur}
         onPaste={field.onPaste}
-        onKeyDown={onKeyDown}
+        onKeyDown={isPlainNumberInput ? strictNumeric.handleKeyDown : onKeyDown}
         onKeyUp={onKeyUp}
       />
     </>

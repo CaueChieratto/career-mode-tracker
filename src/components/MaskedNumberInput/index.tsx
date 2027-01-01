@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { syncInputDomValue } from "../../common/utils/inputSanitizers";
 import {
   formatCanonicalValue,
   formatMaskedDisplay,
@@ -67,7 +68,12 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
   ) => {
     const isControlled = value !== undefined;
     const isMasked = mode !== "integer";
-    const resolvedMaxDigits = maxDigits ?? getDefaultMaxDigits(mode);
+    const resolvedMaxDigits =
+      mode === "currency-compact"
+        ? undefined
+        : (maxDigits ??
+          getDefaultMaxDigits(mode) ??
+          (mode === "integer" ? maxLength : undefined));
     const hasActivePlaceholder = Boolean(activePlaceholderValue);
     const useHiddenNamedInput = isMasked || hasActivePlaceholder;
     const resolvedStep = step ?? (mode === "currency-compact" ? "any" : "1");
@@ -90,6 +96,8 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
       const initial = isControlled ? value : String(defaultValue ?? "");
       return decomposeCurrencyValue(initial, resolvedMaxDigits).unit;
     });
+    const lastValidRawRef = useRef<string>(rawValue);
+    lastValidRawRef.current = rawValue;
 
     // Keep internal raw buffer in sync when parent changes controlled value externally
     useEffect(() => {
@@ -200,15 +208,9 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         const incoming = e.target.value;
 
         if (mode === "currency-compact") {
-          // Protect against browser clearing value on transient badInput (e.g., trailing comma/dot)
+          // Protect against browser clearing value on transient badInput (e.g., trailing comma/dot or ":" on mobile)
           if (incoming === "" && e.target.validity?.badInput) {
-            if (rawValue.endsWith(".")) {
-              return;
-            }
-            if (rawValue.includes(".")) {
-              const nextRaw = rawValue.slice(0, -1);
-              applyRawUpdate(nextRaw, nextRaw === "" ? "" : currencyUnit, e);
-            }
+            syncInputDomValue(inputRef.current, lastValidRawRef.current);
             return;
           }
 
@@ -222,12 +224,19 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
               incoming,
               resolvedMaxDigits,
             );
+            syncInputDomValue(inputRef.current, decomposed.raw);
             applyRawUpdate(decomposed.raw, decomposed.unit, e);
             return;
           }
 
           const sanitized = sanitizeCurrencyRaw(incoming, resolvedMaxDigits);
+          syncInputDomValue(inputRef.current, sanitized);
           applyRawUpdate(sanitized, currencyUnit, e);
+          return;
+        }
+
+        if (e.target.validity?.badInput) {
+          syncInputDomValue(inputRef.current, lastValidRawRef.current);
           return;
         }
 
@@ -239,12 +248,14 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
         ) {
           const nextCandidate = sanitizeByMode(rawValue + "0");
           if (incoming !== nextCandidate && rawValue.startsWith("0")) {
+            syncInputDomValue(inputRef.current, nextCandidate);
             applyRawUpdate(nextCandidate, "", e);
             return;
           }
         }
 
         const sanitized = sanitizeByMode(incoming);
+        syncInputDomValue(inputRef.current, sanitized);
         applyRawUpdate(sanitized, "", e);
       },
       [
@@ -296,13 +307,13 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
           }
 
           if (/[^0-9]/.test(data)) {
-            e.preventDefault();
+            if (e.cancelable) e.preventDefault();
           }
           return;
         }
 
         if (/\D/.test(data)) {
-          e.preventDefault();
+          if (e.cancelable) e.preventDefault();
           return;
         }
 
@@ -311,14 +322,12 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
           resolvedMaxDigits !== undefined &&
           rawValue.length + data.length > resolvedMaxDigits
         ) {
-          e.preventDefault();
+          if (e.cancelable) e.preventDefault();
           const available = resolvedMaxDigits - rawValue.length;
           if (available > 0) {
-            applyRawUpdate(
-              rawValue + data.slice(0, available),
-              "",
-              syntheticEvent,
-            );
+            const nextRaw = rawValue + data.slice(0, available);
+            syncInputDomValue(inputRef.current, nextRaw);
+            applyRawUpdate(nextRaw, "", syntheticEvent);
           }
           return;
         }
@@ -342,15 +351,34 @@ const MaskedNumberInput = forwardRef<HTMLInputElement, MaskedNumberInputProps>(
     const beforeInputRef = useRef(handleNativeBeforeInput);
     beforeInputRef.current = handleNativeBeforeInput;
 
+    const handleNativeCompositionEnd = useCallback(() => {
+      const el = inputRef.current;
+      if (!el || readOnly || disabled) return;
+      if (el.validity?.badInput) {
+        syncInputDomValue(el, lastValidRawRef.current);
+        return;
+      }
+      const sanitized = sanitizeByMode(el.value);
+      syncInputDomValue(el, sanitized);
+    }, [disabled, readOnly, sanitizeByMode]);
+
+    const compositionEndRef = useRef(handleNativeCompositionEnd);
+    compositionEndRef.current = handleNativeCompositionEnd;
+
     useEffect(() => {
       const el = inputRef.current;
       if (!el) return;
       const listener = (e: Event) => {
         beforeInputRef.current(e as InputEvent);
       };
+      const compListener = () => {
+        compositionEndRef.current();
+      };
       el.addEventListener("beforeinput", listener);
+      el.addEventListener("compositionend", compListener);
       return () => {
         el.removeEventListener("beforeinput", listener);
+        el.removeEventListener("compositionend", compListener);
       };
     }, [isMasked]);
 

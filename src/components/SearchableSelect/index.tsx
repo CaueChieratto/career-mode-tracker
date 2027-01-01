@@ -15,6 +15,9 @@ type SearchableSelectProps = {
   className?: string;
   useAlternateStyle?: boolean;
   getOptionBadge?: (option: string) => string | undefined;
+  maxLength?: number;
+  transform?: "uppercase" | "capitalize";
+  lettersOnly?: boolean;
 };
 
 const getClubInitials = (name: string): string => {
@@ -84,6 +87,9 @@ const SearchableSelect = ({
   disabled = false,
   useAlternateStyle,
   getOptionBadge,
+  maxLength,
+  transform,
+  lettersOnly = false,
 }: SearchableSelectProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -104,7 +110,20 @@ const SearchableSelect = ({
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange({ target: { name, value: e.target.value, isExplicitSelection: false } });
+    let nextValue = e.target.value;
+    if (lettersOnly) {
+      nextValue = nextValue.replace(/[^a-zA-Z]/g, "");
+    }
+    if (transform === "uppercase") {
+      nextValue = nextValue.toUpperCase();
+    }
+    if (maxLength !== undefined && nextValue.length > maxLength) {
+      nextValue = nextValue.slice(0, maxLength);
+    }
+    if (e.target.value !== nextValue) {
+      e.target.value = nextValue;
+    }
+    onChange({ target: { name, value: nextValue, isExplicitSelection: false } });
     setIsOpen(true);
   };
 
@@ -205,6 +224,7 @@ const SearchableSelect = ({
           onFocus={() => !disabled && setIsOpen(true)}
           className={Styles.search_input}
           disabled={disabled}
+          maxLength={maxLength}
           autoComplete="off"
         />
         <FaChevronDown

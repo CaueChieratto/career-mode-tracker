@@ -10,13 +10,13 @@ O **Career Mode Tracker** é uma Single Page Application (SPA) para gerenciament
 
 ### Stack Tecnológica Confirmada
 
-- **Frontend Core:** React 18.3.1, TypeScript 5.5.3, Vite 5.4.8 / 5.4.9.
-- **Roteamento:** React Router 6.27.0 (via `@remix-run/router`).
-- **Persistência e Autenticação Web:** Firebase SDK 12.1.0 (Cloud Firestore e Firebase Authentication).
-- **Backend / Cloud Functions:** Node 22, `firebase-functions` 4.4.1, `firebase-admin` 11.11.0 (em `functions/`).
-- **UI e Interação:** CSS Modules, Swiper 11.2.10 (carrossel de abas), `@dnd-kit` (drag and drop), `react-icons`, `react-world-flags`.
-- **Testes Automatizados:** Vitest 3.2.7, React Testing Library, JSDOM, V8 Coverage.
-- **Serviços Externos de Dados:** TheSportsDB, football-data.org (proxy via Vercel / Vite), Cloudinary (upload de escudos).
+- **Frontend Core:** React 18.3.1, TypeScript 5.5.3, Vite `^6.4.6`.
+- **Roteamento:** React Router `^7.18.8` (`react-router-dom`).
+- **Persistência e Autenticação Web:** Firebase SDK `^13.5.1` (Cloud Firestore e Firebase Authentication).
+- **Backend Serverless / Emuladores:** Vercel Serverless Functions (`api/` em Node 22 com `firebase-admin` `^14.7.0`, `sharp` `^0.35.6`, validação X.509/OIDC); pasta `functions/` (`firebase-functions` `^7.4.1`, `firebase-admin` `^14.7.0`) mantida apenas para compatibilidade da suíte histórica de emuladores.
+- **UI e Interação:** CSS Modules, Swiper `^12.1.2` (carrossel de abas), `@dnd-kit` (drag and drop), `react-icons`, SVGs locais em `public/flags/*.svg` (`LazyFlag`).
+- **Testes Automatizados:** Vitest `^5.1.2`, React Testing Library, JSDOM, V8 Coverage, Playwright `^1.54.2` (E2E).
+- **Serviços Externos de Dados:** TheSportsDB, football-data.org (proxy autenticado via `/api/football-data-catalog`), Cloudinary (upload validado via `/api/upload-badge-image`).
 
 ---
 
@@ -45,6 +45,12 @@ O **Career Mode Tracker** é uma Single Page Application (SPA) para gerenciament
 
 - **PROIBIDO USO DE COMANDOS DESTRUTIVOS:** Nunca execute `git reset --hard`, `git checkout .`, `git clean -fd` ou `git restore .` amplo.
 - O repositório possui arquivos modificados e não rastreados que representam trabalho legítimo em andamento. Qualquer alteração deve ser pontual e não invasiva.
+- **Regras de Versionamento e Commits:**
+  - A IA **NUNCA pode realizar um commit sem autorização clara, explícita e manifesta do usuário**.
+  - Sugestões, solicitações genéricas de revisão, instruções para corrigir problemas ou pedidos para preparar alterações não representam autorização para realizar um commit.
+  - A autorização deve partir diretamente do usuário e mencionar inequivocamente a intenção de realizar o commit.
+  - Mesmo após receber autorização, a IA deve cumprir integralmente as regras de revisão completa dos arquivos, seguir o padrão de nomenclatura e formatação do repositório em inglês e não incluir arquivos `.md` da raiz sem autorização explícita antes de executar `git commit`.
+  - Na ausência de autorização inequívoca, a IA pode preparar e revisar as alterações, mas deve interromper o processo antes de executar `git commit`.
 
 ### Preservação de Recursos Visuais
 
@@ -82,7 +88,7 @@ users/{uid}
    - **Criação de Temporada (`ServiceSeasons`):** Utiliza `runTransaction` (`maxAttempts: 1`) rejeitando snapshots obsoletos com `SeasonCreationConflictError`.
    - **Tabela de Classificação (`ServiceTable.reconcileMatch`):** Atualização transacional coordenada entre partida, linhas da tabela e timestamp.
 4. **Exclusão em Cascata de Carreira:**
-   - A exclusão total de uma carreira é delegada à Cloud Function `deleteCareerCascade` (`functions/src/index.ts`) usando `recursiveDelete` do Admin SDK. Nenhuma exclusão parcial recursiva deve ser feita no cliente web.
+   - A exclusão total de uma carreira é delegada à rota serverless `POST /api/delete-career` (`api/delete-career.ts`), executando exclusão recursiva autenticada via `deleteCareerViaUserTokenRest` ou `recursiveDelete` do Admin SDK. Nenhuma exclusão parcial recursiva deve ser feita no cliente web.
 
 ---
 
@@ -99,10 +105,13 @@ Execute comandos a partir da raiz do projeto (`carrer-mode-tracker`):
 | Análise estática (Lint)    | `npm run lint`                  | Executa ESLint na raiz e subpastas              |
 | Testes unitários rápidos   | `npm run test:run`              | Executa suíte unitária isolada (mocks)          |
 | Testes de integração       | `npm run test:integration`      | Sobe emuladores locais e executa testes reais   |
+| Testes E2E                 | `npm run test:e2e`              | Sobe emuladores locais e executa Playwright     |
 | Cobertura completa         | `npm run test:coverage:all`     | Cobertura V8 unificada (unitários + integração) |
-| Build de produção          | `npm run build`                 | Compila TypeScript e gera bundle em `dist/`     |
+| Preflight de release       | `npm run release:preflight`     | Valida configurações, rotas `api/` e bundle     |
+| Verificação de regras      | `npm run rules:verify`          | Valida `firestore.rules`                        |
+| Build de produção          | `npm run build`                 | Executa `tsc` (app/node/api) e gera `dist/`     |
 | Visualizar build           | `npm run preview`               | Serve build local de `dist/`                    |
-| Build de Cloud Functions   | `cd functions && npm run build` | Compila TypeScript em `functions/lib/`          |
+| Build de Cloud Functions   | `cd functions && npm run build` | Compila TypeScript em `functions/lib/` (testes) |
 
 ---
 
@@ -292,5 +301,5 @@ Esta diretriz é permanente e obrigatória para todos os agentes futuros, tanto 
 Caso uma nova regra de negócio ou particularidade técnica exija desvio pontual de qualquer diretriz desta seção:
 1. O agente deve declarar e justificar explicitamente a necessidade técnica antes da modificação.
 2. Deve verificar o impacto em todos os consumidores diretos e indiretos da entidade.
-3. Não deve comprometer as 88 suítes de teste existentes nem a tipagem estrita (`npm run typecheck`).
+3. Não deve comprometer as suítes de teste existentes (unitárias, integração e E2E) nem a tipagem estrita (`npm run typecheck` e `npm run typecheck:tests`).
 4. Deve atualizar a documentação relevante registrando a exceção.

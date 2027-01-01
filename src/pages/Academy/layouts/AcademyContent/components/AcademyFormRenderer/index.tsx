@@ -1,4 +1,5 @@
 import React from "react";
+import { useStrictNumericInput } from "../../../../../../common/hooks/UseStrictNumericInput";
 import Button from "../../../../../../components/Button";
 import CustomSelect from "../../../../../../components/CustomSelect";
 import SearchableSelect from "../../../../../../components/SearchableSelect";
@@ -24,6 +25,42 @@ export type AcademyFormRendererProps = {
   hiddenFields?: AcademyFormHiddenField[];
   alwaysGridRow?: boolean;
   variant?: "default" | "grouped";
+};
+
+const AcademyGroupedInput = ({
+  activePlaceholderValue,
+  ...inputProps
+}: React.InputHTMLAttributes<HTMLInputElement> & {
+  activePlaceholderValue?: string;
+}) => {
+  const isNumber = inputProps.type === "number";
+  const strict = useStrictNumericInput({
+    value: (inputProps.value ?? inputProps.defaultValue ?? "") as string | number,
+    kind:
+      inputProps.step === "any" || String(inputProps.step ?? "").includes(".")
+        ? "decimal"
+        : "integer",
+    maxDigits: inputProps.maxLength,
+    disabled: inputProps.disabled,
+    readOnly: inputProps.readOnly,
+    onChange: inputProps.onChange,
+    onKeyDown: inputProps.onKeyDown,
+  });
+
+  return (
+    <input
+      {...inputProps}
+      ref={isNumber ? strict.inputRef : undefined}
+      onChange={isNumber ? strict.handleChange : inputProps.onChange}
+      onKeyDown={isNumber ? strict.handleKeyDown : inputProps.onKeyDown}
+      placeholder={activePlaceholderValue || inputProps.placeholder}
+      className={
+        activePlaceholderValue
+          ? `${Styles.grouped_input} ${Styles.grouped_input_active_placeholder}`
+          : Styles.grouped_input
+      }
+    />
+  );
 };
 
 export const AcademyFormRenderer = ({
@@ -86,6 +123,9 @@ export const AcademyFormRenderer = ({
             placeholder={field.placeholder}
             onChange={field.onChange || (() => {})}
             disabled={field.disabled}
+            maxLength={field.name === "nationality" ? 3 : field.maxLength}
+            transform={field.name === "nationality" ? "uppercase" : undefined}
+            lettersOnly={field.name === "nationality"}
             className={
               isGrouped
                 ? FormSectionStyles.grouped_select_trigger
@@ -161,14 +201,9 @@ export const AcademyFormRenderer = ({
       return (
         <div className={FormSectionStyles.grouped_cell} key={field.name}>
           <label className={FormSectionStyles.grouped_label}>{label}</label>
-          <input
+          <AcademyGroupedInput
             {...inputProps}
-            placeholder={activePlaceholderValue || inputProps.placeholder}
-            className={
-              activePlaceholderValue
-                ? `${Styles.grouped_input} ${Styles.grouped_input_active_placeholder}`
-                : Styles.grouped_input
-            }
+            activePlaceholderValue={activePlaceholderValue}
           />
         </div>
       );

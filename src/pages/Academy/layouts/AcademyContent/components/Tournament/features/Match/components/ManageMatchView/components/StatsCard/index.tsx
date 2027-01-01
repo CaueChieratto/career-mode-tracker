@@ -66,6 +66,8 @@ export const StatsCard = ({
               min={0}
               max={10}
               step={0.01}
+              strictKind="rating"
+              formatValue={formatRating}
               placeholder="Ex: 8,5"
               value={selectedStats.rating === null ? "" : selectedStats.rating}
               onChange={handleRatingChange}
@@ -139,6 +141,8 @@ export const StatsCard = ({
               min={0}
               max={10}
               step={0.01}
+              strictKind="rating"
+              formatValue={formatRating}
               placeholder="Ex: 8,5"
               value={selectedStats.rating === null ? "" : selectedStats.rating}
               onChange={handleRatingChange}

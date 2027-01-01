@@ -192,6 +192,9 @@ const FieldRenderer = (props: FieldRendererProps) => {
         disabled={field.disabled}
         useAlternateStyle={field.useAlternateStyle}
         getOptionBadge={field.getOptionBadge}
+        maxLength={field.maxLength}
+        transform={field.transform}
+        lettersOnly={field.id === "nation" || field.id === "nationality"}
         className={variant === "grouped" ? groupedSelectClassName : undefined}
       />
     );

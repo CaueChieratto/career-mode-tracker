@@ -36,6 +36,7 @@ export const FormFields = (
       name: `Minuto do Gol ${i + 1}`,
       inputType: "number",
       placeholder: "Ex: 45",
+      maxLength: 3,
       icon: <GiSoccerBall />,
     }),
   );
@@ -70,6 +71,7 @@ export const FormFields = (
     name: `Minuto Gol Contra ${i + 1}`,
     inputType: "number",
     placeholder: "Ex: 45",
+    maxLength: 3,
     icon: <OwnGoal />,
   }));
 
@@ -112,6 +114,7 @@ export const FormFields = (
       name: "Min. 1º Amarelo",
       inputType: "number",
       placeholder: "Ex: 35",
+      maxLength: 3,
       icon: <RefereeCard type="yellow" />,
     });
   }
@@ -121,6 +124,7 @@ export const FormFields = (
       name: "Min. 2º Amarelo",
       inputType: "number",
       placeholder: "Ex: 65",
+      maxLength: 3,
       icon: <RefereeCard type="yellow" />,
     });
   }
@@ -130,6 +134,7 @@ export const FormFields = (
       name: "Min. Vermelho",
       inputType: "number",
       placeholder: "Ex: 70",
+      maxLength: 3,
       icon: <RefereeCard type="red" />,
     });
   }
@@ -162,6 +167,7 @@ export const FormFields = (
           name: "Minutos",
           inputType: "number",
           placeholder: "Ex: 90",
+          maxLength: 3,
           icon: <IoIosStats />,
           colSpan: 4,
         },
@@ -188,6 +194,7 @@ export const FormFields = (
           name: "Minutos Jogados",
           inputType: "number",
           placeholder: "Ex: 90",
+          maxLength: 3,
           icon: <IoIosStats />,
           colSpan: 6,
         },

@@ -12,7 +12,7 @@ export const getDefaultMaxDigits = (mode: NumberInputMode): number | undefined =
     case "range-pair":
       return 4;
     case "currency-compact":
-      return 12;
+      return undefined;
     case "integer":
     default:
       return undefined;

@@ -80,6 +80,14 @@ export const useForm = () => {
         }
       }
 
+      if (
+        e.target instanceof HTMLInputElement &&
+        !e.target.validity?.badInput &&
+        e.target.value !== processedValue
+      ) {
+        e.target.value = processedValue;
+      }
+
       setFormValues((prev) => ({
         ...prev,
         [key]: processedValue,

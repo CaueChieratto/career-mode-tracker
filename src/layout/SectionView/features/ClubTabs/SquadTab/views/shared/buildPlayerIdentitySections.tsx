@@ -133,6 +133,7 @@ export const buildPlayerIdentitySections = ({
             placeholder: "Ex: 93",
             icon: <TbBrandElectronicArts />,
             max: 99,
+            maxLength: 2,
           },
           {
             id: "potential",
@@ -142,6 +143,7 @@ export const buildPlayerIdentitySections = ({
             icon: <TbBrandElectronicArts />,
             min: 1,
             max: 99,
+            maxLength: 2,
           },
         ],
         [
@@ -162,6 +164,7 @@ export const buildPlayerIdentitySections = ({
             icon: <FaTshirt />,
             min: 0,
             max: 99,
+            maxLength: 2,
           },
         ],
         [

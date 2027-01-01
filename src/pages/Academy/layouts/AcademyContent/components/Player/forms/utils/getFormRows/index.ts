@@ -59,8 +59,8 @@ export const getFormRows = ({
     required: !isPlaceholderMode,
     min: 13,
     max: 99,
+    maxLength: 2,
     defaultValue: isPlaceholderMode ? undefined : initialData?.age,
-    onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
   };
 
   const birthDateDefault =
@@ -99,8 +99,8 @@ export const getFormRows = ({
     type: "number",
     min: 1,
     max: 99,
+    maxLength: 2,
     defaultValue: isPlaceholderMode ? undefined : initialData?.shirtNumber,
-    onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
     hideOnEvolution: true,
   };
 
@@ -172,8 +172,8 @@ export const getFormRows = ({
     required: !isPlaceholderMode,
     min: 30,
     max: 99,
+    maxLength: 2,
     defaultValue: isPlaceholderMode ? undefined : initialData?.overall,
-    onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
   };
 
   const potentialField: FieldConfig = {
@@ -210,8 +210,8 @@ export const getFormRows = ({
     required: !isPlaceholderMode,
     min: 100,
     max: 999,
+    maxLength: 3,
     defaultValue: isPlaceholderMode ? undefined : initialData?.height,
-    onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 3)),
   };
 
   const weightField: FieldConfig = {
@@ -229,8 +229,8 @@ export const getFormRows = ({
     required: !isPlaceholderMode,
     min: 1,
     max: 99,
+    maxLength: 2,
     defaultValue: isPlaceholderMode ? undefined : initialData?.weight,
-    onInput: (e) => (e.currentTarget.value = e.currentTarget.value.slice(0, 2)),
   };
 
   const arrivalDefault = getFormattedArrivalDate(initialData?.arrivalDate);
