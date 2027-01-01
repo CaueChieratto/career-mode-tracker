@@ -1,4 +1,5 @@
 import { useStrictNumericInput } from "../../common/hooks/UseStrictNumericInput";
+import { formatRating } from "../../common/utils/FormatRating";
 import { syncInputDomValue } from "../../common/utils/inputSanitizers";
 import { Field } from "../FormSection/types";
 import Input from "../Input";
@@ -87,6 +88,7 @@ const FormField = ({
     kind: strictKind,
     maxDigits: field.maxDigits ?? field.maxLength,
     disabled: field.disabled,
+    formatValue: isRatingField ? formatRating : undefined,
     onChange: isGrouped ? handleGroupedChange : onChange,
     onKeyDown,
   });

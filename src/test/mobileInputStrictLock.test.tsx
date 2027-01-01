@@ -194,6 +194,17 @@ describe("Mobile Strict Input Lock (IME, badInput, allowlist & limits)", () => {
     expect(ratingInput.value).toBe("8.5");
     simulateBadInput(ratingInput);
     expect(ratingInput.value).toBe("8.5");
+
+    // Repeated "." clicks are blocked and cannot break or extrapolate rating
+    const dotEvt = dispatchBeforeInput(ratingInput, ".", true);
+    expect(dotEvt.defaultPrevented).toBe(true);
+    fireEvent.keyDown(ratingInput, { key: "." });
+    expect(ratingInput.value).toBe("8.5");
+
+    fireEvent.change(ratingInput, { target: { value: "835" } });
+    expect(ratingInput.value).toBe("8.35");
+    fireEvent.change(ratingInput, { target: { value: "8.359" } });
+    expect(ratingInput.value).toBe("8.35");
   });
 
   it("enforces maxLength=3, uppercase and lettersOnly on SearchableSelect (nation)", () => {

@@ -55,6 +55,13 @@ jobs:
           VITE_FIREBASE_API_KEY: "demo-api-key"
         run: npm run build
 
+      - name: Create CI test guard file
+        env:
+          CI_PROTECTED_USER_UID: ${{ secrets.PROTECTED_USER_UID }}
+        run: |
+          UID_VAL="${CI_PROTECTED_USER_UID:-ci-only-protected-user-guard}"
+          printf 'PROTECTED_USER_UID=%s\n' "$UID_VAL" > .env.test.guard.local
+
       - name: Run unit test suite
         run: npm run test:run
 
@@ -142,6 +149,13 @@ jobs:
           FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9098"
         run: npm run release:preflight -- --mode=emulator
 
+      - name: Create CI test guard file
+        env:
+          CI_PROTECTED_USER_UID: ${{ secrets.PROTECTED_USER_UID }}
+        run: |
+          UID_VAL="${CI_PROTECTED_USER_UID:-ci-only-protected-user-guard}"
+          printf 'PROTECTED_USER_UID=%s\n' "$UID_VAL" > .env.test.guard.local
+
       - name: Run integration tests against emulators
         env:
           VITE_USE_FIREBASE_EMULATOR: "true"
@@ -222,6 +236,13 @@ jobs:
           FIRESTORE_EMULATOR_HOST: "127.0.0.1:8089"
           FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9098"
         run: npm run release:preflight -- --mode=emulator
+
+      - name: Create CI test guard file
+        env:
+          CI_PROTECTED_USER_UID: ${{ secrets.PROTECTED_USER_UID }}
+        run: |
+          UID_VAL="${CI_PROTECTED_USER_UID:-ci-only-protected-user-guard}"
+          printf 'PROTECTED_USER_UID=%s\n' "$UID_VAL" > .env.test.guard.local
 
       - name: Run Playwright E2E tests against emulators
         env:

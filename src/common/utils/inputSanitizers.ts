@@ -75,17 +75,16 @@ export const isAllowedNumericInputChunk = (
 ): boolean => {
   if (!data) return true;
 
-  if (kind === "integer") {
+  if (kind === "integer" || kind === "rating") {
     return /^\d+$/.test(data);
   }
 
-  // "decimal" and "rating" allow digits and "." / ","
+  // "decimal" allows digits and a single "." / ","
   if (!/^[0-9.,]+$/.test(data)) {
     return false;
   }
 
-  // For plain decimal (not auto-formatted rating), prevent inserting a second separator
-  if (kind === "decimal" && /[.,]/.test(data) && /[.,]/.test(currentValue)) {
+  if (/[.,]/.test(data) && /[.,]/.test(currentValue)) {
     return false;
   }
 
