@@ -45,12 +45,12 @@ O **Career Mode Tracker** é uma Single Page Application (SPA) para gerenciament
 
 - **PROIBIDO USO DE COMANDOS DESTRUTIVOS:** Nunca execute `git reset --hard`, `git checkout .`, `git clean -fd` ou `git restore .` amplo.
 - O repositório possui arquivos modificados e não rastreados que representam trabalho legítimo em andamento. Qualquer alteração deve ser pontual e não invasiva.
-- **Regras de Versionamento e Commits:**
-  - A IA **NUNCA pode realizar um commit sem autorização clara, explícita e manifesta do usuário**.
-  - Sugestões, solicitações genéricas de revisão, instruções para corrigir problemas ou pedidos para preparar alterações não representam autorização para realizar um commit.
-  - A autorização deve partir diretamente do usuário e mencionar inequivocamente a intenção de realizar o commit.
+- **Regras de Versionamento, Commits e Deploy (Git / Vercel):**
+  - A IA **NUNCA pode realizar um commit, `git push` ou deploy no Vercel sem autorização clara, explícita e manifesta do usuário**.
+  - Sugestões, solicitações genéricas de revisão, instruções para corrigir problemas ou pedidos para preparar alterações não representam autorização para realizar commit, push ou deploy.
+  - A autorização deve partir diretamente do usuário e mencionar inequivocamente a intenção de realizar o commit e/ou a subida para o repositório remoto / Vercel.
   - Mesmo após receber autorização, a IA deve cumprir integralmente as regras de revisão completa dos arquivos, seguir o padrão de nomenclatura e formatação do repositório em inglês e não incluir arquivos `.md` da raiz sem autorização explícita antes de executar `git commit`.
-  - Na ausência de autorização inequívoca, a IA pode preparar e revisar as alterações, mas deve interromper o processo antes de executar `git commit`.
+  - Na ausência de autorização inequívoca, a IA pode preparar e revisar as alterações, mas deve interromper o processo antes de executar `git commit`, `git push` ou deploy no Vercel.
 
 ### Preservação de Recursos Visuais
 
