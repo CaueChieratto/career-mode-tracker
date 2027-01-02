@@ -47,7 +47,7 @@ export const MatchHeader = ({
               aria-label="Copiar partida"
               title="Copiar partida"
             >
-              <CgCopy aria-hidden="true" />
+              <CgCopy aria-hidden="true" size={16} />
             </button>
           )}
 
