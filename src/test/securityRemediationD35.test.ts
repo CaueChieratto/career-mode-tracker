@@ -434,6 +434,10 @@ describe("Fase D35 — Matriz Adversarial (22 Cenários + Observabilidade)", () 
 
     // 17. Concorrência acima de CLOUDINARY_RATE_LIMIT_MAX_CONCURRENT (2)
     const releaseAllUpstream: Array<() => void> = [];
+    let notifyTwoInFlight!: () => void;
+    const twoInFlight = new Promise<void>((resolve) => {
+      notifyTwoInFlight = resolve;
+    });
     const blockingFetcher: CloudinaryUpstreamFetcher = () =>
       new Promise((resolve) => {
         releaseAllUpstream.push(() =>
@@ -450,6 +454,9 @@ describe("Fase D35 — Matriz Adversarial (22 Cenários + Observabilidade)", () 
             }),
           }),
         );
+        if (releaseAllUpstream.length === 2) {
+          notifyTwoInFlight();
+        }
       });
 
     const p1 = handleUploadBadgeImageRequest({
@@ -467,7 +474,7 @@ describe("Fase D35 — Matriz Adversarial (22 Cenários + Observabilidade)", () 
       fetcher: blockingFetcher,
     });
 
-    await new Promise((r) => setTimeout(r, 10));
+    await twoInFlight;
     await expect(
       handleUploadBadgeImageRequest({
         ...baseConfig,
