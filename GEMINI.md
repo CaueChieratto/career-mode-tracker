@@ -49,6 +49,7 @@ O **Career Mode Tracker** é uma Single Page Application (SPA) para gerenciament
   - A IA **NUNCA pode realizar um commit, `git push` ou deploy no Vercel sem autorização clara, explícita e manifesta do usuário**.
   - Sugestões, solicitações genéricas de revisão, instruções para corrigir problemas ou pedidos para preparar alterações não representam autorização para realizar commit, push ou deploy.
   - A autorização deve partir diretamente do usuário e mencionar inequivocamente a intenção de realizar o commit; **sempre que o usuário autorizar o commit, `git push` e deploy no Vercel também estão automaticamente autorizados no mesmo fluxo**.
+  - **Validação Obrigatória Pré-Commit:** Antes de executar `git commit` (após receber autorização), a IA deve rodar localmente `npm run typecheck`, `npm run typecheck:tests`, `npm run lint`, `npm run test:run` e `npm run build` (ou garantir que já rodou após a última edição), corrigir quaisquer erros que surgirem e repetir o ciclo até que tudo passe sem erros antes de finalizar o commit e o push.
   - Mesmo após receber autorização, a IA deve cumprir integralmente as regras de revisão completa dos arquivos, seguir o padrão de nomenclatura e formatação do repositório em inglês e não incluir arquivos `.md` da raiz sem autorização explícita antes de executar `git commit`.
   - Na ausência de autorização inequívoca, a IA pode preparar e revisar as alterações, mas deve interromper o processo antes de executar `git commit`, `git push` ou deploy no Vercel.
 

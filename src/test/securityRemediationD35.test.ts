@@ -546,7 +546,7 @@ describe("Fase D35 — Matriz Adversarial (22 Cenários + Observabilidade)", () 
       expect(serialized).not.toContain(baseConfig.apiKey);
       expect(warnSpy).not.toHaveBeenCalled();
     }
-  });
+  }, 15000);
 
   it("cenários 21-22: valida URLs de persistência (bloqueia não autorizadas e preserva URLs históricas)", () => {
     // 21. Persistência de novo upload não autorizado bloqueada

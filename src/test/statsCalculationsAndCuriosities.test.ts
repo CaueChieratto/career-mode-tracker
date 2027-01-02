@@ -627,6 +627,7 @@ describe("Cálculos de Stats e Curiosidades - Suíte de Testes Automatizados", (
         "offsides",
         "foulsSuffered",
         "penaltiesWon",
+        "penaltyGoals",
       ]);
     });
 
