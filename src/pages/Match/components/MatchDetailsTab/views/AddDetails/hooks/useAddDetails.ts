@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { useForm } from "../../../../../../../common/hooks/UseForm";
 import { formatRating } from "../../../../../../../common/utils/FormatRating";
+import { formatMatchMinuteInput } from "../../../../../../../common/utils/matchMinute";
 import { Field } from "../../../../../../../components/FormSection";
 import { ServiceMatches } from "../../../../../../../common/services/ServiceMatches";
 import { buildFormFields } from "../helpers/buildFormFields";
@@ -45,13 +46,16 @@ const ADD_DETAILS_STATIC_NUMERIC_FIELDS = new Set([
   "opponentOwnGoalCount",
 ]);
 
-const isAddDetailsNumericField = (key: string): boolean =>
-  ADD_DETAILS_STATIC_NUMERIC_FIELDS.has(key) ||
+const isAddDetailsMinuteField = (key: string): boolean =>
   key.startsWith("opponentGoalMinute_") ||
   key.startsWith("opponentYellowMin_") ||
   key.startsWith("opponentSecondYellowMin_") ||
   key.startsWith("opponentRedMin_") ||
   key.startsWith("opponentOwnGoalMinute_");
+
+const isAddDetailsNumericField = (key: string): boolean =>
+  ADD_DETAILS_STATIC_NUMERIC_FIELDS.has(key) ||
+  isAddDetailsMinuteField(key);
 
 export const useAddDetails = ({
   career,
@@ -252,6 +256,15 @@ export const useAddDetails = ({
       let value = e.target.value;
       if (field.id === "opponentMvpRating") {
         value = formatRating(value);
+        setFormValues((prev) => ({ ...prev, [field.id]: value }));
+        return;
+      }
+
+      if (isAddDetailsMinuteField(field.id)) {
+        value = formatMatchMinuteInput(
+          value,
+          Boolean(booleanValues.hasExtraTime),
+        );
         setFormValues((prev) => ({ ...prev, [field.id]: value }));
         return;
       }
@@ -499,7 +512,9 @@ export const useAddDetails = ({
         key.startsWith("opponentRedMin_") ||
         key.startsWith("opponentOwnGoalMinute_")
       ) {
-        const minRes = validateMatchMinute(val, "Minuto do evento");
+        const minRes = validateMatchMinute(val, "Minuto do evento", {
+          hasExtraTime: Boolean(booleanValues.hasExtraTime),
+        });
         if (!minRes.valid) {
           toast.warning(minRes.error!);
           return;

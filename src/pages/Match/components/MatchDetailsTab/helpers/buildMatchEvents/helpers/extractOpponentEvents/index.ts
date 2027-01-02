@@ -21,14 +21,16 @@ export const extractOpponentEvents = (match: Match) => {
   if (oppEv.goals) {
     oppEv.goals.forEach((g: OpponentGoal, i: number) => {
       if (!g.player || !g.minute) return;
-      const time = Number(g.minute) || 0;
-      const { period, displayTime, sortTime } = getEventDetails(time, match);
+      const { period, displayTime, sortTime, isStoppage, numericTime } =
+        getEventDetails(g.minute, match);
 
       let assistText: string | undefined = undefined;
       if (oppEv.assists) {
-        const targetRef = `${g.player} - ${time}'`;
+        const targetRaw = `${g.player} - ${g.minute}'`;
+        const targetRef = `${g.player} - ${numericTime}'`;
         const assist = oppEv.assists.find(
-          (a: OpponentAssist) => a.goalReference === targetRef,
+          (a: OpponentAssist) =>
+            a.goalReference === targetRaw || a.goalReference === targetRef,
         );
         if (assist && assist.player) {
           assistText = assist.player;
@@ -38,18 +40,19 @@ export const extractOpponentEvents = (match: Match) => {
       events.push({
         id: `opp-goal-${i}`,
         type: "goal",
-        time,
+        time: numericTime,
         displayTime,
         sortTime,
         period,
         mainPlayer: g.player,
         secondaryPlayer: assistText,
         isOpponent: true,
+        isStoppage,
       });
 
       goals.push({
         playerName: g.player,
-        time,
+        time: numericTime,
         displayTime,
         sortTime,
       });
@@ -59,22 +62,23 @@ export const extractOpponentEvents = (match: Match) => {
   if (oppEv.ownGoals) {
     oppEv.ownGoals.forEach((g: OpponentGoal, i: number) => {
       if (!g.player || !g.minute) return;
-      const time = Number(g.minute) || 0;
-      const { period, displayTime, sortTime } = getEventDetails(time, match);
+      const { period, displayTime, sortTime, isStoppage, numericTime } =
+        getEventDetails(g.minute, match);
 
       events.push({
         id: `opp-own-goal-${i}`,
         type: "own_goal",
-        time,
+        time: numericTime,
         displayTime,
         sortTime,
         period,
         mainPlayer: g.player,
+        isStoppage,
       });
 
       ownGoals.push({
         playerName: g.player,
-        time,
+        time: numericTime,
         displayTime,
         sortTime,
         isOwnGoal: true,
@@ -87,47 +91,50 @@ export const extractOpponentEvents = (match: Match) => {
       if (!c.player) return;
 
       if (c.yellow && c.yellowMinute) {
-        const time = Number(c.yellowMinute) || 0;
-        const { period, displayTime, sortTime } = getEventDetails(time, match);
+        const { period, displayTime, sortTime, isStoppage, numericTime } =
+          getEventDetails(c.yellowMinute, match);
         events.push({
           id: `opp-y-${i}`,
           type: "yellow_card",
-          time,
+          time: numericTime,
           displayTime,
           sortTime,
           period,
           mainPlayer: c.player,
           isOpponent: true,
+          isStoppage,
         });
       }
 
       if (c.secondYellow && c.secondYellowMinute) {
-        const time = Number(c.secondYellowMinute) || 0;
-        const { period, displayTime, sortTime } = getEventDetails(time, match);
+        const { period, displayTime, sortTime, isStoppage, numericTime } =
+          getEventDetails(c.secondYellowMinute, match);
         events.push({
           id: `opp-sy-${i}`,
           type: "second_yellow",
-          time,
+          time: numericTime,
           displayTime,
           sortTime,
           period,
           mainPlayer: c.player,
           isOpponent: true,
+          isStoppage,
         });
       }
 
       if (c.red && c.redMinute) {
-        const time = Number(c.redMinute) || 0;
-        const { period, displayTime, sortTime } = getEventDetails(time, match);
+        const { period, displayTime, sortTime, isStoppage, numericTime } =
+          getEventDetails(c.redMinute, match);
         events.push({
           id: `opp-r-${i}`,
           type: "red_card",
-          time,
+          time: numericTime,
           displayTime,
           sortTime,
           period,
           mainPlayer: c.player,
           isOpponent: true,
+          isStoppage,
         });
       }
     });

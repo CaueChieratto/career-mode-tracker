@@ -118,7 +118,6 @@
 .heroCard {
   border-radius: 14px;
   padding: 16px;
-  border: 1px solid var(--color-border-subtle);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -136,6 +135,7 @@
   height: 56px;
   border-radius: 13px;
   padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -163,7 +163,7 @@
   font-size: 21px;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--blackColor);
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -172,7 +172,7 @@
   margin: 0;
   font-size: 14.5px;
   line-height: 1.3;
-  color: var(--color);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .heroAddBtn {

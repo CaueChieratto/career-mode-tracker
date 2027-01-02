@@ -41,6 +41,42 @@ export const goleiroCards: UnifiedCardConfig[] = [
     ],
   },
   {
+    id: "penaltiesSaved",
+    title: "Pênaltis Defendidos (GOL)",
+    category: "goleiro",
+    filter: (stat) =>
+      stat.player.position === "GOL" || stat.player.position === "GK",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "penaltiesSaved",
+        format: (v) =>
+          formatTotal(v, "pênalti defendido", "pênaltis defendidos"),
+        formatParts: (v) =>
+          formatTotalParts(v, "pênalti defendido", "pênaltis defendidos"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "penaltiesSavedPerGame",
+        format: (v) =>
+          formatPerGame(v, "pênalti defendido", "pênaltis defendidos"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "pênalti defendido", "pênaltis defendidos"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "penaltiesSavedPer90",
+        format: (v) =>
+          formatPer90(v, "pênalti defendido", "pênaltis defendidos"),
+        formatParts: (v) =>
+          formatPer90Parts(v, "pênalti defendido", "pênaltis defendidos"),
+      },
+    ],
+  },
+  {
     id: "cleanSheets",
     title: "Jogos Sem Sofrer Gols (GOL)",
     category: "goleiro",

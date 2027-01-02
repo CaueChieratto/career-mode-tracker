@@ -9,6 +9,7 @@ import { Match } from "../../../../../../../common/interfaces/Match";
 import { ClubData } from "../../../../../../../common/interfaces/club/clubData";
 import { Career } from "../../../../../../../common/interfaces/Career";
 import { toast } from "../../../../../../../common/services/ToastService";
+import { formatExpectedStat } from "../../../../../../../common/utils/FormatRating";
 import {
   validateDecimalRange,
   validateIntegerRange,
@@ -55,6 +56,12 @@ export const useAddStatsMatch = ({
           const numericValue = Number(value.replace(/\D/g, ""));
           value = String(Math.min(100, Math.max(0, numericValue)));
         }
+        setFormValues((prev) => ({ ...prev, [field.id]: value }));
+        return;
+      }
+
+      if (field.id === "homeXG" || field.id === "awayXG") {
+        value = formatExpectedStat(value);
         setFormValues((prev) => ({ ...prev, [field.id]: value }));
         return;
       }

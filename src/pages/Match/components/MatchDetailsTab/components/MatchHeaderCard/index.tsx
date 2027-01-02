@@ -8,6 +8,7 @@ type Goal = {
   time: number;
   displayTime?: string;
   isOwnGoal?: boolean;
+  isPenalty?: boolean;
 };
 
 type MatchHeaderCardProps = {
@@ -103,6 +104,7 @@ export const MatchHeaderCard = ({
               <span key={`home-${idx}`}>
                 {formatPlayerName(goal.playerName)} {goal.isOwnGoal ? "(GC) " : ""}
                 {goal.displayTime || `${goal.time}'`}
+                {goal.isPenalty ? " (PEN)" : ""}
               </span>
             ))}
           </div>
@@ -114,6 +116,7 @@ export const MatchHeaderCard = ({
           <div className={Styles.scorers_right}>
             {awayGoals.map((goal, idx) => (
               <span key={`away-${idx}`}>
+                {goal.isPenalty ? "(PEN) " : ""}
                 {goal.displayTime || `${goal.time}'`}{" "}
                 {formatPlayerName(goal.playerName)}
                 {goal.isOwnGoal ? " (GC)" : ""}

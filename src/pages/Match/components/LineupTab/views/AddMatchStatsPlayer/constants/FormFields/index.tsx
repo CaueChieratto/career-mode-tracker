@@ -34,9 +34,9 @@ export const FormFields = (
     (_, i) => ({
       id: `goalMinute_${i}`,
       name: `Minuto do Gol ${i + 1}`,
-      inputType: "number",
-      placeholder: "Ex: 45",
-      maxLength: 3,
+      inputType: "text",
+      inputMode: "decimal",
+      placeholder: "Ex: 45 ou 45,1",
       icon: <GiSoccerBall />,
     }),
   );
@@ -69,11 +69,19 @@ export const FormFields = (
   }).map((_, i) => ({
     id: `ownGoalMinute_${i}`,
     name: `Minuto Gol Contra ${i + 1}`,
-    inputType: "number",
-    placeholder: "Ex: 45",
-    maxLength: 3,
+    inputType: "text",
+    inputMode: "decimal",
+    placeholder: "Ex: 45 ou 45,1",
     icon: <OwnGoal />,
   }));
+
+  const penaltyGoalOptions: string[] = ["Nenhum"];
+  for (let i = 0; i < matchGoalsCount; i++) {
+    const minVal = formValues[`goalMinute_${i}`]?.trim();
+    if (minVal) {
+      penaltyGoalOptions.push(`${minVal}'`);
+    }
+  }
 
   const cardColSpan = hasYellowCard ? 4 : 6;
   const disciplineCards: Field[] = [
@@ -112,9 +120,9 @@ export const FormFields = (
     cardMinutesRaw.push({
       id: "yellowCardMinute",
       name: "Min. 1º Amarelo",
-      inputType: "number",
-      placeholder: "Ex: 35",
-      maxLength: 3,
+      inputType: "text",
+      inputMode: "decimal",
+      placeholder: "Ex: 35 ou 45,1",
       icon: <RefereeCard type="yellow" />,
     });
   }
@@ -122,9 +130,9 @@ export const FormFields = (
     cardMinutesRaw.push({
       id: "secondYellowCardMinute",
       name: "Min. 2º Amarelo",
-      inputType: "number",
-      placeholder: "Ex: 65",
-      maxLength: 3,
+      inputType: "text",
+      inputMode: "decimal",
+      placeholder: "Ex: 65 ou 90,1",
       icon: <RefereeCard type="yellow" />,
     });
   }
@@ -132,9 +140,9 @@ export const FormFields = (
     cardMinutesRaw.push({
       id: "redCardMinute",
       name: "Min. Vermelho",
-      inputType: "number",
-      placeholder: "Ex: 70",
-      maxLength: 3,
+      inputType: "text",
+      inputMode: "decimal",
+      placeholder: "Ex: 70 ou 90,1",
       icon: <RefereeCard type="red" />,
     });
   }
@@ -240,6 +248,21 @@ export const FormFields = (
           },
         ],
         ...chunkPairWithColSpan(goalMinuteFields),
+        ...(matchGoalsCount > 0
+          ? [
+              [
+                {
+                  id: "penaltyGoal",
+                  name: "Gol de Pênalti",
+                  inputType: "custom-select" as const,
+                  options: penaltyGoalOptions,
+                  placeholder: "Selecione o gol...",
+                  icon: <GiSoccerBall />,
+                  colSpan: 12,
+                },
+              ],
+            ]
+          : []),
         ...chunkPairWithColSpan(assistFields),
         ...chunkPairWithColSpan(ownGoalMinuteFields),
       ],
@@ -386,24 +409,51 @@ export const FormFields = (
             colSpan: 6,
           },
         ],
-        [
-          {
-            id: "xG",
-            name: "xG",
-            inputType: "number",
-            placeholder: "Ex: 0.85",
-            icon: <IoIosStats />,
-            colSpan: 6,
-          },
-          {
-            id: "xA",
-            name: "xA",
-            inputType: "number",
-            placeholder: "Ex: 0.40",
-            icon: <IoIosStats />,
-            colSpan: 6,
-          },
-        ],
+        isGoalkeeper
+          ? [
+              {
+                id: "penaltiesSaved",
+                name: "Pênaltis Def.",
+                inputType: "number",
+                placeholder: "Ex: 1",
+                icon: <TbShieldCancel />,
+                colSpan: 4,
+              },
+              {
+                id: "xG",
+                name: "xG",
+                inputType: "number",
+                placeholder: "Ex: 0.85",
+                icon: <IoIosStats />,
+                colSpan: 4,
+              },
+              {
+                id: "xA",
+                name: "xA",
+                inputType: "number",
+                placeholder: "Ex: 0.40",
+                icon: <IoIosStats />,
+                colSpan: 4,
+              },
+            ]
+          : [
+              {
+                id: "xG",
+                name: "xG",
+                inputType: "number",
+                placeholder: "Ex: 0.85",
+                icon: <IoIosStats />,
+                colSpan: 6,
+              },
+              {
+                id: "xA",
+                name: "xA",
+                inputType: "number",
+                placeholder: "Ex: 0.40",
+                icon: <IoIosStats />,
+                colSpan: 6,
+              },
+            ],
         [
           {
             id: "preAssists",

@@ -1,4 +1,5 @@
 import { PlayerMatchStat } from "../../../../../../../../common/interfaces/PlayerMatchStat";
+import { serializeMatchMinuteValue } from "../../../../../../../../common/utils/matchMinute";
 
 export const buildPlayerStats = (
   playerId: string,
@@ -10,12 +11,12 @@ export const buildPlayerStats = (
   const assists = Number(formValues.assists) || 0;
 
   const goalMinutes = Array.from({ length: matchGoals })
-    .map((_, i) => Number(formValues[`goalMinute_${i}`]))
-    .filter((val) => !isNaN(val) && val > 0);
+    .map((_, i) => serializeMatchMinuteValue(formValues[`goalMinute_${i}`]))
+    .filter((val): val is number | string => val !== undefined);
 
   const ownGoalMinutes = Array.from({ length: ownGoals })
-    .map((_, i) => Number(formValues[`ownGoalMinute_${i}`]))
-    .filter((val) => !isNaN(val) && val > 0);
+    .map((_, i) => serializeMatchMinuteValue(formValues[`ownGoalMinute_${i}`]))
+    .filter((val): val is number | string => val !== undefined);
 
   const assistTargets = Array.from({ length: assists })
     .map((_, i) => formValues[`assistToGoal_${i}`])
@@ -50,6 +51,7 @@ export const buildPlayerStats = (
     xA: Number(formValues.xA) || 0,
     preAssists: Number(formValues.preAssists) || 0,
     penaltiesCommitted: Number(formValues.penaltiesCommitted) || 0,
+    penaltiesSaved: Number(formValues.penaltiesSaved) || 0,
     ballsRecovered: Number(formValues.ballsRecovered) || 0,
     ballsLost: Number(formValues.ballsLost) || 0,
     rating: Number(formValues.rating) || 0,
@@ -62,19 +64,45 @@ export const buildPlayerStats = (
   };
 
   if (booleanValues.yellowCard && formValues.yellowCardMinute) {
-    stats.yellowCardMinute = Number(formValues.yellowCardMinute);
+    const serialized = serializeMatchMinuteValue(formValues.yellowCardMinute);
+    if (serialized !== undefined) {
+      stats.yellowCardMinute = serialized;
+    }
   }
 
   if (booleanValues.secondYellowCard && formValues.secondYellowCardMinute) {
-    stats.secondYellowCardMinute = Number(formValues.secondYellowCardMinute);
+    const serialized = serializeMatchMinuteValue(
+      formValues.secondYellowCardMinute,
+    );
+    if (serialized !== undefined) {
+      stats.secondYellowCardMinute = serialized;
+    }
   }
 
   if (booleanValues.redCard && formValues.redCardMinute) {
-    stats.redCardMinute = Number(formValues.redCardMinute);
+    const serialized = serializeMatchMinuteValue(formValues.redCardMinute);
+    if (serialized !== undefined) {
+      stats.redCardMinute = serialized;
+    }
   }
 
   if (formValues.substituteIn && formValues.substituteIn !== "Nenhum") {
     stats.substituteIn = formValues.substituteIn;
+  }
+
+  const rawPenaltyGoal = formValues.penaltyGoal?.trim();
+  if (matchGoals > 0 && rawPenaltyGoal && rawPenaltyGoal !== "Nenhum") {
+    const cleanPenaltyMinute = rawPenaltyGoal.replace(/'/g, "").trim();
+    if (cleanPenaltyMinute) {
+      const asNum = Number(cleanPenaltyMinute);
+      stats.penaltyGoalMinutes = [
+        !isNaN(asNum) && /^\d+$/.test(cleanPenaltyMinute)
+          ? asNum
+          : cleanPenaltyMinute,
+      ];
+    }
+  } else {
+    stats.penaltyGoalMinutes = [];
   }
 
   return stats as PlayerMatchStat;

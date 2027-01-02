@@ -38,6 +38,8 @@ interface PlayerInternalAccumulator {
   minutesPlayed: number;
   cleanSheets: number;
   defenses: number;
+  penaltiesSaved: number;
+  penaltyGoals: number;
   totalFinishings: number;
   finishingsMissed: number;
   totalPasses: number;
@@ -141,6 +143,8 @@ export const aggregateAllPlayersStats = ({
           minutesPlayed: baseMinutes,
           cleanSheets: baseCleanSheets,
           defenses: baseDefenses,
+          penaltiesSaved: 0,
+          penaltyGoals: 0,
           totalFinishings: 0,
           finishingsMissed: 0,
           totalPasses: 0,
@@ -234,6 +238,8 @@ export const aggregateAllPlayersStats = ({
         acc.foulsSuffered += pStat.foulsSuffered || 0;
         acc.penaltiesWon += pStat.penaltiesWon || 0;
         acc.penaltiesCommitted += pStat.penaltiesCommitted || 0;
+        acc.penaltiesSaved += pStat.penaltiesSaved || 0;
+        acc.penaltyGoals += pStat.penaltyGoalMinutes?.length || 0;
         acc.xG += pStat.xG || 0;
         acc.xA += pStat.xA || 0;
         acc.preAssists += pStat.preAssists || 0;
@@ -290,6 +296,12 @@ export const aggregateAllPlayersStats = ({
       defenses: acc.defenses,
       defensesPerGame: perGame(acc.defenses),
       defensesPer90: per90(acc.defenses),
+      penaltiesSaved: acc.penaltiesSaved,
+      penaltiesSavedPerGame: perGame(acc.penaltiesSaved),
+      penaltiesSavedPer90: per90(acc.penaltiesSaved),
+      penaltyGoals: acc.penaltyGoals,
+      penaltyGoalsPerGame: perGame(acc.penaltyGoals),
+      penaltyGoalsPer90: per90(acc.penaltyGoals),
       cleanSheets: acc.cleanSheets,
       cleanSheetsPerGame: perGame(acc.cleanSheets),
       totalFinishings: acc.totalFinishings,
@@ -447,6 +459,8 @@ export const aggregateSinglePlayerStats = (
   let foulsSuffered = 0;
   let penaltiesWon = 0;
   let penaltiesCommitted = 0;
+  let penaltiesSaved = 0;
+  let penaltyGoals = 0;
   let xG = 0;
   let xA = 0;
   let preAssists = 0;
@@ -495,6 +509,8 @@ export const aggregateSinglePlayerStats = (
         foulsSuffered += pStat.foulsSuffered || 0;
         penaltiesWon += pStat.penaltiesWon || 0;
         penaltiesCommitted += pStat.penaltiesCommitted || 0;
+        penaltiesSaved += pStat.penaltiesSaved || 0;
+        penaltyGoals += pStat.penaltyGoalMinutes?.length || 0;
         xG += pStat.xG || 0;
         xA += pStat.xA || 0;
         preAssists += pStat.preAssists || 0;
@@ -560,6 +576,12 @@ export const aggregateSinglePlayerStats = (
     defenses: coreStats.defenses,
     defensesPerGame: perGame(coreStats.defenses),
     defensesPer90: per90(coreStats.defenses),
+    penaltiesSaved,
+    penaltiesSavedPerGame: perGame(penaltiesSaved),
+    penaltiesSavedPer90: per90(penaltiesSaved),
+    penaltyGoals,
+    penaltyGoalsPerGame: perGame(penaltyGoals),
+    penaltyGoalsPer90: per90(penaltyGoals),
 
     goalFrequency: goals > 0 ? coreStats.minutesPlayed / goals : 0,
     assistFrequency: assists > 0 ? coreStats.minutesPlayed / assists : 0,

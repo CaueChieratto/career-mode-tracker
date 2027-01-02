@@ -32,7 +32,9 @@ export const useAddSeasons = (params?: UseAddSeasonsParams) => {
   const career = effectiveCareers.find((c) => c.id === effectiveCareerId);
 
   const { clubColor, darkClubColor } = useClubColors(
-    ColorsService.getColorSaved(career?.id || "default") || "#ffffff",
+    ColorsService.getColorSaved(career?.id || "default") ||
+      career?.colorsTeams?.[0] ||
+      "#ffffff",
   );
 
   const handleAddSeason = async (career: Career) => {

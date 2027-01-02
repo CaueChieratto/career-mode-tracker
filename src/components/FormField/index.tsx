@@ -1,5 +1,9 @@
 import { useStrictNumericInput } from "../../common/hooks/UseStrictNumericInput";
-import { formatRating } from "../../common/utils/FormatRating";
+import {
+  formatDistanceKm,
+  formatExpectedStat,
+  formatRating,
+} from "../../common/utils/FormatRating";
 import { syncInputDomValue } from "../../common/utils/inputSanitizers";
 import { Field } from "../FormSection/types";
 import Input from "../Input";
@@ -24,18 +28,23 @@ const NUMERIC_TEXT_FIELDS = new Set([
   "potential",
 ]);
 
-const RATING_DECIMAL_FIELDS = new Set([
-  "rating",
-  "xG",
-  "xA",
-  "opponentMvpRating",
-]);
+const RATING_DECIMAL_FIELDS = new Set(["rating", "opponentMvpRating"]);
 
-const FREE_DECIMAL_FIELDS = new Set([
-  "homeXG",
-  "awayXG",
-  "distanceKm",
-]);
+const EXPECTED_DECIMAL_FIELDS = new Set(["xG", "xA", "homeXG", "awayXG"]);
+
+const DISTANCE_DECIMAL_FIELDS = new Set(["distanceKm"]);
+
+const isMatchMinuteField = (id: string): boolean =>
+  id.startsWith("goalMinute_") ||
+  id.startsWith("ownGoalMinute_") ||
+  id === "yellowCardMinute" ||
+  id === "secondYellowCardMinute" ||
+  id === "redCardMinute" ||
+  id.startsWith("opponentGoalMinute_") ||
+  id.startsWith("opponentYellowMin_") ||
+  id.startsWith("opponentSecondYellowMin_") ||
+  id.startsWith("opponentRedMin_") ||
+  id.startsWith("opponentOwnGoalMinute_");
 
 const FormField = ({
   field,
@@ -71,24 +80,38 @@ const FormField = ({
     onChange(e);
   };
 
-  const isPlainNumberInput = !field.numberMode && field.inputType === "number";
+  const isMinuteField = isMatchMinuteField(field.id);
+  const isPlainNumberInput =
+    !field.numberMode && (field.inputType === "number" || isMinuteField);
   const isRatingField = RATING_DECIMAL_FIELDS.has(field.id);
+  const isExpectedField = EXPECTED_DECIMAL_FIELDS.has(field.id);
+  const isDistanceField = DISTANCE_DECIMAL_FIELDS.has(field.id);
+  const isAutoDecimalField =
+    isRatingField || isExpectedField || isDistanceField;
   const isFreeDecimal =
-    FREE_DECIMAL_FIELDS.has(field.id) ||
+    isMinuteField ||
     field.step === "any" ||
     String(field.step ?? "").includes(".");
-  const strictKind = isRatingField
+  const strictKind = isAutoDecimalField
     ? "rating"
     : isFreeDecimal
       ? "decimal"
       : "integer";
+
+  const formatValue = isRatingField
+    ? formatRating
+    : isExpectedField
+      ? formatExpectedStat
+      : isDistanceField
+        ? formatDistanceKm
+        : undefined;
 
   const strictNumeric = useStrictNumericInput({
     value,
     kind: strictKind,
     maxDigits: field.maxDigits ?? field.maxLength,
     disabled: field.disabled,
-    formatValue: isRatingField ? formatRating : undefined,
+    formatValue,
     onChange: isGrouped ? handleGroupedChange : onChange,
     onKeyDown,
   });

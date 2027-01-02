@@ -18,6 +18,8 @@ export type MatchEvent = {
   secondaryPlayer?: string;
   period: PeriodKey;
   isOpponent?: boolean;
+  isStoppage?: boolean;
+  isPenalty?: boolean;
 };
 
 export type GoalListItem = {
@@ -26,6 +28,7 @@ export type GoalListItem = {
   displayTime: string;
   sortTime: number;
   isOwnGoal?: boolean;
+  isPenalty?: boolean;
 };
 
 export type OpponentGoal = {

@@ -105,7 +105,9 @@ export const useSavePlayerStats = ({
         key === "secondYellowCardMinute" ||
         key === "redCardMinute"
       ) {
-        const minRes = validateMatchMinute(val, "Minuto do evento");
+        const minRes = validateMatchMinute(val, "Minuto do evento", {
+          hasExtraTime: Boolean(match?.hasExtraTime),
+        });
         if (!minRes.valid) {
           toast.warning(minRes.error!);
           return;
@@ -131,6 +133,7 @@ export const useSavePlayerStats = ({
       ["preAssists", "Pré-Assistências"],
       ["keyPasses", "Passes Imp."],
       ["penaltiesCommitted", "Pênaltis Com."],
+      ["penaltiesSaved", "Pênaltis Defendidos"],
     ];
     for (const [key, label] of intKeys) {
       const val = formValues[key];

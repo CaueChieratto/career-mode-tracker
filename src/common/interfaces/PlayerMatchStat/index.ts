@@ -4,11 +4,12 @@ export interface PlayerMatchStat {
   goals: number;
   defenses: number;
   assists: number;
-  goalMinutes?: number[];
+  goalMinutes?: (number | string)[];
+  penaltyGoalMinutes?: (number | string)[];
   assistTargets?: string[];
-  yellowCardMinute?: number;
-  secondYellowCardMinute?: number;
-  redCardMinute?: number;
+  yellowCardMinute?: number | string;
+  secondYellowCardMinute?: number | string;
+  redCardMinute?: number | string;
   distanceKm: number;
   rating: number;
   yellowCard: boolean;
@@ -40,5 +41,6 @@ export interface PlayerMatchStat {
   ballsRecovered?: number;
   ballsLost?: number;
   ownGoals?: number;
-  ownGoalMinutes?: number[];
+  ownGoalMinutes?: (number | string)[];
+  penaltiesSaved?: number;
 }

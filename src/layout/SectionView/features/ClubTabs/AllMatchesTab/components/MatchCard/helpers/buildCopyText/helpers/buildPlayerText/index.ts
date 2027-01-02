@@ -35,22 +35,33 @@ export const buildPlayerText = ({
     text += " ⭐MVP";
   }
 
-  const substitute = substitutions.get(playerName);
+  let currentName = playerName;
+  let currentStat: PlayerStat | undefined = stat;
+  let cumulativeMinutes = stat?.minutesPlayed || 0;
+  const visited = new Set<string>([playerName]);
 
-  if (!substitute || !stat) {
-    return text;
-  }
+  while (currentStat) {
+    const substitute = substitutions.get(currentName);
+    if (!substitute || visited.has(substitute.playerName)) {
+      break;
+    }
+    visited.add(substitute.playerName);
 
-  const substituteHighlight = buildHighlightText(substitute.stat);
+    const substituteHighlight = buildHighlightText(substitute.stat);
 
-  text += ` -> ${substitute.playerName} (${substitute.rating}) aos ${stat.minutesPlayed}'`;
+    text += ` -> ${substitute.playerName} (${substitute.rating}) aos ${cumulativeMinutes}'`;
 
-  if (substituteHighlight) {
-    text += ` [${substituteHighlight}]`;
-  }
+    if (substituteHighlight) {
+      text += ` [${substituteHighlight}]`;
+    }
 
-  if (isOurMvpOverall && substitute.stat.playerId === mvpPlayerId) {
-    text += " ⭐MVP";
+    if (isOurMvpOverall && substitute.stat.playerId === mvpPlayerId) {
+      text += " ⭐MVP";
+    }
+
+    currentName = substitute.playerName;
+    currentStat = substitute.stat;
+    cumulativeMinutes += substitute.stat.minutesPlayed || 0;
   }
 
   return text;

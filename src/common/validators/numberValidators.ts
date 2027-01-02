@@ -1,4 +1,5 @@
 import { parseValue } from "../utils/FormatValue";
+import { parseMatchMinute } from "../utils/matchMinute";
 import { ValidationResult, failValidation, okValidation } from "./types";
 
 const isBlankInput = (value: string | number | undefined | null): boolean => {
@@ -234,22 +235,53 @@ export interface MatchMinuteOptions {
   required?: boolean;
   min?: number;
   max?: number;
+  hasExtraTime?: boolean;
 }
 
 /**
- * Valida minuto de evento de partida (gols, cartões): padrão 1..130.
+ * Valida minuto de evento de partida (gols, cartões): aceita inteiros ou formato com acréscimos ("45,1", "90,1").
  * Não deve ser usado para `minutesPlayed`.
  */
 export const validateMatchMinute = (
   value: string | number | undefined | null,
   label: string,
   options: MatchMinuteOptions = {},
-): ValidationResult =>
-  validateIntegerRange(value, label, {
-    required: options.required,
-    min: options.min ?? 1,
-    max: options.max ?? 130,
-  });
+): ValidationResult => {
+  const { required = false, min = 1, hasExtraTime } = options;
+
+  if (isBlankInput(value)) {
+    return required
+      ? failValidation(`${label} é obrigatório.`)
+      : okValidation();
+  }
+
+  const parsed = parseMatchMinute(value);
+  if (!parsed) {
+    return failValidation(
+      `${label} deve ser um minuto válido (ex.: 45 ou 45,1).`,
+    );
+  }
+
+  const maxBase =
+    options.max ??
+    (hasExtraTime === false ? 90 : hasExtraTime === true ? 120 : 130);
+
+  if (parsed.base < min || parsed.base > maxBase) {
+    return failValidation(
+      `${label} deve estar entre ${min} e ${maxBase}.`,
+    );
+  }
+
+  if (parsed.hasExplicitStoppage) {
+    if (parsed.stoppage < 1 || parsed.stoppage > 30) {
+      return failValidation(
+        `${label}: acréscimos devem estar entre 1 e 30 minutos.`,
+      );
+    }
+  }
+
+  return okValidation();
+};
 
 export interface MaxNumericDigitsOptions {
   required?: boolean;

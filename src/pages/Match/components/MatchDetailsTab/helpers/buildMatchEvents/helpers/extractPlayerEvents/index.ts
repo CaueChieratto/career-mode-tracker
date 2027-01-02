@@ -1,5 +1,6 @@
 import { ClubData } from "../../../../../../../../common/interfaces/club/clubData";
 import { Match } from "../../../../../../../../common/interfaces/Match";
+import { parseMatchMinute } from "../../../../../../../../common/utils/matchMinute";
 import { GoalListItem, MatchEvent } from "../../../../types";
 import { getEventDetails, parseGoals } from "../timeUtils";
 import { resolvePlayerChainSubstitution } from "../../../../../../helpers/substitutionChain";
@@ -22,10 +23,10 @@ export const extractPlayerEvents = (match: Match, season: ClubData) => {
     if (!player) return;
 
     if (stat.goals > 0) {
-      let goalMins = stat.goalMinutes || [];
+      let goalMins: (number | string)[] = stat.goalMinutes || [];
 
       if (goalMins.length < stat.goals) {
-        const mocked = [];
+        const mocked: (number | string)[] = [];
         for (let i = 0; i < stat.goals; i++) {
           if (goalMins[i]) {
             mocked.push(goalMins[i]);
@@ -40,11 +41,14 @@ export const extractPlayerEvents = (match: Match, season: ClubData) => {
       const parsedGoals = parseGoals(goalMins, match);
 
       parsedGoals.forEach((g, i) => {
+        const targetRaw = `${player.name} - ${g.rawTime}'`;
         const targetString = `${player.name} - ${g.time}'`;
         let assistText: string | undefined = undefined;
 
-        const assistStat = match.playerStats?.find((s) =>
-          s.assistTargets?.includes(targetString),
+        const assistStat = match.playerStats?.find(
+          (s) =>
+            s.assistTargets?.includes(targetRaw) ||
+            s.assistTargets?.includes(targetString),
         );
 
         if (assistStat) {
@@ -54,15 +58,25 @@ export const extractPlayerEvents = (match: Match, season: ClubData) => {
           if (assister) assistText = assister.name;
         }
 
+        const isPenalty = Boolean(
+          stat.penaltyGoalMinutes?.some(
+            (pm) =>
+              String(pm).replace(/'/g, "").trim() ===
+              String(g.rawTime).replace(/'/g, "").trim(),
+          ),
+        );
+
         events.push({
           id: `goal-${stat.playerId}-${i}`,
-          type: "goal",
+          type: isPenalty ? "penalty_goal" : "goal",
           time: g.time,
           displayTime: g.displayTime,
           sortTime: g.sortTime,
           period: g.period,
           mainPlayer: player.name,
           secondaryPlayer: assistText,
+          isStoppage: g.isStoppage,
+          isPenalty,
         });
 
         goals.push({
@@ -70,15 +84,16 @@ export const extractPlayerEvents = (match: Match, season: ClubData) => {
           time: g.time,
           displayTime: g.displayTime,
           sortTime: g.sortTime,
+          isPenalty,
         });
       });
     }
 
     if (stat.ownGoals && stat.ownGoals > 0) {
-      let ownGoalMins = stat.ownGoalMinutes || [];
+      let ownGoalMins: (number | string)[] = stat.ownGoalMinutes || [];
 
       if (ownGoalMins.length < stat.ownGoals) {
-        const mocked = [];
+        const mocked: (number | string)[] = [];
         for (let i = 0; i < stat.ownGoals; i++) {
           if (ownGoalMins[i]) {
             mocked.push(ownGoalMins[i]);
@@ -102,6 +117,7 @@ export const extractPlayerEvents = (match: Match, season: ClubData) => {
           period: g.period,
           mainPlayer: player.name,
           isOpponent: true,
+          isStoppage: g.isStoppage,
         });
 
         ownGoals.push({
@@ -115,56 +131,62 @@ export const extractPlayerEvents = (match: Match, season: ClubData) => {
     }
 
     if (stat.yellowCard) {
+      const parsedY = parseMatchMinute(stat.yellowCardMinute);
       const yMinute =
-        stat.yellowCardMinute && stat.yellowCardMinute > 0
-          ? stat.yellowCardMinute
+        parsedY && parsedY.base > 0
+          ? stat.yellowCardMinute!
           : (mockTime += 5);
-      const { period, displayTime, sortTime } = getEventDetails(yMinute, match);
+      const { period, displayTime, sortTime, isStoppage, numericTime } =
+        getEventDetails(yMinute, match);
       events.push({
         id: `y-${stat.playerId}`,
         type: "yellow_card",
-        time: yMinute,
+        time: numericTime,
         displayTime,
         sortTime,
         period,
         mainPlayer: player.name,
+        isStoppage,
       });
     }
 
     if (stat.secondYellowCard) {
+      const parsedSY = parseMatchMinute(stat.secondYellowCardMinute);
       const syMinute =
-        stat.secondYellowCardMinute && stat.secondYellowCardMinute > 0
-          ? stat.secondYellowCardMinute
+        parsedSY && parsedSY.base > 0
+          ? stat.secondYellowCardMinute!
           : (mockTime += 5);
-      const { period, displayTime, sortTime } = getEventDetails(
-        syMinute,
-        match,
-      );
+      const { period, displayTime, sortTime, isStoppage, numericTime } =
+        getEventDetails(syMinute, match);
       events.push({
         id: `2y-${stat.playerId}`,
         type: "second_yellow",
-        time: syMinute,
+        time: numericTime,
         displayTime,
         sortTime,
         period,
         mainPlayer: player.name,
+        isStoppage,
       });
     }
 
     if (stat.redCard && !stat.secondYellowCard) {
+      const parsedR = parseMatchMinute(stat.redCardMinute);
       const rMinute =
-        stat.redCardMinute && stat.redCardMinute > 0
-          ? stat.redCardMinute
+        parsedR && parsedR.base > 0
+          ? stat.redCardMinute!
           : (mockTime += 5);
-      const { period, displayTime, sortTime } = getEventDetails(rMinute, match);
+      const { period, displayTime, sortTime, isStoppage, numericTime } =
+        getEventDetails(rMinute, match);
       events.push({
         id: `r-${stat.playerId}`,
         type: "red_card",
-        time: rMinute,
+        time: numericTime,
         displayTime,
         sortTime,
         period,
         mainPlayer: player.name,
+        isStoppage,
       });
     }
 

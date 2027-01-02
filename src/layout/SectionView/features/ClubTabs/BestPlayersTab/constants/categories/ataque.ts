@@ -302,5 +302,36 @@ export const ataqueCards: UnifiedCardConfig[] = [
       },
     ],
   },
+  {
+    id: "penaltyGoals",
+    title: "Gols de Pênalti",
+    category: "ataque",
+    tabs: [
+      {
+        id: "totals",
+        label: "Totais",
+        key: "penaltyGoals",
+        format: (v) => formatTotal(v, "gol de pênalti", "gols de pênalti"),
+        formatParts: (v) =>
+          formatTotalParts(v, "gol de pênalti", "gols de pênalti"),
+      },
+      {
+        id: "perGame",
+        label: "Por Jogo",
+        key: "penaltyGoalsPerGame",
+        format: (v) => formatPerGame(v, "gol de pênalti", "gols de pênalti"),
+        formatParts: (v) =>
+          formatPerGameParts(v, "gol de pênalti", "gols de pênalti"),
+      },
+      {
+        id: "per90",
+        label: "Por 90 min",
+        key: "penaltyGoalsPer90",
+        format: (v) => formatPer90(v, "gol de pênalti", "gols de pênalti"),
+        formatParts: (v) =>
+          formatPer90Parts(v, "gol de pênalti", "gols de pênalti"),
+      },
+    ],
+  },
 ];
 

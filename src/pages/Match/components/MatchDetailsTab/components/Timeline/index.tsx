@@ -23,20 +23,20 @@ export const Timeline = ({
 
         switch (key) {
           case "1T":
-            stoppageEvents = events.filter((e) => e.time > 45);
-            regularEvents = events.filter((e) => e.time <= 45);
+            stoppageEvents = events.filter((e) => e.isStoppage || e.time > 45);
+            regularEvents = events.filter((e) => !e.isStoppage && e.time <= 45);
             break;
           case "2T":
-            stoppageEvents = events.filter((e) => e.time > 90);
-            regularEvents = events.filter((e) => e.time <= 90);
+            stoppageEvents = events.filter((e) => e.isStoppage || e.time > 90);
+            regularEvents = events.filter((e) => !e.isStoppage && e.time <= 90);
             break;
           case "1ET":
-            stoppageEvents = events.filter((e) => e.time > 105);
-            regularEvents = events.filter((e) => e.time <= 105);
+            stoppageEvents = events.filter((e) => e.isStoppage || e.time > 105);
+            regularEvents = events.filter((e) => !e.isStoppage && e.time <= 105);
             break;
           case "2ET":
-            stoppageEvents = events.filter((e) => e.time > 120);
-            regularEvents = events.filter((e) => e.time <= 120);
+            stoppageEvents = events.filter((e) => e.isStoppage || e.time > 120);
+            regularEvents = events.filter((e) => !e.isStoppage && e.time <= 120);
             break;
           default:
             regularEvents = events;

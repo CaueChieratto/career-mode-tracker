@@ -54,8 +54,13 @@ export const PlayerMatchModal = ({
           value: (pStat?.goals || 0) + (pStat?.assists || 0),
         },
         { label: "Gols", value: pStat?.goals || 0 },
+        {
+          label: "Gols de pênalti",
+          value: pStat?.penaltyGoalMinutes?.length || 0,
+        },
         { label: "Assistências", value: pStat?.assists || 0 },
         { label: "Defesas (GOL)", value: pStat?.defenses || 0 },
+        { label: "Pênaltis defendidos", value: pStat?.penaltiesSaved || 0 },
       ],
     },
     {

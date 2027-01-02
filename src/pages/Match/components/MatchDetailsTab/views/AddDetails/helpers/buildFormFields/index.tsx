@@ -181,8 +181,9 @@ export const buildFormFields = (
             {
               id: `opponentGoalMinute_${i}`,
               name: `Minuto do Gol ${i + 1}`,
-              inputType: "number",
-              placeholder: "Ex: 39",
+              inputType: "text",
+              inputMode: "decimal",
+              placeholder: "Ex: 39 ou 45,1",
               icon: <IoMdTime />,
               colSpan: 6,
             },
@@ -235,24 +236,27 @@ export const buildFormFields = (
       const yellowMinField: Field = {
         id: `opponentYellowMin_${i}`,
         name: "Minuto 1º C. Amarelo",
-        inputType: "number",
-        placeholder: "Ex: 35",
+        inputType: "text",
+        inputMode: "decimal",
+        placeholder: "Ex: 35 ou 45,1",
         icon: <RefereeCard type="yellow" />,
       };
 
       const secondYellowMinField: Field = {
         id: `opponentSecondYellowMin_${i}`,
         name: "Minuto 2º C. Amarelo",
-        inputType: "number",
-        placeholder: "Ex: 65",
+        inputType: "text",
+        inputMode: "decimal",
+        placeholder: "Ex: 65 ou 90,1",
         icon: <RefereeCard type="yellow" />,
       };
 
       const redMinField: Field = {
         id: `opponentRedMin_${i}`,
         name: "Minuto C. Vermelho",
-        inputType: "number",
-        placeholder: "Ex: 70",
+        inputType: "text",
+        inputMode: "decimal",
+        placeholder: "Ex: 70 ou 90,1",
         icon: <RefereeCard type="red" />,
       };
 
@@ -336,8 +340,9 @@ export const buildFormFields = (
         {
           id: `opponentOwnGoalMinute_${i}`,
           name: `Minuto do Gol Contra ${i + 1}`,
-          inputType: "number",
-          placeholder: "Ex: 39",
+          inputType: "text",
+          inputMode: "decimal",
+          placeholder: "Ex: 39 ou 45,1",
           icon: <IoMdTime />,
           colSpan: 6,
         },

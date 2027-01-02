@@ -19,6 +19,12 @@ export type AggregatedPlayerStats = {
   defenses?: number;
   defensesPerGame?: number;
   defensesPer90?: number;
+  penaltiesSaved?: number;
+  penaltiesSavedPerGame?: number;
+  penaltiesSavedPer90?: number;
+  penaltyGoals?: number;
+  penaltyGoalsPerGame?: number;
+  penaltyGoalsPer90?: number;
   cleanSheets?: number;
   cleanSheetsPerGame?: number;
   totalFinishings: number;

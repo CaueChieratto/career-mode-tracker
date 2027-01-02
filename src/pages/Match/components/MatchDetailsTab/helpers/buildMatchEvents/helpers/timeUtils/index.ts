@@ -1,7 +1,46 @@
 import { Match } from "../../../../../../../../common/interfaces/Match";
+import { parseMatchMinute } from "../../../../../../../../common/utils/matchMinute";
 import { PeriodKey } from "../../../../types";
 
-export const getEventDetails = (t: number, match: Match) => {
+export const getEventDetails = (rawTime: number | string, match: Match) => {
+  const parsed = parseMatchMinute(rawTime);
+
+  if (parsed && parsed.hasExplicitStoppage) {
+    const base = parsed.base;
+    const stoppage = parsed.stoppage;
+    const isStoppage = stoppage > 0;
+    let period: PeriodKey = "1T";
+    let displayTime = `${base}'`;
+    let sortTime = base;
+
+    if (base <= 45) {
+      period = "1T";
+      displayTime = isStoppage ? `45' +${stoppage}` : `${base}'`;
+      sortTime = base + stoppage * 0.01;
+    } else if (base <= 90) {
+      period = "2T";
+      displayTime = isStoppage ? `90' +${stoppage}` : `${base}'`;
+      sortTime = 100 + base + stoppage * 0.01;
+    } else if (base <= 105) {
+      period = "1ET";
+      displayTime = isStoppage ? `105' +${stoppage}` : `${base}'`;
+      sortTime = 200 + base + stoppage * 0.01;
+    } else {
+      period = "2ET";
+      displayTime = isStoppage ? `120' +${stoppage}` : `${base}'`;
+      sortTime = 300 + base + stoppage * 0.01;
+    }
+
+    return {
+      period,
+      displayTime,
+      sortTime,
+      isStoppage,
+      numericTime: base,
+    };
+  }
+
+  const t = parsed ? parsed.base : Number(rawTime) || 0;
   let period: PeriodKey = "1T";
 
   const stoppage1 = match.stoppage1T || 0;
@@ -24,32 +63,47 @@ export const getEventDetails = (t: number, match: Match) => {
 
   let displayTime = `${t}'`;
   let sortTime = t;
+  let isStoppage = false;
 
   if (period === "1T") {
-    if (t > 45) displayTime = `45' +${t - 45}`;
+    if (t > 45) {
+      displayTime = `45' +${t - 45}`;
+      isStoppage = true;
+    }
     sortTime = t;
   } else if (period === "2T") {
-    if (t > 90) displayTime = `90' +${t - 90}`;
+    if (t > 90) {
+      displayTime = `90' +${t - 90}`;
+      isStoppage = true;
+    }
     sortTime = 100 + t;
   } else if (period === "1ET") {
-    if (t > 105) displayTime = `105' +${t - 105}`;
+    if (t > 105) {
+      displayTime = `105' +${t - 105}`;
+      isStoppage = true;
+    }
     sortTime = 200 + t;
   } else if (period === "2ET") {
-    if (t > 120) displayTime = `120' +${t - 120}`;
+    if (t > 120) {
+      displayTime = `120' +${t - 120}`;
+      isStoppage = true;
+    }
     sortTime = 300 + t;
   } else if (period === "PEN") {
     sortTime = 400 + t;
   }
 
-  return { period, displayTime, sortTime };
+  return { period, displayTime, sortTime, isStoppage, numericTime: t };
 };
 
-export const parseGoals = (minutes: number[], match: Match) => {
+export const parseGoals = (minutes: (number | string)[], match: Match) => {
   const result: {
     time: number;
+    rawTime: number | string;
     period: PeriodKey;
     displayTime: string;
     sortTime: number;
+    isStoppage: boolean;
   }[] = [];
 
   let currentPeriod: PeriodKey = "1T";
@@ -60,7 +114,25 @@ export const parseGoals = (minutes: number[], match: Match) => {
   const stoppageET1 = match.stoppageET1 || 0;
 
   for (let i = 0; i < minutes.length; i++) {
-    const t = minutes[i];
+    const raw = minutes[i];
+    const parsed = parseMatchMinute(raw);
+    const details = getEventDetails(raw, match);
+
+    if (parsed && parsed.hasExplicitStoppage) {
+      result.push({
+        time: details.numericTime,
+        rawTime: raw,
+        period: details.period,
+        displayTime: details.displayTime,
+        sortTime: details.sortTime,
+        isStoppage: details.isStoppage,
+      });
+      currentPeriod = details.period;
+      lastTime = details.numericTime;
+      continue;
+    }
+
+    const t = details.numericTime;
     if (t < lastTime) {
       if (currentPeriod === "1T") currentPeriod = "2T";
       else if (currentPeriod === "2T") currentPeriod = "1ET";
@@ -72,8 +144,14 @@ export const parseGoals = (minutes: number[], match: Match) => {
         currentPeriod = "2ET";
     }
 
-    const { displayTime, sortTime } = getEventDetails(t, match);
-    result.push({ time: t, period: currentPeriod, displayTime, sortTime });
+    result.push({
+      time: t,
+      rawTime: raw,
+      period: currentPeriod,
+      displayTime: details.displayTime,
+      sortTime: details.sortTime,
+      isStoppage: details.isStoppage,
+    });
     lastTime = t;
   }
 

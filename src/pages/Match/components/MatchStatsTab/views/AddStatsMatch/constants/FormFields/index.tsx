@@ -82,8 +82,8 @@ export const AddStatsMatchFormFields = (
           "homeXG",
           "awayXG",
           "xG",
-          "ex: 3.2",
-          "ex: 0.6",
+          "ex: 3.20",
+          "ex: 0.60",
           <TbTargetArrow />,
         ),
         createDualRow(

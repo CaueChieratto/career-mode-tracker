@@ -57,6 +57,7 @@ export const getInitialFormValues = (match: Match, playerId: string) => {
     xA: formatValue(stats?.xA),
     preAssists: formatValue(stats?.preAssists),
     penaltiesCommitted: formatValue(stats?.penaltiesCommitted),
+    penaltiesSaved: formatValue(stats?.penaltiesSaved),
     ballsRecovered: formatValue(stats?.ballsRecovered),
     ballsLost: formatValue(stats?.ballsLost),
     ownGoals: formatValue(stats?.ownGoals),
@@ -72,16 +73,20 @@ export const getInitialFormValues = (match: Match, playerId: string) => {
     redCard: stats?.redCard ? "true" : "false",
     redCardMinute: stats?.redCardMinute ? String(stats?.redCardMinute) : "",
     substituteIn: stats?.substituteIn || "Nenhum",
+    penaltyGoal:
+      stats?.penaltyGoalMinutes && stats.penaltyGoalMinutes.length > 0
+        ? `${String(stats.penaltyGoalMinutes[0]).replace(/'/g, "")}'`
+        : "Nenhum",
   };
 
   if (stats?.goalMinutes) {
-    stats.goalMinutes.forEach((min: number, index: number) => {
+    stats.goalMinutes.forEach((min: number | string, index: number) => {
       values[`goalMinute_${index}`] = String(min);
     });
   }
 
   if (stats?.ownGoalMinutes) {
-    stats.ownGoalMinutes.forEach((min: number, index: number) => {
+    stats.ownGoalMinutes.forEach((min: number | string, index: number) => {
       values[`ownGoalMinute_${index}`] = String(min);
     });
   }

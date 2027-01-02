@@ -1,9 +1,17 @@
 import { useRef, useEffect, useCallback, useMemo, useState } from "react";
 import { useForm } from "../../../../../../../../common/hooks/UseForm";
-import { formatRating } from "../../../../../../../../common/utils/FormatRating";
+import {
+  formatDistanceKm,
+  formatExpectedStat,
+  formatRating,
+} from "../../../../../../../../common/utils/FormatRating";
+import { formatMatchMinuteInput } from "../../../../../../../../common/utils/matchMinute";
 import { Field } from "../../../../../../../../components/FormSection";
 import { FormFields } from "../../constants/FormFields";
-import { calculateSubstituteMinutes } from "../../helpers/calculateSubstitutionMinutes";
+import {
+  calculateSubstituteMinutes,
+  getMaximumMatchMinutes,
+} from "../../helpers/calculateSubstitutionMinutes";
 import { getInitialFormValues } from "../../helpers/getInitialFormValues";
 import { updateMissedStats } from "../../helpers/updateMissedStats";
 import { PlayerStatsFormProps, PlayerStatsInputEvent } from "../../types";
@@ -15,7 +23,9 @@ const PERCENTAGE_FIELD_IDS: readonly string[] = [
   "tacklePrecision",
 ];
 
-const RATING_FIELD_IDS: readonly string[] = ["rating", "xG", "xA"];
+const RATING_FIELD_IDS: readonly string[] = ["rating"];
+
+const EXPECTED_FIELD_IDS: readonly string[] = ["xG", "xA"];
 
 const PRECISION_FIELD_IDS: readonly string[] = [
   "totalPasses",
@@ -28,8 +38,17 @@ const PRECISION_FIELD_IDS: readonly string[] = [
   "tacklePrecision",
 ];
 
+const isPlayerStatsMinuteField = (key: string): boolean =>
+  key.startsWith("goalMinute_") ||
+  key.startsWith("ownGoalMinute_") ||
+  key === "yellowCardMinute" ||
+  key === "secondYellowCardMinute" ||
+  key === "redCardMinute";
+
 const isPlayerStatsSelectField = (key: string): boolean =>
-  key === "substituteIn" || key.startsWith("assistToGoal_");
+  key === "substituteIn" ||
+  key === "penaltyGoal" ||
+  key.startsWith("assistToGoal_");
 
 export const usePlayerStatsForm = ({
   match,
@@ -54,6 +73,7 @@ export const usePlayerStatsForm = ({
   } = useForm();
 
   const isInitialized = useRef(false);
+  const autoCalculatedMinutesRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!match || !playerId || isInitialized.current || !playerIsInLineup) {
@@ -134,6 +154,28 @@ export const usePlayerStatsForm = ({
         return;
       }
 
+      if (EXPECTED_FIELD_IDS.includes(field.id)) {
+        value = formatExpectedStat(value);
+
+        setFormValues((previousValues) => ({
+          ...previousValues,
+          [field.id]: value,
+        }));
+
+        return;
+      }
+
+      if (field.id === "distanceKm") {
+        value = formatDistanceKm(value);
+
+        setFormValues((previousValues) => ({
+          ...previousValues,
+          [field.id]: value,
+        }));
+
+        return;
+      }
+
       if (PRECISION_FIELD_IDS.includes(field.id)) {
         setFormValues((previousValues) => {
           const updated = updateMissedStats({
@@ -163,14 +205,31 @@ export const usePlayerStatsForm = ({
       }
 
       if (field.id === "substituteIn") {
+        const isDefaultStarterMinutes =
+          substitutionData.isStarter &&
+          !formValues.minutesPlayed &&
+          activePlaceholderValues.minutesPlayed ===
+            String(getMaximumMatchMinutes(match));
+        const isPreviousAutoMinutes =
+          autoCalculatedMinutesRef.current !== undefined &&
+          effectiveFormValues.minutesPlayed ===
+            autoCalculatedMinutesRef.current;
+
         const calculatedMinutes = calculateSubstituteMinutes({
           value,
-          currentMinutes: effectiveFormValues.minutesPlayed,
+          currentMinutes:
+            isDefaultStarterMinutes || isPreviousAutoMinutes
+              ? 0
+              : effectiveFormValues.minutesPlayed,
           playerId,
           match,
           playerStats: match.playerStats,
           players: season.players,
         });
+
+        if (calculatedMinutes !== undefined) {
+          autoCalculatedMinutesRef.current = calculatedMinutes;
+        }
 
         setFormValues((previousValues) => ({
           ...previousValues,
@@ -180,6 +239,52 @@ export const usePlayerStatsForm = ({
           }),
         }));
 
+        return;
+      }
+
+      if (field.id.startsWith("goalMinute_")) {
+        const formattedMinute = formatMatchMinuteInput(
+          value,
+          Boolean(match?.hasExtraTime),
+        );
+        setFormValues((previousValues) => {
+          const next = { ...previousValues, [field.id]: formattedMinute };
+          const currentPenalty =
+            next.penaltyGoal ?? activePlaceholderValues.penaltyGoal;
+          if (currentPenalty && currentPenalty !== "Nenhum") {
+            const cleanTarget = currentPenalty.replace(/'/g, "").trim();
+            const goalsTotal =
+              Number(
+                next.matchGoals ?? activePlaceholderValues.matchGoals ?? 0,
+              ) || 0;
+            const stillExists = Array.from({ length: goalsTotal }).some(
+              (_, i) => {
+                const m = (
+                  next[`goalMinute_${i}`] ??
+                  activePlaceholderValues[`goalMinute_${i}`] ??
+                  ""
+                ).trim();
+                return m === cleanTarget;
+              },
+            );
+            if (!stillExists) {
+              next.penaltyGoal = "Nenhum";
+            }
+          }
+          return next;
+        });
+        return;
+      }
+
+      if (isPlayerStatsMinuteField(field.id)) {
+        const formattedMinute = formatMatchMinuteInput(
+          value,
+          Boolean(match?.hasExtraTime),
+        );
+        setFormValues((previousValues) => ({
+          ...previousValues,
+          [field.id]: formattedMinute,
+        }));
         return;
       }
 

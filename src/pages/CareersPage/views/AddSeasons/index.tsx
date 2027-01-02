@@ -13,6 +13,8 @@ import { Career } from "../../../../common/interfaces/Career";
 import { toast } from "../../../../common/services/ToastService";
 import { OverflowText } from "../../../../components/OverflowText";
 import { AcademyService } from "../../../Academy/layouts/AcademyContent/services/AcademyService";
+import { ColorsService } from "../../../../common/services/ColorsService";
+import { buildClubHeaderGradient } from "../../../../components/HeaderSeason/helpers/buildClubGradient";
 
 export type AddSeasonsProps = {
   careerId?: string;
@@ -102,6 +104,15 @@ const AddSeasons = ({
     ? `${career.managerName} · ${seasonCount} ${seasonsLabel}`
     : `${seasonCount} ${seasonsLabel}`;
 
+  const selectedColor =
+    ColorsService.getColorSaved(career.id) || career.colorsTeams?.[0];
+  const heroBackground = buildClubHeaderGradient(
+    career.colorsTeams,
+    clubColor,
+    darkClubColor,
+    selectedColor,
+  );
+
   return (
     <>
       <div className={Styles.container}>
@@ -137,12 +148,7 @@ const AddSeasons = ({
         </header>
 
         <main className={Styles.content}>
-          <section
-            className={Styles.heroCard}
-            style={{
-              background: `linear-gradient(135deg, color-mix(in srgb, ${clubColor} 28%, transparent) 0%, var(--card-background) 75%)`,
-            }}
-          >
+          <section className={Styles.heroCard} style={heroBackground}>
             <div className={Styles.heroClubRow}>
               <div
                 className={Styles.heroBadgeBox}
